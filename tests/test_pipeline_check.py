@@ -2481,6 +2481,13 @@ GIT_CENSUS = {
     ("_head_work_files", "_git_ok"): (1, "095: failure -> None -> entries stay not checked, exit 1"),
     ("main", "_git_ok"): (1, "097: stash list; no git -> not checked, other failure -> not checked + exit 1, "
                              "entries -> exit 1"),
+    ("_added_lines", "_git_ok"): (1, "117: diff failure -> (None, reason) -> <ref>: not computed"),
+    ("added_hits", "_git"): (1, "117: merge-base --all: exit 1 = no common history (as open_branches 081 r2); "
+                                "other non-zero or no SHA -> reason"),
+    ("added_k", "_git"): (1, "117: merge-tree 0 = clean, 1 = conflict -> confirm not computed, k = k_max; "
+                             "other -> same"),
+    ("added_report", "_git_ok"): (2, "117: branch -r and ls-tree path guard; any reason -> ADDED: not computed, "
+                                     "exit 1"),
 }
 
 
@@ -2516,7 +2523,7 @@ def test_git_call_census():
     walk(tree, None)
     assert dict(seen) == {k: v[0] for k, v in GIT_CENSUS.items()}
     assert all(reason.strip() for _, reason in GIT_CENSUS.values())
-    assert sum(seen.values()) == 51                    # 41 (081) + 5 (084) + 1 (081 r2) + 2 (094) + 1 (095) + 1 (097)
+    assert sum(seen.values()) == 56                    # 41 (081) + 5 (084) + 1 (081 r2) + 2 (094) + 1 (095) + 1 (097) + 5 (117)
 
 
 def test_all_git_fails_no_line_says_none(tmp_path, monkeypatch, capsys):
@@ -6381,3 +6388,338 @@ def test_from_names_only_in_compares_catches_alias():
     src = ("SUITE_FROM = 1\ndef f(n, cp):\n    c = SUITE_FROM\n    if n >= cp.SUITE_FROM:\n"
            "        return max(n, SUITE_FROM)\n    return n >= SUITE_FROM and \"TIMED_FROM\" and UNTRACKED_FROM\n")
     assert _from_uses_outside_compare(src) == Counter({("name", "SUITE_FROM"): 2, ("attr", "SUITE_FROM"): 1})
+
+
+# Item 117 (RI-002 class): lines a branch added since its merge base with HEAD.
+# T-117, D-117 and U-117 are 03's Implementation-map texts, word for word.
+T117_TEMPLATE_LINE = (
+    "A check that another branch adds X (a caller, a key, a rule) counts only the lines that branch added since "
+    "its merge base with HEAD: after `git fetch origin`, run `python3 scripts/check_pipeline.py --added "
+    "'<regex>' -- <path>...`, which diffs each `git merge-base --all HEAD <ref>` base against the ref and counts "
+    "the matching `+` lines (k = 0 only when every base gives 0; with two or more bases a clean `git merge-tree` "
+    "result decides); a `not computed` line means keep the old code; never compare a branch's text with HEAD's "
+    "(item 117)."
+)
+D117 = ("Line-based: a call written over two or more lines is not seen, so a 0 means no added line matches the "
+        "pattern, not that the branch adds no caller of any shape (item 117).")
+U117 = ("python3 scripts/check_pipeline.py --added '<regex>' -- <path>...   (lines each open branch added since "
+        "its merge base with HEAD, item 117)")
+CALLS = r"^\s*\(\w+, \w+, \w+\) = f\("
+T117 = "(a, b, c) = f(x)"
+NEW117 = "(d, e, g) = f(y)"
+USAGE117 = "--added usage: python3 scripts/check_pipeline.py --added '<regex>' -- <path>... (item 117)"
+DIFF117 = f"diff --git a/calls.txt b/calls.txt\n--- a/calls.txt\n+++ b/calls.txt\n@@ -0,0 +1 @@\n+{T117}\n"
+
+
+def _calls_repo(tmp_path, text=T117 + "\n"):
+    """A bare origin and a clone (as _repo_with_open_branch): main has calls.txt = `text`, pushed. Local
+    branch `fix` starts there (not pushed). Returns the clone, on main."""
+    origin, repo = tmp_path / "origin.git", tmp_path / "repo"
+    _git(tmp_path, "init", "-q", "--bare", "-b", "main", str(origin))
+    _git(tmp_path, "clone", "-q", str(origin), str(repo))
+    _git(repo, "checkout", "-q", "-b", "main")
+    (repo / "calls.txt").write_text(text, encoding="utf-8")
+    _git(repo, "add", "-A"); _git(repo, "commit", "-q", "-m", "base")
+    _git(repo, "push", "-q", "origin", "main")
+    _git(repo, "branch", "fix")
+    return repo
+
+
+def _commit117(repo, branch, files, push=True):
+    """On `branch`: write each {path: text} (None deletes it), commit, push, and go back to main."""
+    _git(repo, "checkout", "-q", branch)
+    for f, text in files.items():
+        if text is None:
+            (repo / f).unlink()
+        else:
+            (repo / f).write_text(text, encoding="utf-8")
+    _git(repo, "add", "-A"); _git(repo, "commit", "-q", "-m", f"{branch}: change")
+    if push:
+        _git(repo, "push", "-q", "origin", branch)
+    _git(repo, "checkout", "-q", "main")
+
+
+def _sha(repo, rev):
+    return subprocess.run(["git", "rev-parse", rev], cwd=repo, capture_output=True, text=True,
+                          check=True).stdout.strip()
+
+
+def _at117(repo, monkeypatch):
+    """cwd = the repo top (cp._git needs it); the two diff env variables unset."""
+    monkeypatch.chdir(repo)
+    monkeypatch.delenv("GIT_EXTERNAL_DIFF", raising=False)
+    monkeypatch.delenv("GIT_DIFF_OPTS", raising=False)
+
+
+def _f_ii(tmp_path):
+    """F-ii: main edits T; fix adds other.txt and the new line NEW117 after T."""
+    repo = _calls_repo(tmp_path)
+    _commit117(repo, "main", {"calls.txt": "(a, b, _) = f(x)\n"})
+    _commit117(repo, "fix", {"other.txt": "o\n", "calls.txt": f"{T117}\n{NEW117}\n"})
+    return repo
+
+
+@NO_GIT
+def test_added_old_text_counts_0(tmp_path, monkeypatch):
+    """F-i (S1): HEAD edited T; fix only adds other.txt. Tip-to-tip (the C1 bug, M1) would count T as 1."""
+    cp = _cp()
+    repo = _calls_repo(tmp_path)
+    _commit117(repo, "main", {"calls.txt": "(a, b, _) = f(x)\n"})
+    _commit117(repo, "fix", {"other.txt": "o\n"})
+    _at117(repo, monkeypatch)
+    assert cp.added_hits("origin/fix", re.compile(CALLS), ["calls.txt"]) == ({_sha(repo, "origin/fix~1"): []}, None)
+
+
+@NO_GIT
+def test_added_new_line_counts_1(tmp_path, monkeypatch, capsys):
+    """F-ii (S2): a newly added caller counts 1, in-process and through the real CLI dispatch."""
+    cp = _cp()
+    repo = _f_ii(tmp_path)
+    _at117(repo, monkeypatch)
+    base = _sha(repo, "origin/fix~1")
+    res, why = cp.added_k("origin/fix", re.compile(CALLS), ["calls.txt"])
+    assert why is None and res["k"] == 1 and res["hits"] == [("calls.txt", NEW117)] and res["confirm"] is None
+    code, out = _run(repo, "check_pipeline.py", "--added", CALLS, "--", "calls.txt")
+    assert code == 0, out
+    assert out.splitlines() == [f"origin/fix: k = 1 (bases {base[:7]})", f"  origin/fix:calls.txt: {NEW117}"]
+
+
+@NO_GIT
+def test_added_copy_counts_1(tmp_path, monkeypatch):
+    """F-copy (S3): a second copy of T the branch added counts 1 (a text-presence check would say 0)."""
+    cp = _cp()
+    repo = _calls_repo(tmp_path)
+    _commit117(repo, "fix", {"calls.txt": f"{T117}\n{T117}\n"})
+    _at117(repo, monkeypatch)
+    per, why = cp.added_hits("origin/fix", re.compile(CALLS), ["calls.txt"])
+    assert why is None and list(per.values()) == [[("calls.txt", T117)]]
+
+
+@NO_GIT
+def test_added_delete_counts_0(tmp_path, monkeypatch):
+    """F-del (S4): a deleted T is a `-` line and counts 0 (M2: any line after @@ would count it)."""
+    cp = _cp()
+    repo = _calls_repo(tmp_path)
+    _commit117(repo, "fix", {"calls.txt": ""})
+    _at117(repo, monkeypatch)
+    per, why = cp.added_hits("origin/fix", re.compile(CALLS), ["calls.txt"])
+    assert why is None and list(per.values()) == [[]]
+
+
+@NO_GIT
+def test_added_plus_plus_line_counts_once(tmp_path, monkeypatch):
+    """F-pp (S5): an added line `++fy` is one hit; the `+++ b/fy.txt` header is not (M3 gives 0, M3b 2)."""
+    cp = _cp()
+    repo = _calls_repo(tmp_path)
+    _commit117(repo, "fix", {"fy.txt": "++fy\n"})
+    _at117(repo, monkeypatch)
+    per, why = cp.added_hits("origin/fix", re.compile("fy"), ["fy.txt"])
+    assert why is None and list(per.values()) == [[("fy.txt", "++fy")]]
+
+
+@NO_GIT
+def test_added_rename_counts_with_no_renames(tmp_path, monkeypatch):
+    """F-ren (S6): with diff.renames true, an unchanged rename still shows T as added (M4 gives 0)."""
+    cp = _cp()
+    repo = _calls_repo(tmp_path)
+    _git(repo, "config", "diff.renames", "true")
+    _git(repo, "checkout", "-q", "fix")
+    _git(repo, "mv", "calls.txt", "calls2.txt")
+    _git(repo, "commit", "-q", "-m", "rename"); _git(repo, "push", "-q", "origin", "fix")
+    _git(repo, "checkout", "-q", "main")
+    _at117(repo, monkeypatch)
+    per, why = cp.added_hits("origin/fix", re.compile(CALLS), ["calls.txt", "calls2.txt"])
+    assert why is None and list(per.values()) == [[("calls2.txt", T117)]]
+
+
+@NO_GIT
+def test_added_unrelated_history_not_computed(tmp_path, monkeypatch, capsys):
+    """F-un (S7): an orphan branch has no merge base: not computed, exit 1, never k = 0 (M7)."""
+    cp = _cp()
+    repo = _calls_repo(tmp_path)
+    _git(repo, "checkout", "-q", "--orphan", "other")
+    _git(repo, "rm", "-rfq", ".")
+    (repo / "calls.txt").write_text(f"{T117}\n", encoding="utf-8")
+    _git(repo, "add", "-A"); _git(repo, "commit", "-q", "-m", "orphan")
+    _git(repo, "push", "-q", "origin", "other")
+    _git(repo, "checkout", "-q", "main")
+    _at117(repo, monkeypatch)
+    assert cp.added_hits("origin/other", re.compile(CALLS), ["calls.txt"]) == (None, "no common history with HEAD")
+    assert cp.main(["--added", CALLS, "--", "calls.txt"]) == 1
+    assert capsys.readouterr().out == "origin/other: not computed (no common history with HEAD)\n"
+
+
+@NO_GIT
+@pytest.mark.parametrize("extra, per_fix, per_daily, k", [(False, 0, 1, 0), (True, 1, 2, 1)], ids=["cc", "cc2"])
+def test_added_criss_cross_merge_tree_decides(tmp_path, monkeypatch, extra, per_fix, per_daily, k):
+    """F-cc, F-cc2 (S8, S9), built like test_criss_cross_branch_lists_only_its_own_changes: fix adds T, next
+    is cut from fix and merges main's daily commit, then main merges fix. Two bases; the clean merge-tree
+    decides (M5: one base; M6: k_max)."""
+    cp = _cp()
+    repo = _calls_repo(tmp_path, text="x\n")
+    _commit117(repo, "fix", {"calls.txt": f"x\n{T117}\n"})
+    _git(repo, "branch", "next", "fix")
+    _commit117(repo, "main", {"daily.txt": "d\n"})
+    _git(repo, "checkout", "-q", "next")
+    _git(repo, "merge", "-q", "--no-edit", "main")
+    _commit117(repo, "next", {"n.txt": "n\n", **({"calls.txt": f"x\n{T117}\n{NEW117}\n"} if extra else {})})
+    _git(repo, "merge", "-q", "--no-ff", "--no-edit", "fix")
+    _git(repo, "push", "-q", "origin", "main")
+    fix, daily = _sha(repo, "origin/fix"), _sha(repo, "main^1")
+    _at117(repo, monkeypatch)
+    per, why = cp.added_hits("origin/next", re.compile(CALLS), ["calls.txt"])
+    assert why is None and len(per) == 2
+    assert {b: len(h) for b, h in per.items()} == {fix: per_fix, daily: per_daily}
+    res, why = cp.added_k("origin/next", re.compile(CALLS), ["calls.txt"])
+    assert why is None and res["k"] == k and res["confirm"] == "merge-tree clean"
+
+
+@NO_GIT
+def test_added_no_open_branches(tmp_path, monkeypatch, capsys):
+    """F-n0 (S10): origin has main only: one line, exit 0."""
+    cp = _cp()
+    repo = _calls_repo(tmp_path)
+    _at117(repo, monkeypatch)
+    assert cp.main(["--added", CALLS, "--", "calls.txt"]) == 0
+    assert capsys.readouterr().out == "ADDED: 0 open branches; diff not run (item 117)\n"
+
+
+@NO_GIT
+@pytest.mark.parametrize("var", ["GIT_EXTERNAL_DIFF", "GIT_DIFF_OPTS"])
+def test_added_diff_env_not_computed(tmp_path, monkeypatch, capsys, var):
+    """F-env (S11): a diff env variable set gives one not-computed line, exit 1 (M8)."""
+    cp = _cp()
+    repo = _f_ii(tmp_path)
+    _at117(repo, monkeypatch)
+    monkeypatch.setenv(var, "x")
+    assert cp.main(["--added", CALLS, "--", "calls.txt"]) == 1
+    assert capsys.readouterr().out == f"ADDED: not computed ({var} set) (item 117)\n"
+
+
+@NO_GIT
+def test_added_single_branch_not_computed(tmp_path, monkeypatch, capsys):
+    """F-sb: fetch_coverage not full gives not computed, exit 1."""
+    cp = _cp()
+    repo = _f_ii(tmp_path)
+    _at117(repo, monkeypatch)
+    monkeypatch.setattr(cp, "fetch_coverage", lambda: cp.SINGLE_TEXT)
+    assert cp.main(["--added", CALLS, "--", "calls.txt"]) == 1
+    assert capsys.readouterr().out == f"ADDED: not computed ({cp.SINGLE_TEXT}) (item 117)\n"
+
+
+@NO_GIT
+def test_added_shallow_not_computed(tmp_path, monkeypatch, capsys):
+    """F-sh: a shallow clone gives not computed, exit 1 (M9)."""
+    cp = _cp()
+    repo = _f_ii(tmp_path)
+    _at117(repo, monkeypatch)
+    monkeypatch.setattr(cp, "_is_shallow", lambda: True)
+    assert cp.main(["--added", CALLS, "--", "calls.txt"]) == 1
+    assert capsys.readouterr().out == "ADDED: not computed (shallow clone; run git fetch --unshallow) (item 117)\n"
+
+
+@NO_GIT
+def test_added_lists_main_when_head_behind(tmp_path, monkeypatch, capsys):
+    """F-main (S12): HEAD is a local branch behind origin/main; origin/main is still read (M10: open_branches
+    drops it)."""
+    cp = _cp()
+    repo = _calls_repo(tmp_path)
+    _git(repo, "branch", "work")
+    _commit117(repo, "main", {"calls.txt": f"{T117}\n{NEW117}\n"})
+    _git(repo, "checkout", "-q", "work")
+    _at117(repo, monkeypatch)
+    assert cp.main(["--added", CALLS, "--", "calls.txt"]) == 0
+    out = capsys.readouterr().out
+    assert f"origin/main: k = 1 (bases {_sha(repo, 'work')[:7]})\n  origin/main:calls.txt: {NEW117}\n" in out, out
+
+
+@NO_GIT
+def test_added_path_matching_nothing_not_computed(tmp_path, monkeypatch, capsys):
+    """F-path (C2): a path that matches no file in HEAD would make git diff print nothing (k = 0); not computed."""
+    cp = _cp()
+    repo = _f_ii(tmp_path)
+    _at117(repo, monkeypatch)
+    assert cp.main(["--added", CALLS, "--", "nosuch.txt"]) == 1
+    out = capsys.readouterr().out
+    assert out == "ADDED: not computed (path nosuch.txt matches no file in HEAD) (item 117)\n"
+    assert "origin/fix:" not in out
+
+
+def test_added_usage_errors_exit_2(monkeypatch, capsys):
+    """C5: a bad regex, no `--` or no path: the usage line on stderr, exit 2, no git run."""
+    cp = _cp()
+
+    def no_git(*a):
+        raise AssertionError(f"git run on a usage error: {a}")
+    monkeypatch.setattr(cp, "_git", no_git)
+    for argv in (["--added", "(", "--", "calls.txt"], ["--added", CALLS, "calls.txt"], ["--added", CALLS, "--"]):
+        assert cp.main(argv) == 2, argv
+        cap = capsys.readouterr()
+        assert cap.out == "" and cap.err == USAGE117 + "\n", argv
+
+
+@pytest.mark.parametrize("answers, want", [
+    ({}, "no git"),
+    ({"merge-base": ("", 128)}, "git merge-base failed (exit 128)"),
+    ({"merge-base": ("", 0)}, "git merge-base listed no base"),
+    ({"merge-base": ("b1\n", 0), "diff": ("", 128)}, "git diff failed (exit 128)"),
+], ids=["no-git", "mb-128", "mb-empty", "diff-128"])
+def test_added_git_failures(monkeypatch, answers, want):
+    """C6: each git failure in added_hits is a reason, never a count."""
+    cp = _cp()
+    monkeypatch.setattr(cp, "_git", lambda *a: answers.get(a[0]))
+    assert cp.added_hits("origin/fix", re.compile(CALLS), ["calls.txt"]) == (None, want)
+
+
+@pytest.mark.parametrize("merge, tree_diff, confirm", [
+    (("t\n", 1), None, "confirm not computed (git merge-tree conflict (exit 1))"),
+    (("", 128), None, "confirm not computed (git merge-tree failed (exit 128))"),
+    (None, None, "confirm not computed (no git)"),
+    (("", 0), None, "confirm not computed (git merge-tree gave no tree)"),
+    (("t\n", 0), ("", 128), "confirm not computed (git diff failed (exit 128))"),
+], ids=["conflict", "fail", "no-git", "no-tree", "tree-diff"])
+def test_added_confirm_not_computed(monkeypatch, merge, tree_diff, confirm):
+    """C4: two bases (0 and 1 hits); a confirm that can't be computed keeps k = k_max = 1, never 0 (M12)."""
+    cp = _cp()
+
+    def fake(*a):
+        if a[0] == "merge-base":
+            return "b1\nb2\n", 0
+        if a[0] == "merge-tree":
+            return merge
+        frm = a[1 + len(cp._ADDED_FLAGS)]
+        return {"b1": ("", 0), "b2": (DIFF117, 0)}.get(frm, tree_diff)
+    monkeypatch.setattr(cp, "_git", fake)
+    res, why = cp.added_k("origin/fix", re.compile(CALLS), ["calls.txt"])
+    assert why is None
+    assert (res["k"], res["hits"], res["confirm"]) == (1, [("calls.txt", T117)], confirm)
+    assert {b: len(h) for b, h in res["bases"].items()} == {"b1": 0, "b2": 1}
+
+
+def test_added_branch_read_fails(monkeypatch, capsys):
+    """Missing inputs rows 1-2: no git or a failed branch read: open-branch check not computed, exit 1."""
+    cp = _cp()
+    real = cp._git_ok
+    monkeypatch.delenv("GIT_EXTERNAL_DIFF", raising=False)
+    monkeypatch.delenv("GIT_DIFF_OPTS", raising=False)
+    for answer, why in (((None, "no git"), "no git"),
+                        (("", "git branch failed (exit 128)"), "git branch failed (exit 128)")):
+        monkeypatch.setattr(cp, "_git_ok", lambda *a, ans=answer: ans if a[0] == "branch" else real(*a))
+        assert cp.main(["--added", CALLS, "--", "calls.txt"]) == 1
+        assert capsys.readouterr().out == f"ADDED: open-branch check not computed ({why}) (item 117)\n"
+
+
+def test_added_rule_template_line():
+    """T-117 (S14): once in templates/build-plan.md, right after T-RB; never a stray heading, Suite or Scratch line."""
+    lines = (REPO / "templates/build-plan.md").read_text(encoding="utf-8").splitlines()
+    assert lines.count(T117_TEMPLATE_LINE) == 1
+    assert lines[lines.index(T117_TEMPLATE_LINE) - 1] == RB_TEMPLATE_LINE
+    assert _cp().STRAY_RUN_HEADING.match(T117_TEMPLATE_LINE) is None
+    assert not T117_TEMPLATE_LINE.startswith(("Suite:", "Scratch dir:"))
+
+
+def test_added_docstrings():
+    """D-117 in added_hits' docstring and U-117 in the module docstring (whitespace-normalised)."""
+    cp = _cp()
+    assert D117 in " ".join(cp.added_hits.__doc__.split())
+    assert " ".join(U117.split()) in " ".join(cp.__doc__.split())
