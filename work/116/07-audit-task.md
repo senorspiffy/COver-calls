@@ -12,3 +12,4 @@ Look at:
 5. Whole-output: base (bb07574) and head script output identical, exit codes equal.
 6. Whether keeping the hash `4404a28` in a test (by design, docstring says so) is the intended churn when 110's figures are
    re-measured.
+A1 result: PASS (2026-11-28, logs/audit/2026-11-28-116.md)
