@@ -6,3 +6,4 @@ Audit should look at:
 4. **Census.** `test_git_call_census` total 51 -> 56 (4 rows, 5 calls). Item 115 is built after 117, so it must expect T-117 at L7 (05 Deviation 1).
 5. **Suite state.** At 979ea88: 1 failed, 1139 passed, 1 skipped. The one failure is `test_repo_pipeline_has_no_skipped_items`, which still saw round 1's `117: I3 FAIL` there. After this PASS commit it should go green; confirm it at the PR head. python3.10 is not on PATH, so the oldest-Python compile ran under 3.11 only.
 6. **Main checkout.** During round 2, I2 for 116 and I3 for 114 were working in the same repo. Make sure 117's commits hold only work/117, 117's log lines, and the round-1 files (scripts/check_pipeline.py, templates/build-plan.md, tests/test_pipeline_check.py).
+A1 result: PASS (2026-11-28, logs/audit/2026-11-28-117.md)
