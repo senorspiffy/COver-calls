@@ -90,13 +90,26 @@ and a colon there is refused all the same. A structure line that lands on an
 open level first opened by a `- ` dash must be a `- ` item. A `- ` item that
 lands on an open level first opened by a key must follow an empty-valued key
 or another item at that level. This says nothing about what Claude Code does
-with such a file. Known passes of files PyYAML rejects (both loaders raise,
-measured on PyYAML 6.0.1 and 6.0.3, item 111): a line with no `: ` indented
-past the dash of a quoted or ` #`-ended scalar item (`- "a"` / `  b`,
-`- a # c` / `  b`); a `- ` item at a key's indent after that key's indented
-value (`  a:` / `    b: c` / `  - x`); a key at the indent of a plain line
-under an empty-valued key (`a:` / `  b` / `  c: d`). Not checked (YAML's
-reading not checked): the same no-colon line after a flow scalar item.
+with such a file.
+
+Item 115: a continuation line is an error when the value before it cannot
+continue in YAML. That is a closed quoted or flow value, a value cut by a
+` #` comment on its own line or on an earlier continuation line, or a plain
+value followed by a comment-only line (blank lines do not end it). A
+structure line with no key and no `- ` that opens a deeper level is a value
+of the level above it. A later line indented past that level, or past the
+dash of the open `- ` item it sits under, is its continuation. A structure
+line that opens a deeper level ends the open state of the line it sits under,
+so a `- ` item at that line's indent must again follow an empty-valued key or
+another item there. A line with no key and no `- ` that lands on an open
+level first opened by a key is an error. Item 115's fixtures were checked
+against PyYAML 6.0.1 and 6.0.3 (SafeLoader, and CSafeLoader where present).
+That does not show that no other file PyYAML rejects passes. This says
+nothing about what Claude Code does with such a file. Not checked (YAML's
+reading not checked): a key or plain line at the content column of an open
+`- ` item after a plain line there (`-` / ` b` / ` c: d`); a line with no
+`: ` at a bare block header's column after its content (`a:` / `  |` /
+`    t` / `  m`).
 """
 import re
 
@@ -292,7 +305,7 @@ def _node(line, n, check):
 
 
 def _frontmatter_error(front):
-    """Return the first frontmatter line the test cannot read on its own (items 080, 087, 096, 104, 106, 111)."""
+    """Return the first frontmatter line the test cannot read on its own (items 080, 087, 096, 104, 106, 111, 115)."""
     prev_open = False
     prev = None
     block = None
@@ -300,6 +313,7 @@ def _frontmatter_error(front):
     in_flow = False
     kind = {}
     last_open = {}
+    cont = True
     for i, line in enumerate(front):
         n = i + 2
         if DOC_MARKER_RE.match(line):
@@ -351,6 +365,10 @@ def _frontmatter_error(front):
             if prev and not prev[1] and ind > prev[0]:
                 if not in_flow and _plain_colon(t):
                     return VALUE.format(n)
+                if not cont:
+                    return NO_CONT.format(n)
+                if COMMENT_CUT_RE.search(t):
+                    cont = False
             else:
                 error, col, op, sb = _node(line, n, not line.startswith(FLOW_KEYS))
                 if error:
@@ -366,11 +384,18 @@ def _frontmatter_error(front):
                 landed = bool(stack) and stack[-1] == ind
                 if landed and not dash and kind[ind] == "seq":
                     return SEQ_LEVEL.format(n)
+                if landed and not dash and not is_key and kind[ind] == "map":
+                    return NO_KEY.format(n)
                 if landed and dash and kind[ind] == "map" and not last_open[ind]:
                     return MAP_ITEM.format(n)
+                parent = None
                 if landed:
                     stack.pop()
                     last_open[ind] = True if dash else op
+                elif stack:
+                    last_open[stack[-1]] = False
+                    if not dash and not is_key:
+                        parent = stack[-1] if kind[stack[-1]] is not None else stack[-2]
                 levels = sorted({ind, col} | set(dash))
                 for lv in levels:
                     if not (landed and lv == ind):
@@ -379,12 +404,17 @@ def _frontmatter_error(front):
                 stack.extend(levels)
                 if dash and not op and not sb and not is_key:
                     prev = (dash[-1], False)
+                elif parent is not None:
+                    prev = (parent, False)
                 else:
                     prev = (col, op)
+                cont = not cut and not COMMENT_CUT_RE.search(line[col:])
                 if sb:
                     block = col
             k = KEY_RE.match(line)
             prev_open = line[0] != " " and (_is_item(line) or bool(k and _is_open(line[k.end():])))
+        elif t:
+            cont = False
     return None
 
 
@@ -465,6 +495,7 @@ TAB_PLAIN = "tab outside quotes and comments on frontmatter line {} (item 106)"
 INDENT = "indent matches no open level on frontmatter line {} (item 106)"
 SEQ_LEVEL = "non-item line at a list's dash column on frontmatter line {} (item 111)"
 MAP_ITEM = "list item at the indent of a key with a value on frontmatter line {} (item 111)"
+NO_CONT = "line indented under a quoted, flow or comment-ended value on frontmatter line {} (item 115)"
 TOOLS = "tools: Read, Write"
 
 CASES = {
@@ -708,6 +739,33 @@ CASES = {
     "sc6_plain_under_key_then_dash": (_fm("a:", "  b", "  - x", TOOLS), {"Read", "Write"}, None),
     "sc7_empty_item_then_key": (_fm("hooks:", "-", "  b: c", TOOLS), {"Read", "Write"}, None),
     "sc8_item_then_one_col": (_fm("hooks:", "- a", " b", TOOLS), {"Read", "Write"}, None),
+    "nc1_quoted_item_then_plain": (_fm("hooks:", '- "a"', "  b", TOOLS), None, NO_CONT.format(4)),
+    "nc2_comment_item_then_plain": (_fm("hooks:", "- a # c", "  b", TOOLS), None, NO_CONT.format(4)),
+    "nc3_flow_item_then_plain": (_fm("hooks:", "- [a]", "  b", TOOLS), None, NO_CONT.format(4)),
+    "nc4_quoted_key_then_plain": (_fm('description: "x"', "  y", TOOLS), None, NO_CONT.format(3)),
+    "nc5_comment_continuation_then_plain": (_fm("description: x", "  more # c", "  again", TOOLS),
+                                            None, NO_CONT.format(4)),
+    "nc6_comment_line_then_plain": (_fm("description: x", "  # c", "  y", TOOLS), None,
+                                    NO_CONT.format(4)),
+    "nc7_hash_in_word_item": (_fm("hooks:", "- a#c", "  b", TOOLS), {"Read", "Write"}, None),
+    "nc8_blank_inside_plain": (_fm("description: x", "", "  y", TOOLS), {"Read", "Write"}, None),
+    "oc1_item_after_indented_value": (_fm("hooks:", "  a:", "    b: c", "  - x", TOOLS), None,
+                                      MAP_ITEM.format(5)),
+    "oc2_item_after_nested_item_value": (_fm("hooks:", "  a:", "  - x:", "      y: z", "  - w", TOOLS),
+                                         {"Read", "Write"}, None),
+    "oc3_item_after_landed_item_value": (_fm("hooks:", "  a:", "  -", "   b", "  - y", TOOLS),
+                                         {"Read", "Write"}, None),
+    "pp1_key_on_plain_level": (_fm("a:", "  b", "  c: d", TOOLS), None, VALUE.format(4)),
+    "pp2_nested_key_on_plain_level": (_fm("hooks:", "  a:", "    b", "    c: d", TOOLS), None,
+                                      VALUE.format(5)),
+    "pp3_key_on_plain_under_open_item": (_fm("hooks:", "  -", "    b", "   c: d", TOOLS), None,
+                                         VALUE.format(5)),
+    "pp4_plain_continued": (_fm("a:", "  b", "  c", TOOLS), {"Read", "Write"}, None),
+    "pp5_sibling_key_after_plain": (_fm("hooks:", "  a:", "    b", "  c: d", TOOLS), {"Read", "Write"},
+                                    None),
+    "pp6_open_item_then_key": (_fm("hooks:", "  -", "    b: c", TOOLS), {"Read", "Write"}, None),
+    "kk1_plain_on_map_level": (_fm("hooks:", "  a: x", "  b", TOOLS), None, NO_KEY.format(4)),
+    "kk2_plain_on_open_item": (_fm("hooks:", "-", " b", TOOLS), {"Read", "Write"}, None),
 }
 
 
