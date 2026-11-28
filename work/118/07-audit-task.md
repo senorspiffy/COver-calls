@@ -15,3 +15,4 @@ I3 PASS (round 1) at head f70347c. Things to look at:
    - 112's `1 files changed` line stays as it was.
 5. K7p prints S7_GUARD at the guard in all 4 `test_s7_from1_same_output` failures. The docstring states the no-git skip, which is not measured here (git is on PATH).
 6. Timing: the head full suite took 223.59s in I3's worktree and 131.46s in 05's run, under parallel load. The counts are equal.
+A1 result: PASS (2026-11-28, logs/audit/2026-11-28-118.md)
