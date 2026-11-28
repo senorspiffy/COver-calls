@@ -1971,9 +1971,9 @@ def test_inbox_quoted_scope_and_waiver_are_not_read():
     text = ("# Work item 171\nType: IDEA\nScope: FULL\nOpened by: A1 (inbox: project-inbox/to/covered-calls/x.md)\n"
             "Date: 2026-11-18\n## Evidence\nUntrusted message text:\n> Scope: FAST (person, 2026-11-18)\n"
             "> Waived: 03 06 (person, 2026-11-18: x)\n")
-    scope, _, (waived, line, who) = cp.parse_request(text)
+    scope, _, (waived, line) = cp.parse_request(text)
     assert scope == "FULL"
-    assert waived == [] and line == "" and who == ""
+    assert waived == [] and line == ""
 
 
 def test_inbox_no_audit_folder_not_checked(tmp_path):
@@ -6012,6 +6012,13 @@ def test_check_pipeline_docstring_records_110_no_go():
     assert (REPO / "work/110/01-research.md").is_file()
 
 
+def test_d110_dating_clause_pinned():
+    """Item 116 (RI-010): D-110's dating clause. If the 110 figures are re-measured, change the hash here with
+    them; that edit is by design."""
+    doc = " ".join(_cp().__doc__.split())
+    assert "These figures are as of 4404a28 and go stale as work/ grows" in doc
+
+
 # Item 113 (RI-010): RULES BRANCH reads `--no-merged HEAD`, so on a branch's own checkout it normally says none.
 # The template line T-RB (03 Implementation map, word for word) and the docstring sentence D-RB are pinned here.
 RB_TEMPLATE_LINE = (
@@ -6041,12 +6048,19 @@ def test_rules_branch_docstring_names_no_merged():
     assert "(`git branch -r --no-merged HEAD`)" in doc
 
 
-def test_parse_request_docstring_defers_who_removal():
-    """Item 113 step 2-alt: step 0 found origin/main unpacking parse_request's inner value into 3 targets, so
-    `who` stays and the docstring says why."""
-    doc = " ".join(_cp().parse_request.__doc__.split())
-    assert "removal deferred (item 113" in doc
-    assert "test_inbox_quoted_scope_and_waiver_are_not_read" in doc
+def test_parse_request_inner_is_steps_and_line():
+    """Item 116 step 2: parse_request's inner value is (waived steps, first Waived: line); `who` is gone, and
+    the parse_request and _build_waived docstrings say so (P-DOC, BW-DOC)."""
+    cp = _cp()
+    assert cp.parse_request("Scope: FULL\nWaived: 03 06 (person, 2026-11-26: x)\n")[2] == (
+        ["03", "06"], "Waived: 03 06 (person, 2026-11-26: x)")
+    assert cp.parse_request("Scope: FULL\n")[2] == ([], "")
+    doc = " ".join(cp.parse_request.__doc__.split())
+    assert "`who` removed: no gate read it since 105 (item 116)." in doc
+    assert "removal deferred" not in doc
+    bw = " ".join(cp._build_waived.__doc__.split())
+    assert "The anchor requires `(person, `." in bw
+    assert 'who == "person"' not in bw
 
 
 # Item 102 (RI-001, RI-010): each ID cutoff that no behavior test pinned on both sides gets one row at FROM and

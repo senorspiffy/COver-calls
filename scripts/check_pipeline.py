@@ -633,18 +633,14 @@ def _read(path, missing_ok=False):
 
 
 def parse_request(text):
-    """(scope, date, (waived steps, first Waived: line, who)) from request.md text.
-    who: kept for the tuple shape; no gate reads it since 105.
-    tests/test_pipeline_check.py::test_inbox_quoted_scope_and_waiver_are_not_read unpacks it;
-    removal deferred (item 113: origin/main unpacks 3)."""
+    """(scope, date, (waived steps, first Waived: line)) from request.md text.
+    `who` removed: no gate read it since 105 (item 116)."""
     scope = re.search(r"^Scope:\s*(FULL|RESEARCH ONLY|FAST)\b", text, re.M)
     date = re.search(r"^Date:\s*(\d{4}-\d{2}-\d{2})", text, re.M)
     waived = WAIVED_LINE.search(text)
-    who = re.match(r"\s*\(\s*([^,:)]+)", waived.group(2)) if waived else None
     return (scope.group(1) if scope else "FULL",
             dt.date.fromisoformat(date.group(1)) if date else None,
-            (re.findall(r"\d\d", waived.group(1)), waived.group(0).strip(),
-             who.group(1).strip().lower() if who else "") if waived else ([], "", ""))
+            (re.findall(r"\d\d", waived.group(1)), waived.group(0).strip()) if waived else ([], ""))
 
 
 def _person_dated(text):
@@ -663,10 +659,10 @@ def _build_waived(text):
     """Item 062 and item 100: the item's first `Waived:` line excuses 04 05 06 only when its text after the
     step numbers starts with `(person, YYYY-MM-DD:` (_person_dated: PERSON_DATED.match, anchored; RI-012), i.e.
     `Waived: 04 05 06 (person, YYYY-MM-DD: <why>)`. A person form quoted later in the text never counts.
-    This is a format check on the documented form, not proof of who wrote it. The anchor implies
-    who == "person". Known gaps, unchanged: `person` is case-sensitive (fails safe), the date is not
+    This is a format check on the documented form, not proof of who wrote it. The anchor requires
+    `(person, `. Known gaps, unchanged: `person` is case-sensitive (fails safe), the date is not
     validated, and only the first Waived line is read."""
-    _, _, (steps, _, _) = parse_request(text)
+    _, _, (steps, _) = parse_request(text)
     return WAIVE_BUILD <= set(steps) and _person_dated(text)
 
 
@@ -678,7 +674,7 @@ def _person_waived_before_i2(req_text, item_dir):
     anchored; a person form quoted later in the text never counts). `person` is case-sensitive, so
     `(Person, ...)` stays strict (fails safe, same as FAST_BY_PERSON and WAIVE_BUILD_BY_PERSON); the date
     is not validated (2026-13-45 matches, the same known gap as those two patterns). No git."""
-    scope, _, (waived, _, _) = parse_request(req_text)
+    scope, _, (waived, _) = parse_request(req_text)
     pre = [s for s in REQUIRED[scope] if s < "05"]
     if (_person_dated(req_text) and pre and set(pre) <= set(waived)
             and not any((item_dir / STEPS[s]).exists() for s in pre)):
@@ -787,7 +783,7 @@ def classify(item_dir, today):
     req_text, why = _read(item_dir / "request.md")
     if why:
         return "UNREADABLE", why
-    scope, opened, (waived, waived_line, _) = parse_request(req_text)
+    scope, opened, (waived, waived_line) = parse_request(req_text)
     dated = _person_dated(req_text)   # item 105: 03/06 only in the documented (person, <date>: form
     extra = f"; {waived_line}" if waived_line else ""
     if scope == "FAST" and not FAST_BY_PERSON.search(req_text):
