@@ -3448,6 +3448,30 @@ def test_log_after_i3_fail_is_written(tmp_path):
     assert _written(tmp_path, "I1", "999") and _written(tmp_path, "I2", "999")
 
 
+def test_log_plan_only_round_zero_counts(tmp_path):
+    """Item 118: a plan-only round's `0 files planned` and a no-code round's `0 files changed` are accepted by
+    --log."""
+    _request(tmp_path, "999")
+    _steps(tmp_path, "999", ("01", "02", "03", "04", "05", "06"))
+    (tmp_path / "work" / "999" / "06-verification.md").write_text("Verdict: FAIL (round 1)\nx\n", encoding="utf-8")
+    for agent, fields in (("I1", "FIT | 1 files planned"), ("I2", "1 files changed | tests 1 passed in 0.01s"),
+                          ("I3", "FAIL | sent to audit: no")):
+        _log_line(tmp_path, "implementation", "999", agent, fields)
+    assert _log(tmp_path, "I1", "999", "FIT | 0 files planned")[0] == 0
+    assert _log(tmp_path, "I2", "999", "0 files changed | tests 1 passed in 0.01s")[0] == 0
+    assert _written(tmp_path, "I1", "999") and _written(tmp_path, "I2", "999")
+
+
+def test_zero_count_rule_texts():
+    """Item 118: i2-builder says a no-code round logs `0 files changed` only with `git exit 0`; i1-reviewer says a
+    plan-only round ends `0 files planned`."""
+    text = (REPO / ".claude/agents/i2-builder.md").read_text(encoding="utf-8")
+    assert ("logs `0 files changed`, never the plan's or an earlier round's count" in text
+            and "git exit 0" in text and "(item 118)" in text)
+    text = (REPO / ".claude/agents/i1-reviewer.md").read_text(encoding="utf-8")
+    assert "A plan-only round" in text and "0 files planned" in text and "(item 118)" in text
+
+
 @pytest.mark.parametrize("team, agent, fields, steps, verdict", [
     ("research", "R3", "5 verified, 0 fixed, 0 removed | BLOCKED", ("01", "02", "03"),
      ("03", "Status: BLOCKED (x)\n")),                                                         # D4 (M6b)
@@ -6151,6 +6175,7 @@ def test_batch_log_check_cutoff_boundary(tmp_path, item, evaluated):
 # attribute, fails test_from_names_only_in_compares, so no site can escape the census.
 _PC = "test_pipeline_check.py"
 _RD = "test_real_data_field.py"
+# Item 118: why the 4-row S7 FROM-1 pin fails under any S7 edit, and what runs without git: see test_s7_from1_same_output's docstring.
 SITE_ROWS = [
     ("TESTS_FORMAT@log_fields_ok", "log_fields_ok", "TESTS_FORMAT_FROM",
      f"{_PC}::test_i2_tests_field_cutoff", f"{_PC}::test_i2_tests_field_cutoff"),
@@ -6196,6 +6221,7 @@ SITE_ROWS = [
     ("WHOLE_DIFF@real_data_field", "_item_triggers", "WHOLE_DIFF_FROM",
      f"{_RD}::test_t7b_cutoff_edge_item_070_is_checked", f"{_RD}::test_t7_items_before_cutoff_are_not_checked"),
 ]
+EQUIV_SITE = "TIMED@incomplete_timed_gate"
 
 
 def _from_sites(source):
@@ -6234,10 +6260,7 @@ def test_from_site_census():
             tree = ast.parse((REPO / "tests" / file).read_text(encoding="utf-8"))
             tests[file] = {n.name for n in tree.body if isinstance(n, ast.FunctionDef)}
         assert test in tests[file], kill
-    assert [k for k in kills if k.startswith("EQUIVALENT")] == [SITE_ROWS[6][4]]
-    pins = _pins(SITE_ROWS[6][4])
-    assert pins and len(pins) == 2, SITE_ROWS[6][4]
-    assert SITE_ROWS[6][0] == "TIMED@incomplete_timed_gate"
+    assert _equivalent_problems(SITE_ROWS) == []
 
 
 def test_from_site_census_catches_new_site():
@@ -6256,6 +6279,47 @@ def _pins(text):
     or None when the text has no pin."""
     m = re.fullmatch(r"EQUIVALENT \(pinned by ([^()]+)\): .+", text)
     return m[1].split(", ") if m else None
+
+
+def _equivalent_problems(rows):
+    """Item 118: problems with SITE_ROWS' one EQUIVALENT kill (count, place, pin count); [] when none."""
+    found = [(r[0], col, k) for r in rows for col, k in enumerate(r) if col >= 3 and k.startswith("EQUIVALENT")]
+    if len(found) != 1:
+        return [f"{len(found)} EQUIVALENT kills, need exactly 1"]
+    site, col, text = found[0]
+    problems = []
+    if (site, col) != (EQUIV_SITE, 4):
+        problems.append(f"EQUIVALENT kill at {site} column {col}, need {EQUIV_SITE} column 4")
+    pins = _pins(text)
+    if pins is None:
+        problems.append("EQUIVALENT kill without (pinned by ...)")
+    elif len(pins) != 2:
+        problems.append(f"EQUIVALENT kill pins {len(pins)} ids, need 2")
+    return problems
+
+
+@pytest.mark.parametrize("edits, want", [
+    ([("EQUIV", 4, "EQUIVALENT (pinned by a): r")], ["EQUIVALENT kill pins 1 ids, need 2"]),
+    ([("EQUIV", 4, "EQUIVALENT (pinned by a, b, c): r")], ["EQUIVALENT kill pins 3 ids, need 2"]),
+    ([("EQUIV", 4, "EQUIVALENT: x")], ["EQUIVALENT kill without (pinned by ...)"]),
+    ([("EQUIV", 4, "test_pipeline_check.py::x")], ["0 EQUIVALENT kills, need exactly 1"]),
+    ([("OTHER", 4, "EQUIVALENT (pinned by a, b): r")], ["2 EQUIVALENT kills, need exactly 1"]),
+    ([("EQUIV", 4, "test_pipeline_check.py::x"), ("OTHER", 4, "EQ")],
+     ["EQUIVALENT kill at {other} column 4, need {equiv} column 4"]),
+    ([("EQUIV", 4, "test_pipeline_check.py::x"), ("EQUIV", 3, "EQ")],
+     ["EQUIVALENT kill at {equiv} column 3, need {equiv} column 4"]),
+], ids=["1-pin", "3-pin", "no-pin", "0-equivalent", "2-equivalent", "other-site", "other-column"])
+def test_from_site_census_equivalent_problems(edits, want):
+    """Item 118: a copy of SITE_ROWS with its EQUIVALENT kill miscounted, misplaced or mispinned gives exactly the
+    expected problem list. OTHER (a site other than EQUIV_SITE) and EQ (the real EQUIVALENT text) come from
+    SITE_ROWS here, in the test body, so a missing row fails this test only (04 C5)."""
+    other = [r[0] for r in SITE_ROWS if r[0] != EQUIV_SITE][0]
+    eq = [r[4] for r in SITE_ROWS if r[0] == EQUIV_SITE][0]
+    e = {({"EQUIV": EQUIV_SITE, "OTHER": other}[key], col): eq if text == "EQ" else text
+         for key, col, text in edits}
+    assert set(e) <= {(r[0], c) for r in SITE_ROWS for c in (3, 4)}, e
+    rows = [tuple(e.get((r[0], c), k) for c, k in enumerate(r)) for r in SITE_ROWS]
+    assert _equivalent_problems(rows) == [w.format(equiv=EQUIV_SITE, other=other) for w in want]
 
 
 def _kill_ids():
@@ -6338,6 +6402,9 @@ def test_timed_flag_ignored_below_timed_from(item, shape, same):
 
 
 S7_SITE = ">= TIMED_FROM \\\n"
+S7_GUARD = ("S7 site text in scripts/check_pipeline.py changed or appears more than once: every "
+            "test_s7_from1_same_output row fails here by design. This is a site-text guard (item 112 04 R2-1), "
+            "not a kill of S7 FROM-1 (item 118)")
 S7_FMT = "log line for I2 does not match its format (item 045)"
 
 
@@ -6350,10 +6417,14 @@ S7_FMT = "log line for I2 does not match its format (item 045)"
 ], ids=["089-untimed", "089-malformed", "090-control", "089-identity"])
 def test_s7_from1_same_output(tmp_path, item, i2, mutant, same):
     """Item 112 (step 4): a copy of check_pipeline.py with the S7 gate's site shifted (`- 1`) prints the same
-    output at 089 as the real script; the `+ 1` copy at 090 differs (control), and an unedited copy is the same."""
+    output at 089 as the real script; the `+ 1` copy at 090 differs (control), and an unedited copy is the same.
+    Any edit of the live S7 line, including S7 FROM-1 itself (K7), fails every row at the S7_SITE count guard: a
+    guard, not a kill (item 118). The test is @NO_GIT: without git it skips with reason `git not on PATH`, shown
+    only under `-rs`, and then only test_timed_flag_ignored_below_timed_from runs as S7 FROM-1 evidence
+    (item 118)."""
     sha, real = _timed_repo(tmp_path, TIMED_RULES, item=item, i2=i2)
     src = (REPO / "scripts/check_pipeline.py").read_text(encoding="utf-8")
-    assert src.count(S7_SITE) == 1
+    assert src.count(S7_SITE) == 1, S7_GUARD
     copy = tmp_path / "copy" / "check_pipeline.py"
     copy.parent.mkdir()
     copy.write_text(src if mutant is None else src.replace(S7_SITE, f">= TIMED_FROM {mutant} \\\n"),
@@ -6372,6 +6443,16 @@ def test_s7_from1_same_output(tmp_path, item, i2, mutant, same):
         assert inc.startswith("INCOMPLETE: 089 (") and S7_FMT in inc, real
     else:
         assert inc == "INCOMPLETE: none" and rns == "RULE NOT SEEN: none", real
+
+
+def test_s7_guard_text_written():
+    """Item 118: the S7_GUARD message and test_s7_from1_same_output's docstring say the guard is not a kill and
+    what runs without git, with no line reference."""
+    doc = test_s7_from1_same_output.__doc__
+    assert "not a kill" in S7_GUARD and "(item 118)" in S7_GUARD
+    assert "git not on PATH" in doc and "-rs" in doc and "(item 118)" in doc
+    for s in (S7_GUARD, doc):
+        assert re.search(r"\bL\d+|:\d+", s) is None, s
 
 
 def _from_uses_outside_compare(source):
