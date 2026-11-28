@@ -12,3 +12,4 @@ Audit should look at:
 6. **RI-015 watch.** This item is one of the 3 A1 watches. 05 and 06 both paste the `True <pyc dir>` env line, both runners assert it per row, and I3's worktrees hold 0 `.pyc`.
 7. **RI-012.** X2 (06): `" #"` replaced by any `#` fails only nc7. Consider whether a named mutant for that belongs in the 04 table of future parser items.
 8. **Suite state.** At a45cf04: `1160 passed, 1 skipped` (I3 run, wt), equal to 05 T6 and B + 19.
+A1 result: PASS (2026-11-28, logs/audit/2026-11-28-115.md)
