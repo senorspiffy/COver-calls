@@ -1,5 +1,8 @@
 # 05 Build report - 117
 Scratch dir: /tmp/claude-0/-home-claude/e0f4fa25-30b2-58a4-9220-ff704c8bbe2e/scratchpad/i2-117-r1-r8rmlhsd
+Scratch dir: /tmp/claude-0/-home-claude/e0f4fa25-30b2-58a4-9220-ff704c8bbe2e/scratchpad/i2-117-r2-x0d0c_44
+
+Round 2 (I3 round 1 FAIL, finding F1; plan unchanged): tests only. One worktree `mut` was made with `git worktree add --detach` at 7418402 inside the round-2 scratch dir, with this round's tests/test_pipeline_check.py copied in; mutants X1-X3 ran there only and the file was restored from its original text (`restored: True`). No `git stash`, no checkout switch, no other item's file touched.
 
 Base: 3eaea27 (daily-fixes/2026-11-27, I1 commit of 117), stacked on PR #40 (RULES BRANCH). Build order was changed by the orchestrator to 117 first, so 114 and 115 are not built yet. B is therefore measured at 3eaea27 without them (see Deviations 1). Three worktrees were made with `git worktree add --detach` inside the scratch dir above: `base` (3eaea27, base suite and base script), `mut` (3eaea27 plus this build's 3 files copied in, mutants only) and `r113` (8529267, the 113 replay). After use each one was removed with `git worktree remove --force`. Each mutant was restored in `mut` from the file's original text, and `cmp` against the main checkout printed `same` for all 3 files. I ran no `git stash` and did not switch the main checkout. I did not touch work/114/ or work/115/ (an untracked work/115/03-handoff.md appeared during the build; it is not mine).
 
@@ -12,9 +15,17 @@ Base: 3eaea27 (daily-fixes/2026-11-27, I1 commit of 117), stacked on PR #40 (RUL
 - tests/test_pipeline_check.py:
   - `GIT_CENSUS`: the 4 rows from the plan, word for word. The AST counts match (`test_git_call_census` passes).
   - `test_git_call_census`: the total `== 51` became `== 56` (`+ 5 (117)` added to the comment). See Deviations 2.
+  - Round 2 (F1): new test `test_added_diff_header_inside_added_line_counts` after `test_added_plus_plus_line_counts_once`. The branch adds to calls.txt, in one hunk, `diff --git a/q b/q`, `x diff --git a/q b/q`, then NEW117; and to ff.txt `x\x0cdiff --git a/q b/q` then NEW117. It asserts `added_k` gives k = 2, confirm None, hits `[("calls.txt", NEW117), ("ff.txt", NEW117)]`. No code change.
   - New block at the end of the file, headed `# Item 117 (RI-002 class): lines a branch added since its merge base with HEAD.` It holds the constants `T117_TEMPLATE_LINE`, `D117`, `U117` and `CALLS`, plus `T117`, `NEW117`, `USAGE117` and `DIFF117`. Helpers: `_calls_repo`, `_commit117`, `_sha`, `_at117`, `_f_ii`. Tests 1-20 from the plan, 29 collected ids (Deviations 3).
 
-File counts:
+File counts (round 2, this round's working tree vs 7418402; only the test file changed this round):
+```
+$ git status --porcelain -uall -- . ':!work' ':!logs' | grep -c '^??'
+0
+$ git status --porcelain -uall -- . ':!work' ':!logs' | grep -c '^ M'
+1
+```
+Round 1 file counts:
 ```
 $ git status --porcelain -uall -- . ':!work' ':!logs' | grep -c '^??'
 0
@@ -72,7 +83,7 @@ Build, `python3 -m pytest -q` from the repo root, last two lines:
 ....................................................                     [100%]
 1131 passed, 1 skipped in 104.92s (0:01:44)
 ```
-Suite: 1131 passed, 1 skipped in 104.92s (0:01:44)
+Round 1 `Suite:` line (superseded by round 2 below): `1131 passed, 1 skipped in 104.92s (0:01:44)`
 
 1131 = 1102 + 29, and skips are unchanged (1). New ids:
 ```
@@ -173,6 +184,42 @@ The section "Rule text for your review (item 117)" must carry:
 - The replay result above: 1 base, 0 hits, where C1 gave 1.
 - The C2 path guard text: `ADDED: not computed (path <p> matches no file in HEAD) (item 117)`.
 
+## Test output (round 2, pasted)
+New test alone, then the 117 set (main checkout, `PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -q -p no:cacheprovider tests/test_pipeline_check.py -k "test_added_ or census"`):
+```
+37 passed, 562 deselected in 3.81s
+$ python3 -m pytest -q --collect-only tests/test_pipeline_check.py -k "test_added_" | grep -c "::test_added_"
+30
+```
+Mutants (scratch worktree `mut`, `python3 <scratch>/mutants.py`; each edit asserted to match once; fresh `PYTHONPYCACHEPREFIX` per mutant; env check `python3 -c "import sys; print(sys.dont_write_bytecode, sys.pycache_prefix)"` at the start of each line, RI-015):
+```
+X1-in: env True /tmp/claude-0/-home-claude/e0f4fa25-30b2-58a4-9220-ff704c8bbe2e/scratchpad/i2-117-r2-x0d0c_44/pyc-X1-in-x3y7dvm_ | 1 failed, 36 passed, 562 deselected in 8.20s | failed: test_added_diff_header_inside_added_line_counts
+X2-lstrip: env True /tmp/claude-0/-home-claude/e0f4fa25-30b2-58a4-9220-ff704c8bbe2e/scratchpad/i2-117-r2-x0d0c_44/pyc-X2-lstrip-22b6r971 | 1 failed, 36 passed, 562 deselected in 4.54s | failed: test_added_diff_header_inside_added_line_counts
+X3-splitlines: env True /tmp/claude-0/-home-claude/e0f4fa25-30b2-58a4-9220-ff704c8bbe2e/scratchpad/i2-117-r2-x0d0c_44/pyc-X3-splitlines-tgd4um4b | 1 failed, 36 passed, 562 deselected in 4.66s | failed: test_added_diff_header_inside_added_line_counts
+restored: True
+```
+Mutant edits: X1-in `if "diff --git " in line:`; X2-lstrip `if line.lstrip("+").startswith("diff --git "):`; X3-splitlines `for line in out.splitlines():`. 3 of 3 killed (round 1's 16 plus these: 19 of 19). X4-at-in (I3's near-equivalent `"@@" in line`) is not a finding and was not added.
+
+Full suite, `python3 -m pytest -q` from the repo root, last lines:
+```
+=========================== short test summary info ============================
+FAILED tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items
+1 failed, 1139 passed, 1 skipped in 107.35s (0:01:47)
+```
+Suite: 1 failed, 1139 passed, 1 skipped in 107.35s (0:01:47)
+
+The one failure is expected (item 071), not a defect of this build: `python3 scripts/check_pipeline.py` exits 1 and its only failing lines are
+```
+117: I3 FAIL (FULL; sent back to I2, needs a later PASS round in 06 (item 071))
+I3 FAIL: 117
+A1 FAIL: none
+SKIPPED: none
+exit 1
+```
+Totals: 1139 passed + 1 failed = 1140 = 114's build total at 9849015 (its log line: 1 failed, 1138 passed = 1139) + 1 (this round's new test).
+
+Missing-data grep (round 2): `grep -rnE ... ccbot/ | wc -l` printed 38, `git diff --stat HEAD -- ccbot/` is empty: all 38 hits pre-existing, none new or changed. The new test adds no dataclass field and no `>`/`<` test.
+
 ## Real-data effect (diff_reports output, pasted)
 not required (`git diff --stat`: scripts/check_pipeline.py, templates/build-plan.md, tests/test_pipeline_check.py; no TRIGGER file)
 
@@ -191,6 +238,9 @@ I read logs/recurring-issues.md first and checked this output against each entry
   - RI-009: no checkout switch, no stash, mutants and replay only in scratch worktrees.
   - RI-006: 29 ids counted by command.
 
+Round 2 checked again: RI-001, RI-002, RI-012 (F1: embedded `diff --git ` and form-feed negative test added, X1-X3 killed), RI-015 (env-check lines pasted), RI-009 (mutants only in the r2 scratch worktree), RI-006 (30 ids by command), RI-014.
+
+RI-012: GUARDED, unchanged (117 round 2 adds the embedded-pattern negative test; X1-X3 killed)
 RI-001: ESCALATED, unchanged (117 adds pinned counts and a dated replay; no new occurrence)
 RI-002: GUARDED, unchanged (117 adds the --added helper; every unreadable input prints not computed; M11/M12 killed)
 RI-014: OPEN, unchanged (117's --added refuses shallow and single-branch clones; tests 11, 12)

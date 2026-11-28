@@ -6518,6 +6518,21 @@ def test_added_plus_plus_line_counts_once(tmp_path, monkeypatch):
 
 
 @NO_GIT
+def test_added_diff_header_inside_added_line_counts(tmp_path, monkeypatch):
+    """Item 117 round 2 (RI-012): an added line holding `diff --git ` (at column 0, inside other text, or
+    after a form feed) is a `+` line, never a section start; the lines are split on "\\n" only. k = 2
+    (X1 `in`, X2 `lstrip("+")`, X3 `splitlines()` give fewer)."""
+    cp = _cp()
+    repo = _calls_repo(tmp_path)
+    _commit117(repo, "fix", {"calls.txt": f"{T117}\ndiff --git a/q b/q\nx diff --git a/q b/q\n{NEW117}\n",
+                             "ff.txt": f"x\x0cdiff --git a/q b/q\n{NEW117}\n"})
+    _at117(repo, monkeypatch)
+    res, why = cp.added_k("origin/fix", re.compile(CALLS), ["calls.txt", "ff.txt"])
+    assert why is None and res["confirm"] is None
+    assert res["k"] == 2 and res["hits"] == [("calls.txt", NEW117), ("ff.txt", NEW117)]
+
+
+@NO_GIT
 def test_added_rename_counts_with_no_renames(tmp_path, monkeypatch):
     """F-ren (S6): with diff.renames true, an unchanged rename still shows T as added (M4 gives 0)."""
     cp = _cp()
