@@ -1,9 +1,12 @@
 # 06 Verification - 117
-Verdict: FAIL (round 1)
-Sent back to: I2
+Verdict: PASS (round 2; earlier rounds: FAIL round 1)
+Sent back to: none
 Scratch dir: /tmp/claude-0/-home-claude/e0f4fa25-30b2-58a4-9220-ff704c8bbe2e/scratchpad/i3-117-r1-479g1lhu
+Scratch dir: /tmp/claude-0/-home-claude/e0f4fa25-30b2-58a4-9220-ff704c8bbe2e/scratchpad/i3-117-r2-ya_sf55a
 
 Every run below was made in worktrees inside that dir, added with `git worktree add --detach`: `head` (ffdabc8: suite, checks, whole-output, `--added` live run), `mut` (ffdabc8: mutants; restored from the original text, `restored: True`, `git status --porcelain` empty) and `r113` (8529267: 113 replay). No `git stash`, no checkout switch, no file in the main checkout touched except this file and the log line.
+
+Round 2: worktrees `head` (979ea88: suite, check_handoff, py3.11 compile) and `mut` (979ea88: X1-X3 mutants, restored from the original text, `restored: True`, `git status --porcelain` empty) inside the r2 dir, both added with `git worktree add --detach`. No `git stash`, no checkout switch; in the main checkout only this file, 07 and the log line were written.
 
 ## I1 audit (plan vs research)
 - The plan follows 03's Implementation map step by step (Rule trace table: every 03 step and Missing-inputs row maps to a plan line or test; the only DROPPED row, ref freshness, has a reason and is covered by T-117's "after `git fetch origin`" plus the pasted fetch exit).
@@ -46,6 +49,12 @@ X3-splitlines ['ff.txt'] k = 0 [] None
 The built code is right; the tests do not hold it. Fix for I2 (tests only, no code change expected): add a fixture test, e.g. `test_added_diff_header_inside_added_line_counts`, where the branch adds in one hunk a line holding `diff --git a/q b/q` (both at column 0 and inside other text, e.g. `x diff --git a/q b/q`) followed by NEW117, and a line `x\x0cdiff --git a/q b/q` followed by NEW117 in a second file; expect k = 2 and both NEW117 hits. Then show in 05 that X1-in, X2-lstrip and X3-splitlines are each killed (paste the env-check lines, RI-015), and add them to the mutant table.
 
 No other finding.
+
+### Round 2 (I2 commit 979ea88)
+- `git show --stat 979ea88`: tests/test_pipeline_check.py (+15), work/117/05-build-report.md, one log line. No code change, as F1 asked. (The 3eaea27..979ea88 range also holds 114's commit 9849015: tests/test_agent_tools.py and templates/build-plan.md; those belong to 114, not 117.)
+- New test `test_added_diff_header_inside_added_line_counts`: calls.txt adds, in one hunk, `diff --git a/q b/q` (column 0), `x diff --git a/q b/q` (inside other text), then NEW117; ff.txt adds `x\x0cdiff --git a/q b/q` then NEW117. Asserts why None, confirm None, k = 2 and both NEW117 hits in order. This is the embedded-pattern negative test that RI-012 / item 059 asks for; it matches F1's requested fixture.
+- I re-ran X1-in, X2-lstrip and X3-splitlines myself (below): each is now killed by exactly that test. F1 is closed.
+- Round 2 findings: none.
 
 ## Tests re-run (output)
 Full suite in `head` (`env -u PYTEST_ADDOPTS PY_COLORS=0 PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=<scratch>/pyc-suite python3 -m pytest -q -p no:cacheprovider -rs`):
@@ -121,6 +130,35 @@ typo exit 1
 ```
 Same as 05.
 
+## Tests re-run (round 2)
+Mutants in `mut` (979ea88), `python3 <r2 scratch>/mutants.py`, each edit asserted to match once, fresh `PYTHONPYCACHEPREFIX` per mutant, env check first (RI-015):
+```
+X1-in: env True /tmp/claude-0/-home-claude/e0f4fa25-30b2-58a4-9220-ff704c8bbe2e/scratchpad/i3-117-r2-ya_sf55a/pyc-X1-in-c35thphr | 1 failed, 36 passed, 562 deselected in 12.22s | failed: test_added_diff_header_inside_added_line_counts
+X2-lstrip: env True /tmp/claude-0/-home-claude/e0f4fa25-30b2-58a4-9220-ff704c8bbe2e/scratchpad/i3-117-r2-ya_sf55a/pyc-X2-lstrip-z0xlxkmg | 1 failed, 36 passed, 562 deselected in 4.32s | failed: test_added_diff_header_inside_added_line_counts
+X3-splitlines: env True /tmp/claude-0/-home-claude/e0f4fa25-30b2-58a4-9220-ff704c8bbe2e/scratchpad/i3-117-r2-ya_sf55a/pyc-X3-splitlines-qvnzy7av | 1 failed, 36 passed, 562 deselected in 4.81s | failed: test_added_diff_header_inside_added_line_counts
+restored: True
+```
+`git -C <r2>/mut status --porcelain` printed nothing. Unmutated 117 set: `37 passed, 562 deselected in 4.67s`; `--collect-only -k "test_added_" | grep -c "::test_added_"` = 30 (05 says 30).
+
+Full suite in `head` (979ea88), same command as round 1:
+```
+SKIPPED [1] tests/test_calendar.py:110: could not import 'exchange_calendars': No module named 'exchange_calendars'
+FAILED tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items
+1 failed, 1139 passed, 1 skipped in 184.25s (0:03:04)
+exit 1
+```
+Same count as 05 round 2 (1 failed, 1139 passed, 1 skipped). The one failure is `test_repo_pipeline_has_no_skipped_items`, whose only bad lines at 979ea88 are `117: I3 FAIL (FULL; sent back to I2, needs a later PASS round in 06 (item 071))` and `I3 FAIL: 117` (my round-1 06 as committed; INCOMPLETE: none, SKIPPED: none). It clears with this PASS round. The skip is exchange_calendars, not the py3.10/3.11 compile test; python3.10 is not on PATH, python3.11 is, so `test_every_py_compiles_on_oldest_python` ran under 3.11. By hand: `python3.11 -m py_compile scripts/check_pipeline.py tests/test_pipeline_check.py` -> exit 0.
+
+`python3 scripts/check_handoff.py 117` (in `head`):
+```
+sources count (unique URLs in 01-research.md): 4
+fact-check rows: 68
+totals line: 68 rows -> 45 as-is, 22 fixed, 1 removed
+PASS
+exit 0
+```
+Connectivity: unchanged from round 1 (no code change in 979ea88); the new test calls `added_k`, which reaches `added_hits` and `_added_lines`.
+
 ## Real-data effect (diff_reports output, pasted)
 not required (scripts/check_pipeline.py, templates/build-plan.md, tests/test_pipeline_check.py; no TRIGGER or TRIGGER_DIRS file)
 
@@ -129,17 +167,20 @@ Recurring issues checked: RI-001, RI-014, RI-002, RI-012, RI-015, RI-011, RI-010
 - RI-001 (ESCALATED): every fixture count re-measured by the suite; n = 0 defined (test 9); dated live replay re-run (0 hits); no number in rule text. Holds.
 - RI-014 (OPEN): shallow and single-branch clones give not computed (tests 12, 11 pass); my live run is in a full clone. Holds.
 - RI-002 (GUARDED, this item's class): every git failure gives a reason; M11/M12 killed. Holds.
-- RI-012 (GUARDED): FAILS here, finding F1 (no embedded-pattern negative test for the `diff --git ` section start or the `"\n"` split; X1-X3 survive).
+- RI-012 (GUARDED): round 1 FAIL (F1); round 2 holds: `test_added_diff_header_inside_added_line_counts` puts `diff --git ` at column 0, inside other text and after a form feed; X1-X3 each killed by it.
 - RI-015: every mutant line carries `True <fresh pyc dir>`.
 - RI-011: merge-base --all and merge-tree without `--merge-base` (test 8 cc/cc2 pass, M5 killed).
 - RI-010: T-117, D-117, U-117 pinned (tests 19, 20) and checked word for word against 03.
 - RI-008: python3.11 py_compile exit 0; python3.10 not on PATH.
 - RI-009: all work in my own detached worktrees; no stash, no checkout switch.
 - RI-006: suite count 1131 passed, 1 skipped equals 05's line.
+Round 2 checked again: RI-001, RI-014, RI-002, RI-012, RI-015, RI-009, RI-006, RI-008 (all hold as above; suite count equals 05 round 2).
 Not touched: RI-003, RI-004, RI-005, RI-007, RI-013.
 
 ## Pipeline line (step 2)
-check_pipeline line: `117: I3 FAIL (FULL; sent back to I2, needs a later PASS round in 06 (item 071))`
+check_pipeline line: `117: awaiting A1 (FULL)` (round 2; round 1 was `117: I3 FAIL (FULL; sent back to I2, needs a later PASS round in 06 (item 071))`)
 
 ## Sent back / sent to Audit
 Sent back to I2 (round 1): F1 only. Add the embedded `diff --git ` / form-feed fixture test, show X1-in, X2-lstrip and X3-splitlines killed in 05 under `## Test output (round 2, pasted)`, re-run the suite. No plan change (I1 not needed). No 07 written; not sent to Audit.
+
+Round 2: PASS, F1 closed, no new finding. Sent to Audit: work/117/07-audit-task.md.
