@@ -697,6 +697,17 @@ CASES = {
                                 MAP_ITEM.format(6)),
     "k4_reopened_level_map": (_fm("hooks:", "  - x", "name:", "  a: b", "  c: d", TOOLS),
                               {"Read", "Write"}, None),
+    "sc1_block_item_dedent": (_fm("hooks:", "- |", "  x", " b", TOOLS), None, INDENT.format(5)),
+    "sc2_block_item_content_col": (_fm("hooks:", "- |", "  x", "  b", TOOLS), {"Read", "Write"},
+                                   None),
+    "sc3_nested_item_then_plain": (_fm("hooks:", "- - a", "  b", TOOLS), None,
+                                   SEQ_LEVEL.format(4)),
+    "sc4_nested_item_then_item": (_fm("hooks:", "- - a", "  - b", TOOLS), {"Read", "Write"}, None),
+    "sc5_stale_kind_relanded": (_fm("hooks:", "  a: v", "name:", "- - x", "  b", TOOLS), None,
+                                SEQ_LEVEL.format(6)),
+    "sc6_plain_under_key_then_dash": (_fm("a:", "  b", "  - x", TOOLS), {"Read", "Write"}, None),
+    "sc7_empty_item_then_key": (_fm("hooks:", "-", "  b: c", TOOLS), {"Read", "Write"}, None),
+    "sc8_item_then_one_col": (_fm("hooks:", "- a", " b", TOOLS), {"Read", "Write"}, None),
 }
 
 

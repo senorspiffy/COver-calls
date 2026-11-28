@@ -11,4 +11,5 @@ A check that another branch adds X (a caller, a key, a rule) counts only the lin
 ## Guardrail tests
 - Feasibility: <rule> → <test pinning its count>
 - Missing inputs: <input> → <absent-case test>
+- Compound checks: <check, file:line> → one mutant per conjunct, each with the fixture it fails (assert or crash), or equivalent: <reason> (item 114)
 ## Expected result
