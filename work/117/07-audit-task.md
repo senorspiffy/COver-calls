@@ -1,0 +1,9 @@
+# 07 Audit task - 117
+Audit should look at:
+1. **Rule text for the person (RULE_PATHS).** T-117 (templates/build-plan.md line 7, after T-RB), D-117 (`added_hits` docstring) and U-117 (check_pipeline.py module docstring, after `--next-id`). Each is 03's text word for word and pinned by tests 19 and 20. The PR body needs them word for word.
+2. **Text classification (RI-012).** `_added_lines` sorts git diff lines by prefix (`diff --git `, `@@`, `+`, `+++`). Round 1 failed because no test put `diff --git ` inside an added line (F1; X1-in, X2-lstrip, X3-splitlines survived). Round 2 (979ea88) added `test_added_diff_header_inside_added_line_counts`, and I3 re-ran all three mutants: each is killed by that test alone. Check that no other prefix branch is left without an embedded-pattern case. `@@` inside an added line was judged near-equivalent (X4-at-in, round 1), so it is not tested.
+3. **Fail-safe side (RI-002).** Every git failure (no git, shallow or single-branch clone, a path not in HEAD, no merge base, merge-tree failure or empty tree) prints `not computed` or k_max, never k = 0. Known limit (05 Deviation 5): a path that only the branch adds prints `not computed`.
+4. **Census.** `test_git_call_census` total 51 -> 56 (4 rows, 5 calls). Item 115 is built after 117, so it must expect T-117 at L7 (05 Deviation 1).
+5. **Suite state.** At 979ea88: 1 failed, 1139 passed, 1 skipped. The one failure is `test_repo_pipeline_has_no_skipped_items`, which still saw round 1's `117: I3 FAIL` there. After this PASS commit it should go green; confirm it at the PR head. python3.10 is not on PATH, so the oldest-Python compile ran under 3.11 only.
+6. **Main checkout.** During round 2, I2 for 116 and I3 for 114 were working in the same repo. Make sure 117's commits hold only work/117, 117's log lines, and the round-1 files (scripts/check_pipeline.py, templates/build-plan.md, tests/test_pipeline_check.py).
+A1 result: PASS (2026-11-28, logs/audit/2026-11-28-117.md)
