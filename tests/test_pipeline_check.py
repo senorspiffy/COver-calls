@@ -23,10 +23,16 @@ FIELDS = {"R1": "brief written | 0", "R2": "3 for / 3 against | languages: N/A",
 I2_BEFORE_FIELD = "1 files changed | tests 1/1"
 
 
+def _mutant_line(item):
+    """Item 122: a fixture's good `Mutant rows:` line for its 05/06, from MUTANT_ROWS_FROM (124) on."""
+    return "Mutant rows: none (fixture)\n" if item.isdigit() and int(item) >= 124 else ""
+
+
 def _scratch_line(step, item):
-    """Item 097: a fixture's good `Scratch dir:` line for its 05 (i2) or 06 (i3), from SCRATCH_FROM (97) on."""
-    return f"Scratch dir: /tmp/x/scratchpad/{'i2' if step == '05' else 'i3'}-{item}-r1-ab_cd123\n" \
-        if item.isdigit() and int(item) >= 97 else ""
+    """Item 097: a fixture's good `Scratch dir:` line for its 05 (i2) or 06 (i3), from SCRATCH_FROM (97) on.
+    Item 122: plus the good `Mutant rows:` line (_mutant_line) from MUTANT_ROWS_FROM (124) on."""
+    return (f"Scratch dir: /tmp/x/scratchpad/{'i2' if step == '05' else 'i3'}-{item}-r1-ab_cd123\n"
+            if item.isdigit() and int(item) >= 97 else "") + _mutant_line(item)
 
 
 def _field(agent, item):
@@ -3817,14 +3823,17 @@ def test_two_suite_lines_are_incomplete(tmp_path):
 
 def test_unfilled_template_suite_line_is_incomplete(tmp_path):
     """S7: 05 is templates/build-report.md as shipped: its placeholder is not the field. Item 097 (N9): its
-    unfilled `Scratch dir:` placeholder is an entry too (the good line _suite_item adds does not hide it)."""
+    unfilled `Scratch dir:` placeholder is an entry too (the good line _suite_item adds does not hide it).
+    Item 122 (T0): so is its unfilled `Mutant rows:` placeholder (rule c; the good fixture line does not hide it)."""
     template = (REPO / "templates" / "build-report.md").read_text(encoding="utf-8")
     _suite_item(tmp_path, template)
     _, inc = _inc(tmp_path)
     holder = [l for l in template.splitlines() if l.startswith("Suite:")][0][len("Suite:"):].strip()
     scratch = [l for l in template.splitlines() if l.startswith("Scratch dir:")][0][len("Scratch dir:"):].strip()
+    mutant = [l for l in template.splitlines() if l.startswith("Mutant rows:")][0][len("Mutant rows:"):].strip()
     assert inc == (f"INCOMPLETE: 151 ({_mismatch(holder, '1 passed in 0.01s')}; 05 Scratch dir '{scratch}' is not "
-                   f"the mkdtemp form (item 097))")
+                   f"the mkdtemp form (item 097); 05 'Mutant rows:' value '{mutant}' is not a count or none "
+                   f"(<reason>) (item 122))")
 
 
 def test_suite_with_no_i2_line_adds_no_suite_entry(tmp_path):
@@ -4303,10 +4312,12 @@ def test_unreadable_06(tmp_path):
     inc = _pick1(out, "INCOMPLETE:")[0]
     assert ("150 (06 not checked (work/150/06-verification.md unreadable; item 089); no log line for I3; 06 round "
             "headings not checked (work/150/06-verification.md unreadable; item 091); 06 scratch dir not checked "
-            "(work/150/06-verification.md unreadable; item 097))") in inc, out   # 091: >= 92; 097: >= 97
+            "(work/150/06-verification.md unreadable; item 097); 06 mutant rows not checked "
+            "(work/150/06-verification.md unreadable; item 122))") in inc, out   # 091: >= 92; 097: >= 97; 122: >= 124
     assert ("151 (06 not checked (work/151/06-verification.md unreadable; item 089); 06 round headings not checked "
             "(work/151/06-verification.md unreadable; item 091); 06 scratch dir not checked "
-            "(work/151/06-verification.md unreadable; item 097))") in inc, out
+            "(work/151/06-verification.md unreadable; item 097); 06 mutant rows not checked "
+            "(work/151/06-verification.md unreadable; item 122))") in inc, out
     assert "151: UNREADABLE (work/151/06-verification.md unreadable)" in lines, out
 
 
@@ -4410,7 +4421,8 @@ def test_unreadable_05_at_suite_check(tmp_path):
     inc = _pick1(out, "INCOMPLETE:")[0]
     assert ("150 (05 not checked (work/150/05-build-report.md unreadable; item 089); 05 round headings not "
             "checked (work/150/05-build-report.md unreadable; item 091); 05 scratch dir not checked "
-            "(work/150/05-build-report.md unreadable; item 097))") in inc, out   # 091: 150 >= 92; 097: >= 97
+            "(work/150/05-build-report.md unreadable; item 097); 05 mutant rows not checked "
+            "(work/150/05-build-report.md unreadable; item 122))") in inc, out   # 091: 150 >= 92; 097: >= 97; 122: >= 124
     assert "not computable: 150: work/150/05-build-report.md unreadable" in _pick1(out, "LOG BATCH:")[0], out
 
 
@@ -5512,9 +5524,19 @@ def _se_scratch(step):
     return setup
 
 
+def _se_mutant(step):
+    def setup(tmp_path, cp):                                # item 122 (C5): the Mutant rows `elif unsure` branch
+        d = _rh_item(tmp_path)
+        f = d / cp.STEPS[step]
+        _se_edit(f, _se_line(f, "Mutant rows:"))
+        return d, None, f"{step} has no 'Mutant rows:' line (item 122)"
+    return setup
+
+
 SE_CASES = [("timed05", "05", _se_timed05), ("batch05", "05", _se_batch05), ("suite05", "05", _se_suite05),
             ("rh05", "05", _se_rh05), ("rh06", "06", _se_rh06), ("scratch05", "05", _se_scratch("05")),
-            ("scratch06", "06", _se_scratch("06")), ("timed05alt", "05", _se_timed05)]
+            ("scratch06", "06", _se_scratch("06")), ("timed05alt", "05", _se_timed05),
+            ("mutant05", "05", _se_mutant("05")), ("mutant06", "06", _se_mutant("06"))]
 SE_ALT_I2 = "2 files changed | tests 3 passed in 0.02s"  # item 108: a second I2 field, patched per test
 SE_PARAMS = [pytest.param(case, step, setup, mode, id=f"{case}-{mode}")
              for case, step, setup in SE_CASES for mode in ("shallow", "nogit")]
@@ -5522,14 +5544,15 @@ SE_PARAMS = [pytest.param(case, step, setup, mode, id=f"{case}-{mode}")
 
 @pytest.mark.parametrize("case, step, setup, mode", SE_PARAMS)
 def test_shallow_elif_branch_goes_to_unchecked(tmp_path, monkeypatch, case, step, setup, mode):
-    """Item 101: unit tests of `incomplete` for the TIMED, LOG BATCH, Suite, round-heading and Scratch dir
+    """Item 101: unit tests of `incomplete` for the TIMED, LOG BATCH, Suite, round-heading, Scratch dir and Mutant rows
     `elif unsure` branches (095/097). Shallow, with only the gated step file committed: the one entry is in
     `unchecked`, not returned; env "no git": it is returned (strict) and `unchecked` stays empty.
     The printed INCOMPLETE NOT CHECKED line and `committed` from `_head_work_files` stay with 095 M5/M11.
     Item 108: the timed05 cases read the I2 field back from the fixture log and derive their edits from FIELDS;
     timed05alt patches FIELDS['I2']."""
     cp = _cp()
-    for cutoff in (cp.SUITE_FROM, cp.TIMED_FROM, cp.ROUND_HEADING_FROM, cp.SCRATCH_FROM, cp.ROUND_BUILD_FROM):
+    for cutoff in (cp.SUITE_FROM, cp.TIMED_FROM, cp.ROUND_HEADING_FROM, cp.SCRATCH_FROM, cp.ROUND_BUILD_FROM,
+                   cp.MUTANT_ROWS_FROM):
         assert int(RH_ID) >= cutoff, cutoff                 # RI-001: the fixture ID clears every cutoff
     if case == "timed05alt":
         monkeypatch.setitem(FIELDS, "I2", SE_ALT_I2)
@@ -5807,6 +5830,234 @@ def test_scratch_dir_gate_follows_rule_file_of_05_commit(tmp_path, seen):
         assert _pick(out, "INCOMPLETE:") == "INCOMPLETE: none", out
         assert _pick(out, "RULE NOT SEEN:") == (f"RULE NOT SEEN: {RH_ID} (05 added in {root[:7]} without "
                                                 "SCRATCH_FROM (097): judged by no Scratch dir check; item 084)"), out
+
+
+# Item 122 (RI-006): from MUTANT_ROWS_FROM (124) on, 05 and 06 state their mutant-table row count on a column-0
+# `Mutant rows:` line that matches the table under it and the runner's fenced `ROWS <n>` line.
+def _mr_table(ids):
+    """A GFM mutant table whose body rows have the first cells `ids`, in order."""
+    return "| Id | Mutant | Result |\n|---|---|---|\n" + "".join(f"| {i} | m | killed |\n" for i in ids)
+
+
+def _mr_ids(n):
+    return [f"S{k}" for k in range(1, n + 1)]
+
+
+def _mr_fence(*lines):
+    """A runner-output fence holding `lines` (each a full line, e.g. `ROWS 3 OK 3`)."""
+    return "```\nENV True /tmp/pyc\n" + "".join(f"{l}\n" for l in lines) + "```\n"
+
+
+def _mr(n, ids=None, rows=None):
+    """Marker n, a blank line, the table (ids, default S1..Sn), a blank line, then the fence (`ROWS <rows>`)."""
+    ids = _mr_ids(n) if ids is None else ids
+    return f"Mutant rows: {n}\n\n{_mr_table(ids)}\n" + (_mr_fence(f"ROWS {rows} OK {rows}") if rows is not None else "")
+
+
+def _mr_e2(n, m, i=1, step="05"):
+    return f"{step} 'Mutant rows: {n}' (marker {i}), table has {m} body rows (item 122)"
+
+
+def _mr_e1(n, i=1, step="05"):
+    return f"{step} 'Mutant rows: {n}' (marker {i}) is not followed by a table (item 122)"
+
+
+def _mr_h1(k, r, step="05"):
+    return f"{step} has {k} 'Mutant rows:' count line(s) and {r} fenced ROWS line(s) (item 122)"
+
+
+def _mr_h2(n, i, r, step="05"):
+    return f"{step} 'Mutant rows: {n}' (marker {i}) but ROWS line {i} says {r} (item 122)"
+
+
+def _mr_c(v, step="05"):
+    return f"{step} 'Mutant rows:' value '{v}' is not a count or none (<reason>) (item 122)"
+
+
+MR_NONE = "05 has no 'Mutant rows:' line (item 122)"
+MR_D = "05 has 'Mutant rows: none' and mutant rows (item 122)"
+MR_TEMPLATE_LINE = "Mutant rows: <n from the runner's fenced ROWS line; or none (<reason>)>"
+MR_CASES = [
+    ("a", "05", "x\n" + _mr(3, rows=3), []),
+    ("b", "05", _mr(24, ids=_mr_ids(23), rows=24), [_mr_e2(24, 23)]),
+    ("c", "05", _mr(23, rows=24), [_mr_h2(23, 1, 24)]),
+    ("d", "05", _mr(23), [_mr_h1(1, 0)]),
+    ("e", "05", f"{_mr_table(_mr_ids(3))}\n{_mr_fence('ROWS 3')}", [MR_NONE]),
+    ("f", "05", "x\nSuite: 1 passed\n", [MR_NONE]),
+    ("g", "05", "x\nMutant rows: none (docs only)\n", []),
+    ("h", "05", "Mutant rows: none (docs only)\n" + _mr_fence("ROWS 3"), [MR_D]),
+    ("i", "05", "Mutant rows: 3\n\n" + _mr_fence("| S1 |", "| S2 |", "| S3 |", "ROWS 3"), [_mr_e1(3)]),
+    ("j", "05", _mr(23, rows=23) + _mr(10, rows=10), []),
+    ("k", "05", _mr(23) + _mr(10) + _mr_fence("ROWS 10") + _mr_fence("ROWS 23"),
+     [_mr_h2(23, 1, 10), _mr_h2(10, 2, 23)]),
+    ("l", "05", _mr(3, ids=["S1", "S8", "S8"], rows=3), ["05 table under marker 1 repeats id(s) S8 (item 122)"]),
+    ("m", "05", _mr(3) + "ROWS 3\n", [_mr_h1(1, 0)]),
+    ("n", "05", _mr(3) + _mr_fence("x ROWS 3"), [_mr_h1(1, 0)]),
+    ("o", "05", _mr(3, rows=3).replace("Mutant rows: 3", "Mutant rows: 0"), [_mr_c("0")]),
+    ("p", "05", f"Mutant rows: 3\n\n{_mr_table(_mr_ids(3))}after the table\n\n{_mr_fence('ROWS 3')}", [_mr_e1(3)]),
+    ("q-a", "06", "x\n" + _mr(3, rows=3), []),
+    ("q-f", "06", "x\n", ["06 has no 'Mutant rows:' line (item 122)"]),
+    ("r", "05", "## Test output (pasted, not summarized)\n" + _mr(3, rows=3)
+     + "## Test output (round 2, pasted)\n" + _mr(4, rows=4), []),
+    ("t", "05", "Mutant rows: none ()\n", [_mr_c("none ()")]),
+    ("u", "05", f"Mutant rows: 2\n\n| S1 |\n| S2 |\n| S3 |\n\n{_mr_fence('ROWS 2')}", [_mr_e1(2)]),
+    ("v", "05", "Mutant rows: ٣\n", [_mr_c("٣")]),
+    ("v2", "05", "Mutant rows: 1٣\n", [_mr_c("1٣")]),
+    ("v3", "05", _mr(3) + _mr_fence("ROWS ٣"), [_mr_h1(1, 0)]),
+    ("w", "05", "Mutant rows: 3\n\n" + _mr_table(["S1\\|a", "S1\\|b", "S2"]) + "\n" + _mr_fence("ROWS 3"), []),
+]
+
+
+@pytest.mark.parametrize("step, text, want", [c[1:] for c in MR_CASES], ids=[c[0] for c in MR_CASES])
+def test_mutant_rows_fixtures(step, text, want):
+    """Item 122 T1: mutant_rows_problems on each fixture text gives exactly the expected list (03 (a)-(s), 04
+    (t)-(w); v2/v3 add the non-ASCII digit after a valid first digit and on the ROWS line)."""
+    assert _cp().mutant_rows_problems(text, step) == want
+
+
+def test_mutant_rows_template_line_is_rule_c():
+    """Item 122 T1 (s): the unfilled build-report template as a 05 gives the rule c entry only."""
+    template = (REPO / "templates" / "build-report.md").read_text(encoding="utf-8")
+    assert _cp().mutant_rows_problems(template, "05") == [_mr_c(MR_TEMPLATE_LINE[len("Mutant rows: "):])]
+
+
+def _mr_item(root, body, step="05", item=RH_ID):
+    """A complete item (_rh_item) whose 05 or 06 has its fixture `Mutant rows:` line replaced by `body`."""
+    d = _rh_item(root, item=item)
+    f = d / STEP_NAMES[step]
+    kept = [l for l in f.read_text(encoding="utf-8").splitlines(keepends=True) if not l.startswith("Mutant rows:")]
+    f.write_text("".join(kept) + body, encoding="utf-8")
+    return d
+
+
+@pytest.mark.parametrize("step, body, entry", [
+    ("05", _mr(24, ids=_mr_ids(23), rows=24), _mr_e2(24, 23)),
+    ("06", "", "06 has no 'Mutant rows:' line (item 122)"),
+], ids=["05-b", "06-f"])
+def test_mutant_rows_incomplete_05_06(tmp_path, step, body, entry):
+    """Item 122 T2: shape (b) in 05 and shape (f) in 06 through check_pipeline's INCOMPLETE line, exit 1."""
+    _mr_item(tmp_path, body, step=step)
+    code, inc, out = _rh_inc(tmp_path)
+    assert inc == f"INCOMPLETE: {RH_ID} ({entry})" and code == 1, out
+
+
+@pytest.mark.parametrize("item, entry", [("124", True), ("123", False)], ids=["FROM", "FROM-1"])
+def test_mutant_rows_cutoff_boundary(tmp_path, item, entry):
+    """Item 122 T3: shape (f) at MUTANT_ROWS_FROM (124) is an entry; at 123 (>= every other cutoff) no check."""
+    cp = _cp()
+    assert cp.MUTANT_ROWS_FROM == 124
+    for cutoff in (cp.SUITE_FROM, cp.TIMED_FROM, cp.ROUND_HEADING_FROM, cp.SCRATCH_FROM, cp.ROUND_BUILD_FROM):
+        assert 123 >= cutoff, cutoff                        # RI-001: only MUTANT_ROWS_FROM decides 123
+    _mr_item(tmp_path, "", item=item)
+    code, inc, out = _rh_inc(tmp_path)
+    want = f"INCOMPLETE: 124 ({MR_NONE})" if entry else "INCOMPLETE: none"
+    assert inc == want, out
+
+
+@NO_GIT
+@pytest.mark.parametrize("seen", [False, True], ids=["G-not-seen", "G-seen"])
+def test_mutant_rows_gate_follows_rule_file_of_05_commit(tmp_path, seen):
+    """Item 122 T4: shape (f) in 05 added in a commit whose rule file has no MUTANT_ROWS_FROM: RULE NOT SEEN, no
+    entry (item 084 gate). With the constant there: the INCOMPLETE entry and RULE NOT SEEN none."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "main")
+    rules = ("TESTS_FORMAT_FROM = 76\nVERDICT_FROM = 71\nSUITE_FROM = 87\nTIMED_FROM = 90\nROUND_HEADING_FROM = 92\n"
+             "SCRATCH_FROM = 97\nROUND_BUILD_FROM = 99\n")
+    _write(repo, "scripts/check_pipeline.py", rules + ("MUTANT_ROWS_FROM = 124\n" if seen else ""))
+    _mr_item(repo, "")
+    root = _commit(repo, "150 built")
+    _, out = _run(repo, "check_pipeline.py", "--untracked-from", root, "--today", RH_DAY)
+    if seen:
+        assert _pick(out, "INCOMPLETE:") == f"INCOMPLETE: {RH_ID} ({MR_NONE})", out
+        assert _pick(out, "RULE NOT SEEN:") == "RULE NOT SEEN: none", out
+    else:
+        assert _pick(out, "INCOMPLETE:") == "INCOMPLETE: none", out
+        assert _pick(out, "RULE NOT SEEN:") == (f"RULE NOT SEEN: {RH_ID} (05 added in {root[:7]} without "
+                                                "MUTANT_ROWS_FROM (122): judged by no Mutant rows check; item 084)"), out
+
+
+def test_mutant_rows_unreadable_05_not_checked(tmp_path):
+    """Item 122 T5 (C4): a non-UTF-8 05 is `05 mutant rows not checked (<why>; item 122)` and is on UNREADABLE."""
+    d = _rh_item(tmp_path)
+    (d / "05-build-report.md").write_bytes(b"Mutant rows: \xff\n")
+    code, inc, out = _rh_inc(tmp_path)
+    path = f"work/{RH_ID}/05-build-report.md"
+    assert f"05 mutant rows not checked ({path} unreadable; item 122)" in inc, out
+    assert f"UNREADABLE: {path} (not UTF-8 at byte 13)" in out.splitlines(), out
+    assert code == 1, out
+
+
+def test_mutant_rows_absent_step_file_no_entry(tmp_path):
+    """Item 122 T5: an item with 01-04 only has no 05/06, so no Mutant rows entry (classify reports it)."""
+    _item(tmp_path, RH_ID, ALL[:4], date=RH_DAY)
+    _, inc, out = _rh_inc(tmp_path)
+    assert "Mutant rows" not in inc and "mutant rows" not in inc, out
+
+
+def test_mutant_rows_no_anchor_env_is_strict(tmp_path):
+    """Item 122 T5: with env set (no git, shallow, ...) _rule_seen reads no anchor and the rule applies."""
+    cp = _cp()
+    d = _mr_item(tmp_path, "")
+    assert MR_NONE in cp.incomplete(d, logs=tmp_path / "logs", env="no git")
+
+
+def _mr_replay(item, header, marker):
+    """Item 122 T6: work/<item>/05 read now, with `marker` + a blank line inserted above its one `header` line."""
+    text = (REPO / "work" / item / "05-build-report.md").read_text(encoding="utf-8")
+    assert text.splitlines().count(header) == 1, (item, header)
+    return text.replace(header + "\n", f"{marker}\n\n{header}\n", 1)
+
+
+MR_114_HEADER = "| Id | Before → After | Must fail (03) | Failed (measured) | Outcome | pytest line |"
+MR_115_HEADER = "| Row | n failed | Failed ids by class | Classes | lost vs 114/05 | Result | pytest line |"
+
+
+@pytest.mark.parametrize("item, header, marker, want", [
+    ("114", MR_114_HEADER, "Mutant rows: 24", [_mr_e2(24, 23), _mr_h1(1, 0)]),
+    ("115", MR_115_HEADER, "Mutant rows: 57", []),
+], ids=["r1-114", "r2-115"])
+def test_mutant_rows_real_replays(item, header, marker, want):
+    """Item 122 T6: 114's typed 24 above its 23-row table with no ROWS line is flagged (the RI-006 occurrence);
+    115's 57-row table under 57 with its runner's `ROWS 57 OK 57 DEVIATION -` line passes."""
+    assert _cp().mutant_rows_problems(_mr_replay(item, header, marker), "05") == want
+
+
+MR_AGENT = ("The mutant runner prints `ROWS <n>` (the rows it ran, BUILD excluded) inside the pasted runner-output "
+            "fence; copy n onto the `Mutant rows: <n>` marker, never type a mutant count, and write `Mutant rows: none "
+            "(<reason>)` when no mutant ran (item 122).")
+MR_I3_CLAUSE = ("In 06 the marker counts I3's own runner only; another step's `ROWS` line is quoted in prose, never in "
+                "a fence (item 122).")
+MR_PLAN_BULLET = ("- Mutant ids: list the ids only, never a typed total; I2/I3 copy the count from the runner's ROWS "
+                  "line (item 122)")
+
+
+@pytest.mark.parametrize("f", ["templates/build-report.md", "templates/verification.md"])
+def test_mutant_rows_template_line(f):
+    """Item 122 T7: the template line once, and no other line of the template starts with `Mutant rows:`."""
+    lines = (REPO / f).read_text(encoding="utf-8").splitlines()
+    assert lines.count(MR_TEMPLATE_LINE) == 1, f
+    assert [l for l in lines if l.startswith("Mutant rows:")] == [MR_TEMPLATE_LINE], f
+
+
+def test_mutant_rows_verification_quotes_05_in_prose():
+    """Item 122 T7 (C6): the verification template says 06's marker counts I3's own runner only."""
+    text = (REPO / "templates/verification.md").read_text(encoding="utf-8")
+    assert text.count("the marker counts I3's own runner only, and 05's `ROWS` line is quoted in prose, never in a "
+                      "fence (item 122)") == 1
+
+
+@pytest.mark.parametrize("f, clause", [(".claude/agents/i2-builder.md", 0), (".claude/agents/i3-verifier.md", 1)])
+def test_mutant_rows_agent_texts(f, clause):
+    """Item 122 T7 (RI-010): the duty the check enforces is in both agent texts; the C6 clause in i3 only."""
+    text = (REPO / f).read_text(encoding="utf-8")
+    assert text.count(MR_AGENT) == 1, f
+    assert text.count(MR_I3_CLAUSE) == clause, f
+
+
+def test_mutant_rows_build_plan_bullet():
+    """Item 122 T7: templates/build-plan.md asks for mutant ids, never a typed total."""
+    assert (REPO / "templates/build-plan.md").read_text(encoding="utf-8").splitlines().count(MR_PLAN_BULLET) == 1
 
 
 # Item 094 (RI-014): a single-branch clone has no ref for other branches, so OPEN BRANCHES, IN PR, RULES BRANCH,
@@ -6211,6 +6462,8 @@ SITE_ROWS = [
      f"{_PC}::test_round_build_heading_is_incomplete[098-below-cutoff]"),
     ("SCRATCH@incomplete", "incomplete", "SCRATCH_FROM",
      f"{_PC}::test_scratch_dir_cutoff_boundary[FROM]", f"{_PC}::test_scratch_dir_cutoff_boundary[FROM-1]"),
+    ("MUTANT_ROWS@incomplete", "incomplete", "MUTANT_ROWS_FROM",
+     f"{_PC}::test_mutant_rows_cutoff_boundary[FROM]", f"{_PC}::test_mutant_rows_cutoff_boundary[FROM-1]"),
     ("VERDICT@incomplete", "incomplete", "VERDICT_FROM",
      f"{_PC}::test_from_cutoff_boundary[VERDICT-FROM]", f"{_PC}::test_from_cutoff_boundary[VERDICT-FROM-1]"),
     ("LOG_CHECK@log_time", "late_log_lines", "LOG_CHECK_FROM",
@@ -6246,7 +6499,7 @@ def _site_want():
 def test_from_site_census():
     """Item 109: the `*_FROM` comparison sites in scripts/check_pipeline.py are exactly SITE_ROWS, and every kill
     names a top-level test function in its file; exactly one kill is a documented equivalent mutant (S7 FROM-1)."""
-    assert len(SITE_ROWS) == 17
+    assert len(SITE_ROWS) == 18                              # item 122: 17 + 1 (MUTANT_ROWS@incomplete)
     got = _from_sites((REPO / "scripts/check_pipeline.py").read_text(encoding="utf-8"))
     assert got == _site_want(), (got - _site_want(), _site_want() - got)
     tests = {}
