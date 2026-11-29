@@ -6001,13 +6001,19 @@ MR_CASES = [
     ("v2", "05", "Mutant rows: 1٣\n", [_mr_c("1٣")]),
     ("v3", "05", _mr(3) + _mr_fence("ROWS ٣"), [_mr_h1(1, 0)]),
     ("w", "05", "Mutant rows: 3\n\n" + _mr_table(["S1\\|a", "S1\\|b", "S2"]) + "\n" + _mr_fence("ROWS 3"), []),
+    ("x", "05", "Mutant rows: none (a)\nMutant rows: none (b)\n", [MR_D]),
+    ("x2", "05", "Mutant rows: none (docs only)\n" + _mr(3), [MR_D]),
+    ("y", "05", "Mutant rows: 2\n\nprose line\n|---|---|---|\n| S1 | m | killed |\n| S2 | m | killed |\n\n"
+     + _mr_fence("ROWS 2"), [_mr_e1(2)]),
 ]
 
 
 @pytest.mark.parametrize("step, text, want", [c[1:] for c in MR_CASES], ids=[c[0] for c in MR_CASES])
 def test_mutant_rows_fixtures(step, text, want):
     """Item 122 T1: mutant_rows_problems on each fixture text gives exactly the expected list (03 (a)-(s), 04
-    (t)-(w); v2/v3 add the non-ASCII digit after a valid first digit and on the ROWS line)."""
+    (t)-(w); v2/v3 add the non-ASCII digit after a valid first digit and on the ROWS line; round 2 (06 r1):
+    x/x2 a `none` marker with another marker and no ROWS line (rule d), y a prose line in the header's place
+    (rule e1))."""
     assert _cp().mutant_rows_problems(text, step) == want
 
 
