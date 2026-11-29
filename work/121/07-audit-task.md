@@ -15,3 +15,4 @@ I3 PASS (round 1) at head bac37c6. Things to look at:
 4. Mutant re-runs on main after merge: one each of MG-* (e.g. MG-colon), MP-* (e.g. MP-icase), MC1, and MT/MR. All were killed in 05, and I re-killed MG-none/MP-all/MG-bracket equivalents in 06.
 5. C1 depends on git's die exit (128 measured on git 2.43.0). The test asserts only the prefix and exit 1, so it does not depend on the exact number.
 6. Old T-117 copies in work/115/04, 116/04, 118/04 and 120/04 stay as history (OQ1). Check that no live template or agent file still has "k = 0 only when every base gives 0": `grep -rn` over .claude/ and templates/.
+A1 result: PASS (2026-11-29, logs/audit/2026-11-29-121.md)
