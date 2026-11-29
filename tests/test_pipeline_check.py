@@ -6013,6 +6013,23 @@ MR_CASES = [
     ("z5", "05", "Mutant rows: 2\n\n| S1 |", [_mr_e1(2), _mr_h1(1, 0)]),
     ("z6", "05", "Mutant rows: 2\n\n" + _mr_table(_mr_ids(2)).replace("|---|---|---|", "|---|---|---|x") + "\n"
      + _mr_fence("ROWS 2"), [_mr_e1(2)]),
+    ("z7", "05", _mr(2) + _mr_fence("ROWS 2x"), [_mr_h1(1, 0)]),
+    ("z8", "05", _mr(2).replace("|---|---|---|", "|:---|---:|:---:|") + _mr_fence("ROWS 2"), []),
+    ("z9", "05", _mr(2).replace("|---|---|---|", "|---|---|---| ") + _mr_fence("ROWS 2"), []),
+    ("z10", "05", _mr(2).replace("|---|---|---|", "||||") + _mr_fence("ROWS 2"), [_mr_e1(2)]),
+    ("z11", "05", _mr(2) + _mr_fence("ROWS 02"), []),
+    ("z12", "05", "x\n  Mutant rows: 2\n", [MR_NONE]),
+    ("z13", "05", _mr(100, rows=100), []),
+    ("z14", "05", "Mutant rows: none x)\n", [_mr_c("none x)")]),
+    ("z15", "05", "Mutant rows: none ( padded )\n", []),
+    ("z16", "05", _mr(2).replace("|---|---|---|", "| --- | --- | --- |") + _mr_fence("ROWS 2"), []),
+    ("z17", "05", _mr(2).replace("|---|---|---|", "|\t---\t|---|---|\t") + _mr_fence("ROWS 2"), []),
+    ("z18", "05", _mr(2) + _mr_fence("ROWS  2"), [_mr_h1(1, 0)]),
+    ("z19", "05", _mr(2) + _mr_fence("ROWS 2\t"), []),
+    ("z20", "05", _mr(2).replace("Mutant rows: 2\n", "Mutant rows: 2 \n") + _mr_fence("ROWS 2"), []),
+    ("z21", "05", _mr(2).replace("Mutant rows: 2\n\n", "Mutant rows: 2\n") + _mr_fence("ROWS 2"), []),
+    ("z22", "05", _mr(4, ids=["S9", "S9", "S1", "S1"], rows=4),
+     ["05 table under marker 1 repeats id(s) S1, S9 (item 122)"]),
 ]
 
 
@@ -6025,7 +6042,11 @@ def test_mutant_rows_fixtures(step, text, want):
     indented fenced ROWS line counts (rule g "stripped"), z3/z3b a table as the last lines, with and without a
     trailing newline, ends at the end of the file (rule e); z4 a count marker with only blank lines after it, z5 a
     header as the last line, z6 a delimiter row with text after its last `|` (rule e: end-of-file bounds, `not
-    table`, TABLE_DELIM.fullmatch))."""
+    table`, TABLE_DELIM.fullmatch)); round 4 (06 r3): z7 `ROWS 2x` (ROWS_LINE tail needs a space), z8 colons,
+    z9 trailing space, z10 `||||` (TABLE_DELIM `:?`, `\\s*`, `-+`), z11 `ROWS 02` equals marker 2 (int compare), z12
+    an indented marker is no marker (column 0); z13-z22 the other regex and rule parts of the round 4 list (3-digit
+    count, `\\(`, padded reason, spaced and tab delimiters, `ROWS  2`, `ROWS 2<tab>`, a marker with a trailing
+    space, a table right under its marker, two repeated ids in sorted order)."""
     assert _cp().mutant_rows_problems(text, step) == want
 
 
