@@ -15,3 +15,4 @@ I3 PASS (round 1) at head 1501b0c (build 12b9a91). Things to look at:
    - `--no-renames` on git < 2.18 is an inference (04 Extra research 1). The fail-closed path is pinned by `[unknown-option]`.
    - The compile test ran with python3.11 only. python3.10 is not on PATH here.
 6. **First real use.** The next I2 round after merge should paste both commands with `git exit 0`. A deleting or renaming round, when one happens, is the first live check of the new `<n>`.
+A1 result: PASS (2026-11-29, logs/audit/2026-11-29-123.md)
