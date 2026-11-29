@@ -6833,3 +6833,179 @@ def test_added_docstrings():
     cp = _cp()
     assert D117 in " ".join(cp.added_hits.__doc__.split())
     assert " ".join(U117.split()) in " ".join(cp.__doc__.split())
+
+
+# Item 120 (RI-002 near miss): one fixture per _ADDED_FLAGS entry.
+# T-120 is 03's Implementation-map text, word for word. Step 0 measurements (git 2.43.0) are in work/120/05.
+T120_TEMPLATE_LINE = (
+    "- Guard flags: <tuple, file:line> → one mutant per entry, each with a fixture that sets the config the flag "
+    "overrides and a leg showing that config takes effect without the flag, or EQUIVALENT (pinned by <test id>): "
+    "<reason, from a measured run>; a test asserts the table of entries equals the tuple (item 120)"
+)
+
+
+def _at120(repo, monkeypatch):
+    """_at117, plus no global, system, XDG or `git -c` config and no system attributes file reach cp._git, so
+    only the fixture's repo-local setting applies (04 C2)."""
+    _at117(repo, monkeypatch)
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    monkeypatch.delenv("GIT_CONFIG_COUNT", raising=False)
+    monkeypatch.delenv("GIT_CONFIG_PARAMETERS", raising=False)
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(repo.parent / "no-xdg"))
+    monkeypatch.setenv("GIT_ATTR_NOSYSTEM", "1")
+
+
+def _silent_script(tmp_path):
+    """An executable `#!/bin/sh` script that prints nothing and exits 0; its absolute path (no whitespace)."""
+    p = tmp_path / "silent.sh"
+    p.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    p.chmod(0o755)
+    assert os.access(p, os.X_OK) and not any(c.isspace() for c in str(p)), p
+    return str(p)
+
+
+def _diff_without(repo, flag, a, b, path):
+    """(stdout, exit) of `git diff` with every _ADDED_FLAGS entry but `flag`, under the env _at120 left (the
+    sanity leg: the fixture's config takes effect when the flag is dropped). Test-side only (census 56)."""
+    cp = _cp()
+    r = subprocess.run(["git", "diff", *[f for f in cp._ADDED_FLAGS if f != flag], a, b, "--", path], cwd=repo,
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+    return r.stdout, r.returncode
+
+
+def _added_flag_k1(cp):
+    """The main assertion of every 120 fixture: the real tuple gives k = 1 with the hit at path calls.txt."""
+    res, why = cp.added_k("origin/fix", re.compile(CALLS), ["calls.txt"])
+    assert why is None, why
+    assert res["k"] == 1 and res["hits"] == [("calls.txt", NEW117)], res
+
+
+@NO_GIT
+@pytest.mark.parametrize("key", ["color.ui", "color.diff"], ids=["color.ui", "color.diff"])
+def test_added_flag_color(tmp_path, monkeypatch, key):
+    """`<key> always` colours the piped diff, so no line starts with `+` or `diff --git ` (A-nocolor: k = 0)."""
+    cp = _cp()
+    repo = _f_ii(tmp_path)
+    base = _sha(repo, "origin/fix~1")
+    _git(repo, "config", key, "always")
+    _at120(repo, monkeypatch)
+    out, code = _diff_without(repo, "--no-color", base, "origin/fix", "calls.txt")
+    assert code == 0 and "\x1b" in out, (code, out)
+    _added_flag_k1(cp)
+
+
+@NO_GIT
+@pytest.mark.parametrize("route", ["external", "attr"], ids=["external", "attr"])
+def test_added_flag_ext_diff(tmp_path, monkeypatch, route):
+    """A silent exit-0 driver, by `diff.external` or by `calls.txt diff=xd` + `diff.xd.command`, prints nothing
+    (A-noext: k = 0, why None). M-attr measured outcome (a): `--no-ext-diff` blocks the attribute route."""
+    cp = _cp()
+    repo = _f_ii(tmp_path)
+    base = _sha(repo, "origin/fix~1")
+    script = _silent_script(tmp_path)
+    if route == "external":
+        _git(repo, "config", "diff.external", script)
+    else:
+        (repo / ".git" / "info").mkdir(parents=True, exist_ok=True)
+        (repo / ".git" / "info" / "attributes").write_text("calls.txt diff=xd\n", encoding="utf-8")
+        _git(repo, "config", "diff.xd.command", script)
+    _at120(repo, monkeypatch)
+    out, code = _diff_without(repo, "--no-ext-diff", base, "origin/fix", "calls.txt")
+    assert code == 0 and not any(l.startswith("@@") for l in out.split("\n")), (code, out)
+    _added_flag_k1(cp)
+
+
+@NO_GIT
+def test_added_flag_noprefix(tmp_path, monkeypatch):
+    """`diff.noprefix true` gives `diff --git calls.txt calls.txt`, with no ` b/`, so A-noprefix keeps k = 1 but
+    reports the whole header as the path; the hits assertion is the kill."""
+    cp = _cp()
+    repo = _f_ii(tmp_path)
+    base = _sha(repo, "origin/fix~1")
+    _git(repo, "config", "diff.noprefix", "true")
+    _at120(repo, monkeypatch)
+    out, code = _diff_without(repo, "--default-prefix", base, "origin/fix", "calls.txt")
+    assert code == 0 and out.split("\n")[0] == "diff --git calls.txt calls.txt", (code, out)
+    _added_flag_k1(cp)
+
+
+@NO_GIT
+def test_added_flag_textconv(tmp_path, monkeypatch):
+    """A textconv that prints nothing, on the text path calls.txt (`calls.txt diff=tc`), makes both sides empty,
+    so A-notextconv gives no hunk (k = 0). M-tc measured outcome (a), git 2.43.0 (05):
+    `git diff --no-color --no-ext-diff --no-renames --default-prefix -U0 <B> origin/fix -- calls.txt` exit 0,
+    stdout ''; with all six flags the stdout ends `@@ -1,0 +2 @@\\n+(d, e, g) = f(y)\\n`."""
+    cp = _cp()
+    repo = _f_ii(tmp_path)
+    base = _sha(repo, "origin/fix~1")
+    (repo / ".git" / "info").mkdir(parents=True, exist_ok=True)
+    (repo / ".git" / "info" / "attributes").write_text("calls.txt diff=tc\n", encoding="utf-8")
+    _git(repo, "config", "diff.tc.textconv", _silent_script(tmp_path))
+    _at120(repo, monkeypatch)
+    out, code = _diff_without(repo, "--no-textconv", base, "origin/fix", "calls.txt")
+    assert code == 0 and not any(l.startswith("@@") for l in out.split("\n")), (code, out)
+    _added_flag_k1(cp)
+
+
+@NO_GIT
+def test_added_flag_U0_context_config(tmp_path, monkeypatch):
+    """EQUIVALENT pin for -U0: with `diff.context 5` and `diff.suppressBlankEmpty true` the -U0-dropped diff has
+    the context lines ` x` and an empty line, neither starting `+`, so k stays 1 (M-U0, 05)."""
+    cp = _cp()
+    repo = _calls_repo(tmp_path, text="x\n\n")
+    _commit117(repo, "fix", {"calls.txt": f"x\n\n{NEW117}\n"})
+    base = _sha(repo, "origin/fix~1")
+    _git(repo, "config", "diff.context", "5")
+    _git(repo, "config", "diff.suppressBlankEmpty", "true")
+    _at120(repo, monkeypatch)
+    out, code = _diff_without(repo, "-U0", base, "origin/fix", "calls.txt")
+    lines = out.rstrip("\n").split("\n")
+    at = [i for i, l in enumerate(lines) if l.startswith("@@")]
+    assert code == 0 and at and lines[at[0] + 1:] == [" x", "", f"+{NEW117}"], (code, out)
+    _added_flag_k1(cp)
+
+
+ADDED_FLAG_ROWS = {
+    "--no-color": ["test_pipeline_check.py::test_added_flag_color[color.ui]",
+                   "test_pipeline_check.py::test_added_flag_color[color.diff]"],
+    "--no-ext-diff": ["test_pipeline_check.py::test_added_flag_ext_diff[external]",
+                      "test_pipeline_check.py::test_added_flag_ext_diff[attr]"],
+    "--no-textconv": ["test_pipeline_check.py::test_added_flag_textconv"],
+    "--no-renames": ["test_pipeline_check.py::test_added_rename_counts_with_no_renames"],
+    "--default-prefix": ["test_pipeline_check.py::test_added_flag_noprefix"],
+    "-U0": ('EQUIVALENT (pinned by test_pipeline_check.py::test_added_flag_U0_context_config): a context line '
+            'starts with " " or is empty, never "+" (M-U0, 05)'),
+}
+
+
+def test_added_flag_table_matches_tuple():
+    """Item 120 (T-120 applied to itself): one row per _ADDED_FLAGS entry, no duplicate entry, every EQUIVALENT row
+    pinned, and every named id collected (exact set membership)."""
+    cp = _cp()
+    assert set(ADDED_FLAG_ROWS) == set(cp._ADDED_FLAGS)
+    assert len(cp._ADDED_FLAGS) == len(set(cp._ADDED_FLAGS))
+    ids = []
+    for flag, kill in ADDED_FLAG_ROWS.items():
+        if isinstance(kill, str):
+            pins = _pins(kill)
+            assert pins is not None, f"{flag}: EQUIVALENT without (pinned by ...): {kill}"
+            ids += pins
+        else:
+            ids += kill
+    assert _unresolved(ids, _collected_ids()[0]) == []
+
+
+def test_added_flag_rule_template_line():
+    """T-120 once in templates/build-plan.md, under `## Guardrail tests` after the Compound checks line and before
+    `## Expected result` (04 C1: order, not adjacency); never a stray heading, Suite or Scratch line."""
+    lines = (REPO / "templates/build-plan.md").read_text(encoding="utf-8").splitlines()
+    assert lines.count(T120_TEMPLATE_LINE) == 1
+    g, e = lines.index("## Guardrail tests"), lines.index("## Expected result")
+    comp = [i for i, l in enumerate(lines) if l.startswith("- Compound checks:")]
+    assert len(comp) == 1
+    t = lines.index(T120_TEMPLATE_LINE)
+    assert g < comp[0] < t < e
+    assert not any(l.startswith("## ") for l in lines[g + 1:t])
+    assert _cp().STRAY_RUN_HEADING.match(T120_TEMPLATE_LINE) is None
+    assert not T120_TEMPLATE_LINE.startswith(("Suite:", "Scratch dir:"))
