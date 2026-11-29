@@ -290,10 +290,14 @@ def test_complete_needs_a1_result(tmp_path):
     assert "OPEN BRANCHES" not in out   # not a git repo: branch scan skipped
 
 
+def _git_env():
+    """The environment every fixture git command runs with: fixed author, no global or system config (item 123)."""
+    return {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
+            "GIT_COMMITTER_EMAIL": "t@t", "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+
+
 def _git(cwd, *args):
-    env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
-           "GIT_COMMITTER_EMAIL": "t@t", "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
-    subprocess.run(["git", *args], cwd=cwd, env=env, check=True, capture_output=True)
+    subprocess.run(["git", *args], cwd=cwd, env=_git_env(), check=True, capture_output=True)
 
 
 def _root(repo):
@@ -3468,14 +3472,106 @@ def test_log_plan_only_round_zero_counts(tmp_path):
     assert _written(tmp_path, "I1", "999") and _written(tmp_path, "I2", "999")
 
 
+LIST_CMD_123 = "git status --porcelain --no-renames -uall -- . ':!work' ':!logs'"
+COUNT_CMD_123 = LIST_CMD_123 + " | grep -c ."
+RENAME_PHRASE_123 = "a renamed file counts 1 for each of its old and new paths outside work/ and logs/"
+
+
 def test_zero_count_rule_texts():
     """Item 118: i2-builder says a no-code round logs `0 files changed` only with `git exit 0`; i1-reviewer says a
-    plan-only round ends `0 files planned`."""
+    plan-only round ends `0 files planned`. Item 123: one all-entries count with --no-renames; old prefix greps gone."""
     text = (REPO / ".claude/agents/i2-builder.md").read_text(encoding="utf-8")
     assert ("logs `0 files changed`, never the plan's or an earlier round's count" in text
             and "git exit 0" in text and "(item 118)" in text)
+    assert LIST_CMD_123 + '; echo "git exit $?"' in text
+    assert text.count(COUNT_CMD_123) == 1
+    assert RENAME_PHRASE_123 in text
+    assert "(item 123)" in text
+    assert "grep -c '^??'" not in text
+    assert "grep -c '^ M'" not in text
     text = (REPO / ".claude/agents/i1-reviewer.md").read_text(encoding="utf-8")
     assert "A plan-only round" in text and "0 files planned" in text and "(item 118)" in text
+
+
+def _count_repo(tmp_path):
+    """A committed fixture repo with a/A, a/B, work/W, logs/L (item 123)."""
+    repo = tmp_path / "repo"
+    (repo / "a").mkdir(parents=True)
+    (repo / "work").mkdir()
+    (repo / "logs").mkdir()
+    _git(repo, "init", "-q")
+    (repo / "a" / "A").write_text("A\n", encoding="utf-8")
+    (repo / "a" / "B").write_text("B\n", encoding="utf-8")
+    (repo / "work" / "W").write_text("W\n", encoding="utf-8")
+    (repo / "logs" / "L").write_text("L\n", encoding="utf-8")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "base")
+    return repo
+
+
+@NO_GIT
+@pytest.mark.parametrize("case, want", [
+    ("rm-edit", 2), ("git-rm-edit", 2), ("mv-edit", 3), ("git-mv-edit", 3), ("git-mv-copies-config", 3),
+    ("git-mv-from-work", 1), ("edit-work-logs-only", 0),
+], ids=["rm-edit", "git-rm-edit", "mv-edit", "git-mv-edit", "git-mv-copies-config", "git-mv-from-work",
+        "edit-work-logs-only"])
+def test_count_command_counts_deletes_and_renames(tmp_path, case, want):
+    """Item 123: the exact count command in i2-builder step 4 counts a delete, each side of a rename (any rename
+    config) and nothing under work/ or logs/. Measured shapes: 05 S1 c1-c5, c9, c11 (git 2.43.0)."""
+    text = (REPO / ".claude/agents/i2-builder.md").read_text(encoding="utf-8")
+    assert text.count(COUNT_CMD_123) == 1
+    repo = _count_repo(tmp_path)
+    edit_b = lambda: (repo / "a" / "B").write_text("B\nedited\n", encoding="utf-8")
+    if case == "rm-edit":
+        (repo / "a" / "A").unlink()
+        edit_b()
+    elif case == "git-rm-edit":
+        _git(repo, "rm", "-q", "a/A")
+        edit_b()
+    elif case == "mv-edit":
+        (repo / "a" / "A").rename(repo / "a" / "C")
+        edit_b()
+    elif case in ("git-mv-edit", "git-mv-copies-config"):
+        if case == "git-mv-copies-config":
+            _git(repo, "config", "status.renames", "copies")
+            _git(repo, "config", "diff.renames", "copies")
+        _git(repo, "mv", "a/A", "a/C")
+        edit_b()
+    elif case == "git-mv-from-work":
+        _git(repo, "mv", "work/W", "a/W")
+    elif case == "edit-work-logs-only":
+        with open(repo / "work" / "W", "a", encoding="utf-8") as f:
+            f.write("more\n")
+        with open(repo / "logs" / "L", "a", encoding="utf-8") as f:
+            f.write("more\n")
+    else:
+        raise AssertionError(f"unknown case {case}")
+    r = subprocess.run(LIST_CMD_123, shell=True, cwd=repo, env=_git_env(), capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    c = subprocess.run(COUNT_CMD_123, shell=True, cwd=repo, env=_git_env(), capture_output=True, text=True)
+    assert c.stdout == f"{want}\n", (r.stdout, c.stdout)
+
+
+@NO_GIT
+@pytest.mark.parametrize("case", ["no-git", "unknown-option"], ids=["no-git", "unknown-option"])
+def test_count_command_fails_closed(tmp_path, case):
+    """Item 123: with no git on PATH, or a git that rejects an option (an old git without --no-renames), the
+    listing exits non-zero; the count alone then reads 0, which is why step 4 has the exit pasted every round."""
+    if case == "no-git":
+        empty = tmp_path / "empty-path"
+        empty.mkdir()
+        env = {**_git_env(), "PATH": str(empty)}
+        r = subprocess.run(LIST_CMD_123, shell=True, cwd=tmp_path, env=env, capture_output=True, text=True)
+        assert r.returncode != 0, (r.stdout, r.stderr)
+    else:
+        repo = _count_repo(tmp_path)
+        bad = LIST_CMD_123.replace("--no-renames", "--no-such-option")
+        assert bad != LIST_CMD_123
+        r = subprocess.run(bad, shell=True, cwd=repo, env=_git_env(), capture_output=True, text=True)
+        assert r.returncode != 0, (r.stdout, r.stderr)
+        c = subprocess.run(bad + " | grep -c .", shell=True, cwd=repo, env=_git_env(), capture_output=True,
+                           text=True)
+        assert c.stdout == "0\n", (c.stdout, c.stderr)
 
 
 @pytest.mark.parametrize("team, agent, fields, steps, verdict", [
