@@ -1,5 +1,9 @@
 # 05 Build report - 120
 Scratch dir: /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-120-r1-5pg9w2xv
+Scratch dir: /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-120-r2-7ljg8s4r
+
+Round 2 (send-back from 06 F-1, I3 FAIL r1): 05 only, no code change. The 11 mutants and the full suite were re-run in a new worktree `/tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-120-r2-7ljg8s4r/wt` (`git worktree add --detach` at 4ed3a6e, which holds both build files). The round-2 mutant output replaces the round-1 paste below, and the round-1 problem is described under Deviations. The main checkout was not used for any test run in round 2. No `git stash`.
+Round 2 changes no code file. The build's file count, from the build commit, because the main checkout now also holds item 121's uncommitted edits: `git diff --stat 01b9389 4ed3a6e -- . ':!work' ':!logs' | tail -1` gives ` 2 files changed, 177 insertions(+)`.
 
 Base: 7c96792 (item 119 built). Branch daily-fixes/2026-11-28. git version 2.43.0 (`git --version`).
 
@@ -124,58 +128,97 @@ tests/test_pipeline_check.py::test_added_flag_rule_template_line
 ```
 44 → 53, +9 new ids (M-attr (a)), all passing. The "37" in 04/03 S7 is not the count on this branch; see Deviations.
 
-### Mutants (11), scratch worktree `/tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-120-r1-5pg9w2xv/wt`
-Run by `/tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-120-r1-5pg9w2xv/scripts/mut.py`: each mutant edits one file in the worktree (which holds this build's two files), runs `python3 -m pytest -q -p no:cacheprovider tests/test_pipeline_check.py -k "test_added_ or census" -rf` with `PYTHONDONTWRITEBYTECODE=1` and a fresh `PYTHONPYCACHEPREFIX` per mutant (env line `True <pyc dir>` below, RI-015), then restores the file from a copy and checks it by sha256. A-add appends `--minimal` (`git diff --minimal HEAD~1 HEAD --stat` exit 0 on this runner; `git diff -h` on 2.43.0 lists no diff options, so `git diff -h | grep -c -- --minimal` → 0 and the option was confirmed by running it). M-T120b moves T-120 to just above `## Guardrail tests`. M-pin turns the -U0 row into `EQUIVALENT: a context ...`. M-id misspells the noprefix id as `test_added_flag_noprefx`. Whole output (second run; the first run gave the same failed sets):
+### Mutants (11), round 2, scratch worktree `/tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-120-r2-7ljg8s4r/wt` at 4ed3a6e
+Run by `/tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-120-r2-7ljg8s4r/scripts/mut.py`. This is round 1's script plus a pre-check that runs before the first mutant. The pre-check confirms that all three probed worktree files equal the build copies in `/tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-120-r2-7ljg8s4r/orig` (copied from the worktree at 4ed3a6e) by sha256. It confirms the worktree test file has the 7 `def test_added_flag_` functions, and that the unmutated `-k` run gives 53. Each mutant edits one file, runs `python3 -m pytest -q -p no:cacheprovider tests/test_pipeline_check.py -k "test_added_ or census" -rf` with `PYTHONDONTWRITEBYTECODE=1` and a fresh `PYTHONPYCACHEPREFIX` per mutant (env line `True <pyc dir>`, RI-015), then restores the file from the build copy and checks it by sha256. The mutant edits are the same as in round 1. A-add appends `--minimal` (`git diff --minimal HEAD~1 HEAD --stat` exit 0 on this runner). M-T120b moves T-120 to just above `## Guardrail tests`. M-pin turns the -U0 row into `EQUIVALENT: a context ...`. M-id misspells the noprefix id as `test_added_flag_noprefx`. Whole output (`/tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-120-r2-7ljg8s4r/mut.txt`):
 ```
+pre: scripts/check_pipeline.py wt==orig True ae797c830423
+pre: tests/test_pipeline_check.py wt==orig True e0a548028d97
+pre: templates/build-plan.md wt==orig True a78e62cbcfd1
+pre: def test_added_flag_ count in wt test file: 7
+pre: unmutated baseline: 53 passed, 566 deselected in 9.28s
 == A-nocolor (scripts/check_pipeline.py)
-  env: True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-120-r1-5pg9w2xv/pyc2/A-nocolor
-  44 passed, 566 deselected in 9.73s
+  env: True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-120-r2-7ljg8s4r/pyc/A-nocolor
+  3 failed, 50 passed, 566 deselected in 8.00s
+  FAILED test_added_flag_color[color.diff]
+  FAILED test_added_flag_color[color.ui]
+  FAILED test_added_flag_table_matches_tuple
   restored: True ae797c830423
 == A-noext (scripts/check_pipeline.py)
-  env: True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-120-r1-5pg9w2xv/pyc2/A-noext
-  44 passed, 566 deselected in 6.43s
+  env: True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-120-r2-7ljg8s4r/pyc/A-noext
+  3 failed, 50 passed, 566 deselected in 8.24s
+  FAILED test_added_flag_ext_diff[attr]
+  FAILED test_added_flag_ext_diff[external]
+  FAILED test_added_flag_table_matches_tuple
   restored: True ae797c830423
 == A-notextconv (scripts/check_pipeline.py)
-  env: True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-120-r1-5pg9w2xv/pyc2/A-notextconv
-  44 passed, 566 deselected in 6.49s
+  env: True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-120-r2-7ljg8s4r/pyc/A-notextconv
+  2 failed, 51 passed, 566 deselected in 8.45s
+  FAILED test_added_flag_table_matches_tuple
+  FAILED test_added_flag_textconv
   restored: True ae797c830423
 == M4 (scripts/check_pipeline.py)
-  env: True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-120-r1-5pg9w2xv/pyc2/M4
-  1 failed, 43 passed, 566 deselected in 6.36s
+  env: True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-120-r2-7ljg8s4r/pyc/M4
+  2 failed, 51 passed, 566 deselected in 8.03s
+  FAILED test_added_flag_table_matches_tuple
   FAILED test_added_rename_counts_with_no_renames
   restored: True ae797c830423
 == A-noprefix (scripts/check_pipeline.py)
-  env: True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-120-r1-5pg9w2xv/pyc2/A-noprefix
-  44 passed, 566 deselected in 5.84s
+  env: True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-120-r2-7ljg8s4r/pyc/A-noprefix
+  2 failed, 51 passed, 566 deselected in 8.39s
+  FAILED test_added_flag_noprefix
+  FAILED test_added_flag_table_matches_tuple
   restored: True ae797c830423
 == A-U0 (scripts/check_pipeline.py)
-  env: True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-120-r1-5pg9w2xv/pyc2/A-U0
-  44 passed, 566 deselected in 6.66s
+  env: True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-120-r2-7ljg8s4r/pyc/A-U0
+  1 failed, 52 passed, 566 deselected in 6.88s
+  FAILED test_added_flag_table_matches_tuple
   restored: True ae797c830423
 == A-add (scripts/check_pipeline.py)
-  env: True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-120-r1-5pg9w2xv/pyc2/A-add
-  44 passed, 566 deselected in 6.25s
+  env: True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-120-r2-7ljg8s4r/pyc/A-add
+  1 failed, 52 passed, 566 deselected in 8.01s
+  FAILED test_added_flag_table_matches_tuple
   restored: True ae797c830423
 == M-T120 (templates/build-plan.md)
-  env: True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-120-r1-5pg9w2xv/pyc2/M-T120
-  44 passed, 566 deselected in 6.51s
+  env: True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-120-r2-7ljg8s4r/pyc/M-T120
+  1 failed, 52 passed, 566 deselected in 9.76s
+  FAILED test_added_flag_rule_template_line
   restored: True a78e62cbcfd1
 == M-T120b (templates/build-plan.md)
-  env: True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-120-r1-5pg9w2xv/pyc2/M-T120b
-  44 passed, 566 deselected in 6.66s
+  env: True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-120-r2-7ljg8s4r/pyc/M-T120b
+  1 failed, 52 passed, 566 deselected in 9.81s
+  FAILED test_added_flag_rule_template_line
   restored: True a78e62cbcfd1
 == M-pin (tests/test_pipeline_check.py)
-  env: True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-120-r1-5pg9w2xv/pyc2/M-pin
-  1 failed, 52 passed, 566 deselected in 8.25s
+  env: True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-120-r2-7ljg8s4r/pyc/M-pin
+  1 failed, 52 passed, 566 deselected in 8.15s
   FAILED test_added_flag_table_matches_tuple
   restored: True e0a548028d97
 == M-id (tests/test_pipeline_check.py)
-  env: True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-120-r1-5pg9w2xv/pyc2/M-id
-  1 failed, 52 passed, 566 deselected in 10.35s
+  env: True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-120-r2-7ljg8s4r/pyc/M-id
+  1 failed, 52 passed, 566 deselected in 9.35s
   FAILED test_added_flag_table_matches_tuple
   restored: True e0a548028d97
 ```
-Every mutant failed exactly its expected set from 04 (A-noext includes `[attr]`; A-notextconv fails {table, textconv} because M-tc gave (a)). No extra or missing id. Worktree after the runs: `git status --short` shows only the two build files, and `sha256sum -c` gave OK for all three probed files.
+Against 04 Tests and checks 4 / 03 step 5, by id:
+- A-nocolor: {table, color[color.ui], color[color.diff]}, expected 3 ids, got 3.
+- A-noext: {table, ext_diff[external], ext_diff[attr]}, expected 3 ids (M-attr (a)), got 3.
+- A-notextconv: {table, textconv}, expected 2 (M-tc (a)), got 2.
+- M4: {table, rename_counts_with_no_renames}, expected 2, got 2.
+- A-noprefix: {table, noprefix}, expected 2, got 2.
+- A-U0: {table}, expected 1, got 1.
+- A-add: {table}, expected 1, got 1.
+- M-T120 and M-T120b: {rule_template_line} each, expected 1, got 1.
+- M-pin and M-id: {table} each, expected 1, got 1.
+
+All 11 mutants are killed, and each one's failed set equals its expected set from 04/03. There is no extra id and no missing id. Every run collected 53 ids (failed + passed = 53), so the item-120 tests were present in every run. After the runs, `git status --short` in the worktree printed nothing, and the sha256 values of the three probed files were `ae797c830423`, `e0a548028d97` and `a78e62cbcfd1`, the build values.
+
+Round 1's paste is withdrawn (see Deviations). It is kept below only as the record of what went wrong:
+```
+round 1 (invalid, base test file in the worktree for the first 9 mutants):
+A-nocolor, A-noext, A-notextconv, A-noprefix, A-U0, A-add, M-T120, M-T120b: 44 passed, 566 deselected
+M4: 1 failed, 43 passed (test_added_rename_counts_with_no_renames)
+M-pin, M-id: 1 failed, 52 passed (test_added_flag_table_matches_tuple)
+```
 
 ### No-code check and repo check
 ```
@@ -195,15 +238,23 @@ $ grep -nE "120|INCOMPLETE|FAIL" cp_build.txt
 `test_git_call_census` passes (in the `-k` run above), so the census stays 56.
 
 ### Full suite
+Round 2, in the scratch worktree `/tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-120-r2-7ljg8s4r/wt` at 4ed3a6e. It was not run in the main checkout, where item 121's I2 has uncommitted edits.
 ```
-$ python3 -m pytest -q
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=<pyc dir> python3 -c 'import sys; print(sys.dont_write_bytecode, sys.pycache_prefix)'
+True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-120-r2-7ljg8s4r/pyc-suite-5se1h6i2
+$ python3 -m pytest -q -p no:cacheprovider
 ........................................................................ [ 84%]
 ........................................................................ [ 91%]
 ........................................................................ [ 97%]
 ..................................                                       [100%]
-1185 passed, 1 skipped in 169.50s (0:02:49)
+1185 passed, 1 skipped in 242.35s (0:04:02)
 ```
-Suite: 1185 passed, 1 skipped in 169.50s (0:02:49)
+Suite: 1185 passed, 1 skipped in 242.35s (0:04:02)
+
+Round 1 (main checkout, before the commit):
+```
+Suite (round 1): 1185 passed, 1 skipped in 169.50s (0:02:49)
+```
 
 ## Real-data effect (diff_reports output, pasted)
 not required (`git diff --stat`: templates/build-plan.md, tests/test_pipeline_check.py)
@@ -211,6 +262,7 @@ not required (`git diff --stat`: templates/build-plan.md, tests/test_pipeline_ch
 ## Deviations from plan
 - Before-count: 04 Tests and checks 3 expected 37 for `-k "test_added_ or census"` (03 S7). The measured count on this branch before the build is 44: 30 `test_added_*` ids plus 14 census ids, 7 of them `test_from_site_census_equivalent_problems[...]` from item 118, which was built after 117's count of 37. The delta is +9 as planned (44 → 53). Behaviour is unchanged; only the base number in 03/04 was stale.
 - `_added_flag_k1(cp)` is a small helper not named in 04: it holds the "Main" assertion that 03 step 3 gives every fixture ("Main as (a)": why None, k = 1, hits `[("calls.txt", NEW117)]`), written once instead of six times. No other behaviour.
+- Round-1 mutant evidence was invalid (06 F-1). Round 1's `mut.py` wrote each mutant from a build copy in `orig/` and restored from that copy. But it never checked that the worktree's files equalled those copies before the first mutant. The worktree's tests/test_pipeline_check.py was still the base version (no item-120 tests) until the first test-file mutant (M-pin, 10th of 11). This is I3's finding in 06 F-1: `orig/test_pipeline_check.py` is the build version, sha e0a548028d97. The round-1 worktree has since been removed, so I cannot re-check how it was set up. M-pin wrote the build test file and then "restored" it to the build copy. So the first 9 mutants ran 44 tests instead of 53. Their `44 passed` lines show that the new tests were absent, and the sentence "Every mutant failed exactly its expected set" did not match the paste. I did not check the passed count against 53 before writing that sentence. Fix in round 2: a fresh mkdtemp dir, a worktree at the build commit 4ed3a6e (both files committed, so no copy step), and a pre-check in `mut.py` that asserts sha equality of all three files with the build copies, the 7 new test functions and an unmutated 53 before the first mutant. The code is unchanged. The round-2 output above is the evidence.
 - No other deviation. M-attr (a) and M-tc (a) were both outcomes 03/04 defined; M-U0 matched C3.
 
 ## Recurring issues checked
@@ -225,7 +277,8 @@ RI-009: GUARDED, held (own mkdtemp dir, worktree inside it, no git stash; 119's 
 RI-010: GUARDED, held (T-120 pinned by `test_added_flag_rule_template_line`)
 RI-012: GUARDED, held (exact set and list equality only)
 RI-014: OPEN, unchanged (full clones only)
-RI-015: GUARDED, held (env lines pasted, fresh prefix per mutant)
+RI-015: GUARDED, held (env lines pasted, fresh prefix per mutant and for the round-2 suite)
+Round 2 re-check: RI-006 / RI-010 held after the fix (the claim now matches the pasted output id by id, with 53 collected in every run); RI-009 held (new mkdtemp dir i2-120-r2-7ljg8s4r, worktree inside it, round 1's dir and I3's dir not written, no `git stash`, no test run in the main checkout).
 
 ## Rule text for your review (item 120)
 For the PR body (A1 / orchestrator): T-120 word for word, the last bullet under `## Guardrail tests` in templates/build-plan.md (C1 placement: after the `- Info rows:` line, before `## Expected result`):
