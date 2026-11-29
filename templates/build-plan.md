@@ -12,4 +12,5 @@ A check that another branch adds X (a caller, a key, a rule) counts only the lin
 - Feasibility: <rule> → <test pinning its count>
 - Missing inputs: <input> → <absent-case test>
 - Compound checks: <check, file:line> → one mutant per conjunct, each with the fixture it fails (assert or crash), or equivalent: <reason> (item 114)
+- Info rows: <probe info row> → the 03 text or fixture it supports; a measured result that contradicts text 03 fixed word for word (a docstring, a label, a count) is a Deviation that sends 03 back to R3, the same as a fixture mismatch (item 119)
 ## Expected result
