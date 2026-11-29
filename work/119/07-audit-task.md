@@ -13,3 +13,4 @@ I3 PASS (round 1) at head 7c96792. Things to look at:
    - The guard shows the docstring and CASES agree. It cannot find shapes nobody probed (no completeness claim; the disclaimer stays).
 5. Follow-up candidate (03 D4, 05 note 4): the "(YAML's reading not checked)" labels at docstring L46-L49 (096) and L63-L67 (104) are still unprobed.
 6. Cosmetic: the CASES comment line is 173 columns, because 03 gives it as one line. No line-length check is configured.
+A1 result: PASS (2026-11-29, logs/audit/2026-11-29-119.md)
