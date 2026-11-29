@@ -3,6 +3,10 @@
 Lessons from the paper bot's real trades, newest first. Each line: date, lesson, evidence. UNCONFIRMED = seen once; CONFIRMED = seen 3+ times.
 Paper only, research, not financial advice. Lessons are notes only: no setting is tuned from paper results; any change waits for the Sunday review.
 
+## 2026-11-27
+- **On early-close days the bot runs 3.5 hours after the close.** The 4:30 PM ET run used quotes from after the 1:00 PM close. No harm this time (no trades), but any order on such a day would price off stale or widened quotes. Sunday review: run earlier on early-close days. UNCONFIRMED.
+- **F is above its basis for the first time since 11-11.** Shares +$5, call +$11.50. Both legs are positive, which is the normal covered-call win case. VALE still -14%.
+
 ## 2026-11-25
 - **Earnings season shuts the screen for the next cycle.** All 3 names failed EARNINGS at once (on 11-11 the next earnings were an estimated ~56 days out). Likely the next call's window would now span earnings, so the bot won't sell into it. This means fewer setups from late Dec to Jan; check the exact rule and dates in the Sunday review. UNCONFIRMED.
 - **F's call price rose again as the stock recovered.** 13C at 0.12 vs 0.035 on 11-23, so call P&L fell from +$19.50 to +$11; F is net $0 overall. Strengthens the 11-24 buy-back lesson (seen 2 days).
