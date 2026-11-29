@@ -6889,6 +6889,7 @@ D117 = ("Line-based: a call written over two or more lines is not seen, so a 0 f
         "that base's diff matches the pattern, not that the branch adds no caller of any shape (items 117, 121).")
 U117 = ("python3 scripts/check_pipeline.py --added '<regex>' -- <literal path or directory>...   (lines each open "
         "branch added since its merge base with HEAD; no globs or pathspec magic, items 117, 121)")
+A127 = "prints one `ADDED: ... not computed (...) (item 117 or 121)` line, exit 1"
 CALLS = r"^\s*\(\w+, \w+, \w+\) = f\("
 T117 = "(a, b, c) = f(x)"
 NEW117 = "(d, e, g) = f(y)"
@@ -7220,10 +7221,26 @@ def test_added_rule_template_line():
 
 
 def test_added_docstrings():
-    """D-117 in added_hits' docstring and U-117 in the module docstring (whitespace-normalised)."""
+    """D-117 in added_hits' docstring, U-117 in the module docstring and A-127 in added_report's docstring
+    (whitespace-normalised); every `(item N)` that added_report prints is 117 or 121, as A-127 says (item 127, C1)."""
     cp = _cp()
     assert D117 in " ".join(cp.added_hits.__doc__.split())
     assert " ".join(U117.split()) in " ".join(cp.__doc__.split())
+    assert A127 in " ".join(cp.added_report.__doc__.split())
+    tree = ast.parse((REPO / "scripts/check_pipeline.py").read_text(encoding="utf-8"))
+    func = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "added_report"]
+    assert len(func) == 1
+    items = []
+    for node in ast.walk(func[0]):
+        if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "print"
+                and node.args):
+            continue
+        arg = node.args[0]
+        parts = arg.values if isinstance(arg, ast.JoinedStr) else [arg]
+        text = "".join(v.value for v in parts if isinstance(v, ast.Constant) and isinstance(v.value, str))
+        items += re.findall(r"\(item (\d+)\)$", text)
+    assert len(items) >= 8, items
+    assert set(items) == {"117", "121"}, items
 
 
 # Item 120 (RI-002 near miss): one fixture per _ADDED_FLAGS entry.
@@ -7471,6 +7488,20 @@ def test_added_pathspec_env_table_matches_tuple():
     assert len(PATHSPEC_ENV_IDS) == len(set(PATHSPEC_ENV_IDS)) == len(cp._PATHSPEC_ENV)
 
 
+# Item 127: "any value" pin for the pathspec env loop (RI-012, A1 E-2).
+@pytest.mark.parametrize("value", ["0", ""], ids=["zero", "empty"])
+def test_added_pathspec_env_any_value_not_computed(monkeypatch, capsys, value):
+    """Step 6 'any value' (item 127): `0` and the empty string, which git itself reads as off (parse.c
+    git_env_bool), give the same named line, exit 1, before any git call. Over-refusal on purpose; following
+    git's reading is a rule change for the person."""
+    cp = _cp()
+    _no_env121(monkeypatch)
+    monkeypatch.setenv("GIT_LITERAL_PATHSPECS", value)
+    monkeypatch.setattr(cp, "_git", _raise_git)
+    assert cp.main(["--added", CALLS, "--", "calls.txt"]) == 1
+    assert capsys.readouterr().out == "ADDED: not computed (GIT_LITERAL_PATHSPECS set) (item 121)\n"
+
+
 @NO_GIT
 def test_added_directory_path_counts(tmp_path, monkeypatch, capsys):
     """Step 7a: a directory argument passes the pre-check and counts the line added under it."""
@@ -7521,9 +7552,11 @@ def test_added_empty_or_outside_path_not_computed(tmp_path, monkeypatch, capsys,
     assert "origin/fix:" not in lines[0]
 
 
-@pytest.mark.parametrize("arg", ["scripts", "tests"])
+@pytest.mark.parametrize("arg", ["scripts", "tests", "a:b.txt"], ids=["scripts", "tests", "colon-inside"])
 def test_added_real_path_args_pass_precheck(monkeypatch, capsys, arg):
-    """04 C2 (Feasibility): the two args of the 8 logged uses get past the pre-check to the branch read."""
+    """04 C2 (Feasibility): the two args of the 8 logged uses, and `a:b.txt` (a `:` not at position 0, which git
+    reads as part of a literal path: pathspec.c parse_element_magic; item 127), get past the pre-check to the
+    branch read."""
     cp = _cp()
     _no_env121(monkeypatch)
     monkeypatch.setattr(cp, "_git", _raise_git)

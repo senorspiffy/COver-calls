@@ -2011,7 +2011,7 @@ def added_k(ref, pattern, paths):
 
 def added_report(args):
     """Item 117: `--added <regex> -- <literal path or directory>...`. Usage error: ADDED_USAGE on stderr, exit 2,
-    no git run. Each guard that can't be met prints one `ADDED: ... not computed (...) (item 117)` line, exit 1:
+    no git run. Each guard that can't be met prints one `ADDED: ... not computed (...) (item 117 or 121)` line, exit 1:
     a diff env variable set, a pathspec env variable in _PATHSPEC_ENV set (item 121), a path that starts with
     `:` or holds one of `*?[\\` (a glob or pathspec magic, checked before any git call; item 121), the branch
     read, fetch_coverage not "full", a shallow clone, a path matching no file in HEAD (a typo would give a
