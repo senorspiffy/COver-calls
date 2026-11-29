@@ -9,3 +9,4 @@ I3 PASS (round 2; r1 FAIL d60ef77) at head d3f9bbe (build 257f41c, round 2 tests
 6. **Mutant re-run on main after merge.** Run m19/x6 (rule d `len(markers) > 1 or found` → `found`, must fail T1 [x]/[x2]) and m1/x1 (`len(body) != n` → `==`, must fail [b]). Also run one gate mutant (x5, must fail T4 [G-not-seen]).
 7. **Known gaps (in the docstring).** Header and delimiter cell counts are not compared (GFM Example 203). The check shows that the marker, the table and the ROWS line agree, but not that the runner printed the ROWS line (02 AGAINST 1).
 8. **Environment.** The compile test ran with python3.11 only (python3.10 is not on PATH).
+A1 result: FAIL (2026-11-29, logs/audit/2026-11-29-122.md: rules a/e/g untested, mutants A-mkstate, A-strip, A-eof survive 737 tests; to I2 round 3)
