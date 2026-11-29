@@ -1,9 +1,10 @@
 # 06 Verification - 120
-Verdict: FAIL (round 1)
-Sent back to: I2
+Verdict: PASS (round 2; earlier rounds: FAIL r1)
+Sent back to: none
 Scratch dir: /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i3-120-r1-1b8177pf
+Scratch dir: /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i3-120-r2-xj10uvbf
 
-Inside it: one detached worktree `wt` at the head 4ed3a6e (suite, mutants), pyc dirs `pyc-*` (one per run), and my mutant script `scripts/mut.py`. Only check_handoff, check_pipeline and commit_step ran in the main checkout. No `git stash`. I read I2's scratch dir (i2-120-r1-5pg9w2xv) read-only to find the cause of F-1 and wrote nothing there. 4ed3a6e holds only 120's code on top of 01b9389 (`git diff --stat 01b9389 4ed3a6e`: templates/build-plan.md 1 +, tests/test_pipeline_check.py 176 +, plus work/120/05 and one log line; `-- scripts ccbot config .claude` is empty).
+Round 1 dir (i3-120-r1-1b8177pf) inside it: one detached worktree `wt` at the head 4ed3a6e (suite, mutants), pyc dirs `pyc-*` (one per run), and my mutant script `scripts/mut.py`. Only check_handoff, check_pipeline and commit_step ran in the main checkout. No `git stash`. I read I2's scratch dir (i2-120-r1-5pg9w2xv) read-only to find the cause of F-1 and wrote nothing there. 4ed3a6e holds only 120's code on top of 01b9389 (`git diff --stat 01b9389 4ed3a6e`: templates/build-plan.md 1 +, tests/test_pipeline_check.py 176 +, plus work/120/05 and one log line; `-- scripts ccbot config .claude` is empty).
 
 ## I1 audit (plan vs research)
 04 follows 03's Implementation map steps 0-7 and all 8 Missing-inputs rows (Rule trace in 04). The ids, the T-120 text, the helpers and the expected mutant sets are copied from 03. T-120 in 04/tests matches 03 L117 character for character. 04 makes three changes, all declared as "WITH CHANGES" and all sourced:
@@ -133,14 +134,127 @@ Each failed set equals 03 step 5 / 04 Tests and checks 4 (A-noext with `[attr]`;
 
 BUG guardrail (step 3): the fix is the per-flag fixtures plus the table test, and the prevention guardrail is T-120 in templates/build-plan.md, pinned by `test_added_flag_rule_template_line`. Both are in place. Would they have caught the original error? Yes. The request's evidence was that "removing `--no-color` or `--no-ext-diff` leaves all 37 117 tests passing". At the head, I3-nocolor fails 3 tests and I3-noext fails 3 tests. Every single drop fails at least the table test, and 5 of 6 drops also fail a behaviour fixture. `-U0` is the measured EQUIVALENT. RI-002 restore-a-default probe: no default was removed in this item. The analogue (putting back the pre-120 state, one flag missing, with no test noticing) is the 6 drop mutants above.
 
+## Tests re-run (round 2)
+Round 2 dir /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i3-120-r2-xj10uvbf (mkdtemp, new): one detached worktree `wt` at ffb51f0 (I2 r2 head), pyc dirs `pyc-*` (one per run), `scripts/mut.py` (a copy of my own r1 script, unchanged; it reads the worktree under the dir passed to it), `mut.txt`, `paste.txt`. I read I2's r2 dir (i2-120-r2-7ljg8s4r) read-only: `mut.txt` only. Nothing ran in the main checkout except check_handoff, check_pipeline (--log and the status line) and commit_step. No `git stash`.
+
+**F-1: fixed.** `git diff --stat 4ed3a6e ffb51f0` touches only work/ and logs/ files (119 audit, 120 05/06, 121 04, log lines); `-- scripts tests templates ccbot config .claude` is empty, so the code is the 4ed3a6e code I verified in r1. 05 r2:
+- has its own new `Scratch dir:` line (i2-120-r2-7ljg8s4r) and a worktree at 4ed3a6e with both build files committed;
+- its `mut.py` pre-checks sha equality of the 3 probed files (ae797c830423, e0a548028d97, a78e62cbcfd1, the same shas my worktree has), 7 `def test_added_flag_` functions and an unmutated 53 before the first mutant;
+- the pasted output equals I2's saved file (`diff <05 r2 fence> i2-120-r2-7ljg8s4r/mut.txt`: no output, PASTE_EQUALS_MUTTXT);
+- every run totals 53 (failed + passed), and each failed set equals 03 step 5 / 04 Tests and checks 4 and my own r1 and r2 sets id for id (M4 = my I3-norenames: {table, rename_counts_with_no_renames}; M-T120 = I3-T120del);
+- the "Every mutant failed exactly its expected set" sentence is replaced by a per-mutant list that matches the paste, round 1's paste is marked withdrawn, and the Deviation note gives the cause (no pre-check; base test file until M-pin) as found in r1 F-1.
+RI-006/RI-010: the claim now matches the pasted output.
+
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=<pyc dir> python3 -c 'import sys; print(sys.dont_write_bytecode, sys.pycache_prefix)'
+True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i3-120-r2-xj10uvbf/pyc-4zk9x2g7
+$ sha256sum scripts/check_pipeline.py tests/test_pipeline_check.py templates/build-plan.md | cut -c1-12     (wt at ffb51f0)
+ae797c830423
+e0a548028d97
+a78e62cbcfd1
+$ python3 -m pytest -q -p no:cacheprovider tests/test_pipeline_check.py -k "test_added_ or census"
+53 passed, 566 deselected in 11.47s
+$ python3 -m pytest -q -p no:cacheprovider tests/test_safety.py -k oldest -rs
+1 passed, 8 deselected in 0.21s
+$ python3 -m pytest -q -p no:cacheprovider -rf     (wt at ffb51f0, whole suite, second run with -rf)
+FAILED tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items
+1 failed, 1184 passed, 1 skipped in 246.86s (0:04:06)
+```
+(First whole-suite run: `1 failed, 1184 passed, 1 skipped in 232.37s (0:03:52)`.) The one failure is expected and is not the code: its message's only non-clean lines are `120: I3 FAIL (FULL; sent back to I2, ...)` and `I3 FAIL: 120`, i.e. the test reads my own r1 FAIL committed in 3f19f62 (`assert "I3 FAIL: none" in out`, item 071). I2's r2 suite (1185 passed) ran at 4ed3a6e, before 3f19f62, so it did not see it. `MAIN AHEAD: origin/main has 1 commits` (8ee7fce, the 2026-11-28 daily audit log only) is also printed but does not change the exit code (check_pipeline.py L2559-2560). After this PASS commit I re-ran that one test at the new head; output under Pipeline line below.
+Oldest-Python compile test: ran, not skipped (python3.11 on PATH, python3.10 not).
+
+check_handoff (main checkout, round 2):
+```
+$ python3 scripts/check_handoff.py 120
+sources count (unique URLs in 01-research.md): 6
+fact-check rows: 86
+totals line: 86 rows -> 56 as-is, 30 fixed, 0 removed
+PASS
+exit 0
+```
+
+Mutants round 2 (my own 12, same script and edits as r1, wt at ffb51f0). Whole output:
+```
+== I3-nocolor (scripts/check_pipeline.py)
+  env: True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i3-120-r2-xj10uvbf/pyc-bztnqx98
+  FAILED tests/test_pipeline_check.py::test_added_flag_color[color.ui] - Assert...
+  FAILED tests/test_pipeline_check.py::test_added_flag_color[color.diff] - Asse...
+  FAILED tests/test_pipeline_check.py::test_added_flag_table_matches_tuple - As...
+  3 failed, 50 passed, 566 deselected in 7.82s
+  restored: True ae797c830423
+== I3-noext (scripts/check_pipeline.py)
+  env: True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i3-120-r2-xj10uvbf/pyc-glpmn47q
+  FAILED tests/test_pipeline_check.py::test_added_flag_ext_diff[external] - Ass...
+  FAILED tests/test_pipeline_check.py::test_added_flag_ext_diff[attr] - Asserti...
+  FAILED tests/test_pipeline_check.py::test_added_flag_table_matches_tuple - As...
+  3 failed, 50 passed, 566 deselected in 7.76s
+  restored: True ae797c830423
+== I3-notextconv (scripts/check_pipeline.py)
+  env: True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i3-120-r2-xj10uvbf/pyc-q2e062c7
+  FAILED tests/test_pipeline_check.py::test_added_flag_textconv - AssertionErro...
+  FAILED tests/test_pipeline_check.py::test_added_flag_table_matches_tuple - As...
+  2 failed, 51 passed, 566 deselected in 7.41s
+  restored: True ae797c830423
+== I3-norenames (scripts/check_pipeline.py)
+  env: True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i3-120-r2-xj10uvbf/pyc-aymqs54z
+  FAILED tests/test_pipeline_check.py::test_added_rename_counts_with_no_renames
+  FAILED tests/test_pipeline_check.py::test_added_flag_table_matches_tuple - As...
+  2 failed, 51 passed, 566 deselected in 7.57s
+  restored: True ae797c830423
+== I3-noprefix (scripts/check_pipeline.py)
+  env: True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i3-120-r2-xj10uvbf/pyc-kdp3szjv
+  FAILED tests/test_pipeline_check.py::test_added_flag_noprefix - AssertionErro...
+  FAILED tests/test_pipeline_check.py::test_added_flag_table_matches_tuple - As...
+  2 failed, 51 passed, 566 deselected in 11.94s
+  restored: True ae797c830423
+== I3-U0 (scripts/check_pipeline.py)
+  env: True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i3-120-r2-xj10uvbf/pyc-o50wlnt4
+  FAILED tests/test_pipeline_check.py::test_added_flag_table_matches_tuple - As...
+  1 failed, 52 passed, 566 deselected in 7.64s
+  restored: True ae797c830423
+== I3-add (scripts/check_pipeline.py)
+  env: True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i3-120-r2-xj10uvbf/pyc-s7crc6su
+  FAILED tests/test_pipeline_check.py::test_added_flag_table_matches_tuple - As...
+  1 failed, 52 passed, 566 deselected in 7.57s
+  restored: True ae797c830423
+== I3-dup (scripts/check_pipeline.py)
+  env: True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i3-120-r2-xj10uvbf/pyc-ktgj8hyo
+  FAILED tests/test_pipeline_check.py::test_added_flag_table_matches_tuple - As...
+  1 failed, 52 passed, 566 deselected in 7.74s
+  restored: True ae797c830423
+== I3-T120del (templates/build-plan.md)
+  env: True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i3-120-r2-xj10uvbf/pyc-dtoy93x3
+  FAILED tests/test_pipeline_check.py::test_added_flag_rule_template_line - ass...
+  1 failed, 52 passed, 566 deselected in 9.63s
+  restored: True a78e62cbcfd1
+== I3-T120b (templates/build-plan.md)
+  env: True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i3-120-r2-xj10uvbf/pyc-ue2l75nr
+  FAILED tests/test_pipeline_check.py::test_added_flag_rule_template_line - ass...
+  1 failed, 52 passed, 566 deselected in 10.07s
+  restored: True a78e62cbcfd1
+== I3-pin (tests/test_pipeline_check.py)
+  env: True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i3-120-r2-xj10uvbf/pyc-1bykacuo
+  FAILED tests/test_pipeline_check.py::test_added_flag_table_matches_tuple - As...
+  1 failed, 52 passed, 566 deselected in 8.50s
+  restored: True e0a548028d97
+== I3-id (tests/test_pipeline_check.py)
+  env: True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i3-120-r2-xj10uvbf/pyc-fwkv2pk3
+  FAILED tests/test_pipeline_check.py::test_added_flag_table_matches_tuple - As...
+  1 failed, 52 passed, 566 deselected in 10.57s
+  restored: True e0a548028d97
+```
+`git -C wt status --short` after the runs: empty. All 12 killed, each failed set equal to r1's and to 03/04's expected set; 53 collected in every run.
+
 ## Real-data effect (diff_reports output, pasted)
 not required (`git diff --stat 01b9389 4ed3a6e -- . ':!work' ':!logs'`: templates/build-plan.md, tests/test_pipeline_check.py)
 
 ## Recurring issues checked (step 0)
-Recurring issues checked: RI-001, RI-002, RI-004, RI-005, RI-006, RI-007, RI-009, RI-010, RI-012, RI-014, RI-015 (RI-001 ESCALATED: every kill count is measured, and my 12 mutants re-measure them; RI-002 GUARDED, this item's class: 6 of 6 drops are killed at the head, F-1 is about evidence only; RI-004/005: +9 and the C3 list re-derived, 44 to 53 re-run; RI-006/RI-010: F-1, the pasted mutant lines contradict 05's claim; RI-007: Scope FULL, all steps present; RI-009: own mkdtemp dir, worktree inside it, no stash; RI-012: exact set/list equality only, no code classifies text; RI-014 OPEN: full clones only, unchanged; RI-015: fresh pyc prefix per run, env lines pasted)
+Recurring issues checked: RI-001, RI-002, RI-004, RI-005, RI-006, RI-007, RI-009, RI-010, RI-012, RI-014, RI-015 (RI-001 ESCALATED: every kill count is measured, and my 12 mutants re-measure them; RI-002 GUARDED, this item's class: 6 of 6 drops are killed at the head, F-1 is about evidence only; RI-004/005: +9 and the C3 list re-derived, 44 to 53 re-run; RI-006/RI-010: r1 F-1 (pasted mutant lines contradicted 05's claim), fixed in r2: 05's paste equals I2's mut.txt and its per-mutant claims, 53 collected per run; RI-007: Scope FULL, all steps present; RI-009: own mkdtemp dir, worktree inside it, no stash; RI-012: exact set/list equality only, no code classifies text; RI-014 OPEN: full clones only, unchanged; RI-015: fresh pyc prefix per run, env lines pasted; r2: RI-009 again, new mkdtemp dir i3-120-r2-xj10uvbf, own worktree at ffb51f0, I2's dir read only, no stash, no test in the main checkout)
 
 ## Pipeline line (step 2)
-check_pipeline line: `120: I3 FAIL (FULL; sent back to I2, needs a later PASS round in 06 (item 071))` (exit 1, expected in a FAIL round; INCOMPLETE none, LOG TIME/LOG BATCH do not name 120, STASH none)
+check_pipeline line: `120: awaiting A1 (FULL)` (round 2, main checkout, after 06/07 and the `00:39 | I3 | 120 | PASS | sent to audit: yes` log line; exit 0; I3 FAIL none, INCOMPLETE none, LOG TIME/LOG BATCH do not name 120, STASH none). Note: the main checkout's scripts/check_pipeline.py carries item 121's uncommitted edits; the committed-script re-check at the PASS commit is in the commit report to the orchestrator.
+Round 1: `120: I3 FAIL (FULL; sent back to I2, needs a later PASS round in 06 (item 071))` (exit 1, expected in a FAIL round).
 
 ## Sent back / sent to Audit
-Sent back to I2 (F-1): re-run the 11 mutants in a worktree that holds both build files before the first mutant, paste the whole output, correct the "Every mutant failed exactly its expected set" sentence, and add the Deviation note. No code change is asked for. No 07 this round.
+Round 2: PASS. Sent to Audit: yes (work/120/07-audit-task.md). F-1 is fixed in 05 (ffb51f0); the code (4ed3a6e) is unchanged and re-verified.
+Round 1 (kept as record): sent back to I2 (F-1): re-run the 11 mutants in a worktree that holds both build files before the first mutant, paste the whole output, correct the "Every mutant failed exactly its expected set" sentence, and add the Deviation note. No code change was asked for. No 07 in round 1.
