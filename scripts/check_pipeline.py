@@ -5,7 +5,7 @@ Usage: python3 scripts/check_pipeline.py [--today YYYY-MM-DD] [--untracked-from 
        --untracked-from is for tests only; the daily run uses the item-053 constant UNTRACKED_FROM)
        python3 scripts/check_pipeline.py --log <agent> <ID> "<fields>"   (item 045)
        python3 scripts/check_pipeline.py --next-id   (the ID to give a new work item, item 037)
-       python3 scripts/check_pipeline.py --added '<regex>' -- <path>...   (lines each open branch added since its merge base with HEAD, item 117)
+       python3 scripts/check_pipeline.py --added '<regex>' -- <literal path or directory>...   (lines each open branch added since its merge base with HEAD; no globs or pathspec magic, items 117, 121)
 
 Required step files by `Scope:` in request.md (no Scope line = FULL):
   FULL           01 02 03 04 05 06 07
@@ -1833,7 +1833,9 @@ def open_branches(today=None, shallow=None):
 
 
 _ADDED_FLAGS = ("--no-color", "--no-ext-diff", "--no-textconv", "--no-renames", "--default-prefix", "-U0")
-ADDED_USAGE = "--added usage: python3 scripts/check_pipeline.py --added '<regex>' -- <path>... (item 117)"
+_PATHSPEC_ENV = ("GIT_LITERAL_PATHSPECS", "GIT_GLOB_PATHSPECS", "GIT_NOGLOB_PATHSPECS", "GIT_ICASE_PATHSPECS")
+ADDED_USAGE = ("--added usage: python3 scripts/check_pipeline.py --added '<regex>' -- <literal path or directory>... "
+               "(no globs or pathspec magic; items 117, 121)")
 
 
 def _added_lines(a, b, pattern, paths):
@@ -1861,9 +1863,9 @@ def added_hits(ref, pattern, paths):
     `pattern`, as ({base: [(path, text)]}, None) in `git merge-base --all HEAD <ref>` order, or
     (None, reason): "no git", "no common history with HEAD" (exit 1), "git merge-base failed (exit <n>)",
     "git merge-base listed no base", or a diff's reason. Never HEAD's text against the ref's (the C1 bug).
-    Line-based: a call written over two or more lines is not seen, so a 0 means no added line matches the
-    pattern, not that the branch adds no caller of any shape (item 117). Binary files are not read
-    (item 117)."""
+    Line-based: a call written over two or more lines is not seen, so a 0 for a base means no added line in
+    that base's diff matches the pattern, not that the branch adds no caller of any shape (items 117, 121).
+    Binary files are not read (item 117)."""
     out = _git("merge-base", "--all", "HEAD", ref)
     if out is None:
         return None, "no git"
@@ -1914,10 +1916,12 @@ def added_k(ref, pattern, paths):
 
 
 def added_report(args):
-    """Item 117: `--added <regex> -- <path>...`. Usage error: ADDED_USAGE on stderr, exit 2, no git run.
-    Each guard that can't be met prints one `ADDED: ... not computed (...) (item 117)` line, exit 1: a diff
-    env variable set, the branch read, fetch_coverage not "full", a shallow clone, a path matching no file
-    in HEAD (a typo would give a silent 0). Then one line per open remote ref (raw `--no-merged HEAD` list,
+    """Item 117: `--added <regex> -- <literal path or directory>...`. Usage error: ADDED_USAGE on stderr, exit 2,
+    no git run. Each guard that can't be met prints one `ADDED: ... not computed (...) (item 117)` line, exit 1:
+    a diff env variable set, a pathspec env variable in _PATHSPEC_ENV set (item 121), a path that starts with
+    `:` or holds one of `*?[\\` (a glob or pathspec magic, checked before any git call; item 121), the branch
+    read, fetch_coverage not "full", a shallow clone, a path matching no file in HEAD (a typo would give a
+    silent 0). Then one line per open remote ref (raw `--no-merged HEAD` list,
     never open_branches(), which drops origin/main when HEAD is behind), with its hits; exit 1 if any ref
     is not computed, else 0."""
     pattern = None
@@ -1933,6 +1937,15 @@ def added_report(args):
     for var in ("GIT_EXTERNAL_DIFF", "GIT_DIFF_OPTS"):
         if var in os.environ:
             print(f"ADDED: not computed ({var} set) (item 117)")
+            return 1
+    for var in _PATHSPEC_ENV:
+        if var in os.environ:
+            print(f"ADDED: not computed ({var} set) (item 121)")
+            return 1
+    for p in paths:
+        if p.startswith(":") or any(c in p for c in "*?[\\"):
+            print(f"ADDED: not computed (path {p} is a glob or pathspec magic; give literal paths or directories) "
+                  "(item 121)")
             return 1
     out, why = _git_ok("branch", "-r", "--no-merged", "HEAD", "--format=%(refname:short)")
     if why:

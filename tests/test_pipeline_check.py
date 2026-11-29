@@ -6490,19 +6490,22 @@ def test_from_names_only_in_compares_catches_alias():
 T117_TEMPLATE_LINE = (
     "A check that another branch adds X (a caller, a key, a rule) counts only the lines that branch added since "
     "its merge base with HEAD: after `git fetch origin`, run `python3 scripts/check_pipeline.py --added "
-    "'<regex>' -- <path>...`, which diffs each `git merge-base --all HEAD <ref>` base against the ref and counts "
-    "the matching `+` lines (k = 0 only when every base gives 0; with two or more bases a clean `git merge-tree` "
-    "result decides); a `not computed` line means keep the old code; never compare a branch's text with HEAD's "
-    "(item 117)."
+    "'<regex>' -- <literal path or directory>...`, which diffs each `git merge-base --all HEAD <ref>` base "
+    "against the ref and counts the matching `+` lines as k (one base: k is that base's count; two or more: k is "
+    "the count from HEAD to a clean `git merge-tree` result, which can be 0 while one base has a hit, otherwise "
+    "the largest base count); a `not computed` line with no k means keep the old code, and a `<ref>: k = ...` "
+    "line whose confirm is `not computed (...)` counts with that k; never compare a branch's text with HEAD's "
+    "(items 117, 121)."
 )
-D117 = ("Line-based: a call written over two or more lines is not seen, so a 0 means no added line matches the "
-        "pattern, not that the branch adds no caller of any shape (item 117).")
-U117 = ("python3 scripts/check_pipeline.py --added '<regex>' -- <path>...   (lines each open branch added since "
-        "its merge base with HEAD, item 117)")
+D117 = ("Line-based: a call written over two or more lines is not seen, so a 0 for a base means no added line in "
+        "that base's diff matches the pattern, not that the branch adds no caller of any shape (items 117, 121).")
+U117 = ("python3 scripts/check_pipeline.py --added '<regex>' -- <literal path or directory>...   (lines each open "
+        "branch added since its merge base with HEAD; no globs or pathspec magic, items 117, 121)")
 CALLS = r"^\s*\(\w+, \w+, \w+\) = f\("
 T117 = "(a, b, c) = f(x)"
 NEW117 = "(d, e, g) = f(y)"
-USAGE117 = "--added usage: python3 scripts/check_pipeline.py --added '<regex>' -- <path>... (item 117)"
+USAGE117 = ("--added usage: python3 scripts/check_pipeline.py --added '<regex>' -- <literal path or directory>... "
+            "(no globs or pathspec magic; items 117, 121)")
 DIFF117 = f"diff --git a/calls.txt b/calls.txt\n--- a/calls.txt\n+++ b/calls.txt\n@@ -0,0 +1 @@\n+{T117}\n"
 
 
@@ -7009,3 +7012,152 @@ def test_added_flag_rule_template_line():
     assert not any(l.startswith("## ") for l in lines[g + 1:t])
     assert _cp().STRAY_RUN_HEADING.match(T120_TEMPLATE_LINE) is None
     assert not T120_TEMPLATE_LINE.startswith(("Suite:", "Scratch dir:"))
+
+
+# Item 121: T-117 wording, literal-path pre-check, pathspec env refusal.
+# T-117, D-117, U-117 and R-121 are 03's Implementation-map texts, word for word. Step 1 measurements: work/121/05.
+PATHSPEC_ENV_IDS = ["GIT_LITERAL_PATHSPECS", "GIT_GLOB_PATHSPECS", "GIT_NOGLOB_PATHSPECS", "GIT_ICASE_PATHSPECS"]
+R121_TEMPLATE_LINE = (
+    "Rule text vs fixtures: for each clause of a rule text (template line, docstring, usage line), list every fixture "
+    "outcome it speaks about and mark it holds, fails or silent; a clause that fails is fixed before READY, and a "
+    "clause no fixture speaks about gets one (item 121)."
+)
+
+
+def _glob121(p):
+    return f"ADDED: not computed (path {p} is a glob or pathspec magic; give literal paths or directories) (item 121)\n"
+
+
+def _at121(repo, monkeypatch):
+    """_at117, plus the four _PATHSPEC_ENV variables unset (04 C4)."""
+    _at117(repo, monkeypatch)
+    for var in _cp()._PATHSPEC_ENV:
+        monkeypatch.delenv(var, raising=False)
+
+
+def _no_env121(monkeypatch):
+    """The two 117 diff variables and the four _PATHSPEC_ENV variables unset; no chdir (04 C4)."""
+    for var in ("GIT_EXTERNAL_DIFF", "GIT_DIFF_OPTS", *_cp()._PATHSPEC_ENV):
+        monkeypatch.delenv(var, raising=False)
+
+
+def _raise_git(*a):
+    raise AssertionError(f"git run: {a}")
+
+
+@pytest.mark.parametrize("path", ["*.txt", "?.txt", "[ab].txt", "a\\b.txt", ":(top)calls.txt", ":!calls.txt"],
+                         ids=["star", "qmark", "bracket", "bslash", "top", "exclude"])
+def test_added_glob_or_magic_path_not_computed(monkeypatch, capsys, path):
+    """Step 5: a path with one glob or magic trigger gives its named line, exit 1, before any git call."""
+    cp = _cp()
+    _no_env121(monkeypatch)
+    monkeypatch.setattr(cp, "_git", _raise_git)
+    assert cp.main(["--added", CALLS, "--", path]) == 1
+    assert capsys.readouterr().out == _glob121(path)
+
+
+def test_added_glob_after_literal_path_not_computed(monkeypatch, capsys):
+    """Step 5: every path is checked, not only the first (MG-first)."""
+    cp = _cp()
+    _no_env121(monkeypatch)
+    monkeypatch.setattr(cp, "_git", _raise_git)
+    assert cp.main(["--added", CALLS, "--", "calls.txt", "*.txt"]) == 1
+    assert capsys.readouterr().out == _glob121("*.txt")
+
+
+@pytest.mark.parametrize("var", PATHSPEC_ENV_IDS, ids=PATHSPEC_ENV_IDS)
+def test_added_pathspec_env_not_computed(monkeypatch, capsys, var):
+    """Step 6: each pathspec variable set (any value) gives its named line, exit 1, before any git call."""
+    cp = _cp()
+    _no_env121(monkeypatch)
+    monkeypatch.setenv(var, "1")
+    monkeypatch.setattr(cp, "_git", _raise_git)
+    assert cp.main(["--added", CALLS, "--", "calls.txt"]) == 1
+    assert capsys.readouterr().out == f"ADDED: not computed ({var} set) (item 121)\n"
+
+
+def test_added_pathspec_env_table_matches_tuple():
+    """04 C3: the parametrize table equals _PATHSPEC_ENV, with no duplicates."""
+    cp = _cp()
+    assert set(PATHSPEC_ENV_IDS) == set(cp._PATHSPEC_ENV)
+    assert len(PATHSPEC_ENV_IDS) == len(set(PATHSPEC_ENV_IDS)) == len(cp._PATHSPEC_ENV)
+
+
+@NO_GIT
+def test_added_directory_path_counts(tmp_path, monkeypatch, capsys):
+    """Step 7a: a directory argument passes the pre-check and counts the line added under it."""
+    cp = _cp()
+    repo = _calls_repo(tmp_path)
+    (repo / "sub").mkdir()
+    _commit117(repo, "main", {"sub/calls.txt": f"{T117}\n"})
+    _git(repo, "branch", "-f", "fix", "main")
+    _commit117(repo, "fix", {"sub/calls.txt": f"{T117}\n{NEW117}\n"})
+    _at121(repo, monkeypatch)
+    assert cp.main(["--added", CALLS, "--", "sub"]) == 0
+    assert capsys.readouterr().out.splitlines() == [
+        f"origin/fix: k = 1 (bases {_sha(repo, 'origin/fix~1')[:7]})", f"  origin/fix:sub/calls.txt: {NEW117}"]
+
+
+def test_added_confirm_not_computed_line_counts(monkeypatch, capsys):
+    """Step 7b: a ref line whose confirm is `not computed (...)` prints its k and exits 0 (T-117's last clause)."""
+    cp = _cp()
+    _no_env121(monkeypatch)
+    monkeypatch.setattr(cp, "fetch_coverage", lambda: "full")
+    monkeypatch.setattr(cp, "_is_shallow", lambda: False)
+    monkeypatch.setattr(cp, "_git_ok", lambda *a: {"branch": ("origin/fix\n", None),
+                                                   "ls-tree": ("calls.txt\n", None)}[a[0]])
+    confirm = "confirm not computed (git merge-tree conflict (exit 1))"
+    monkeypatch.setattr(cp, "added_k", lambda *a: ({"k": 1, "bases": {"b1": [], "b2": [("calls.txt", T117)]},
+                                                    "hits": [("calls.txt", T117)], "confirm": confirm}, None))
+    assert cp.main(["--added", CALLS, "--", "calls.txt"]) == 0
+    assert capsys.readouterr().out.splitlines() == [
+        f"origin/fix: k = 1 (bases b1, b2; per base 0, 1; {confirm})", f"  origin/fix:calls.txt: {T117}"]
+
+
+@NO_GIT
+@pytest.mark.parametrize("kind", ["empty", "outside"])
+def test_added_empty_or_outside_path_not_computed(tmp_path, monkeypatch, capsys, kind):
+    """04 C1: `''` and a path outside the repo pass the pre-check, then git ls-tree dies: not computed, exit 1."""
+    cp = _cp()
+    repo = _f_ii(tmp_path)
+    _at121(repo, monkeypatch)
+    if kind == "empty":
+        path = ""
+    else:
+        (tmp_path / "outside.txt").write_text("o\n", encoding="utf-8")
+        path = str(tmp_path / "outside.txt")
+    assert cp.main(["--added", CALLS, "--", path]) == 1
+    lines = capsys.readouterr().out.splitlines()
+    assert len(lines) == 1, lines
+    assert lines[0].startswith("ADDED: not computed (git ls-tree failed (exit ") and lines[0].endswith(") (item 117)")
+    assert "origin/fix:" not in lines[0]
+
+
+@pytest.mark.parametrize("arg", ["scripts", "tests"])
+def test_added_real_path_args_pass_precheck(monkeypatch, capsys, arg):
+    """04 C2 (Feasibility): the two args of the 8 logged uses get past the pre-check to the branch read."""
+    cp = _cp()
+    _no_env121(monkeypatch)
+    monkeypatch.setattr(cp, "_git", _raise_git)
+    monkeypatch.setattr(cp, "_git_ok", lambda *a: (None, "no git") if a[0] == "branch" else _raise_git(*a))
+    assert cp.main(["--added", CALLS, "--", arg]) == 1
+    assert capsys.readouterr().out == "ADDED: open-branch check not computed (no git) (item 117)\n"
+
+
+@NO_GIT
+def test_repo_paths_have_no_pathspec_trigger():
+    """04 C2 (Feasibility): no tracked path starts with `:` or holds one of `*?[\\` (test-side git, census 56)."""
+    r = subprocess.run(["git", "ls-files", "-z"], cwd=REPO, capture_output=True, check=True)
+    names = [n for n in os.fsdecode(r.stdout).split("\0") if n]
+    assert names
+    assert [n for n in names if n.startswith(":") or any(c in n for c in "*?[\\")] == []
+
+
+def test_research_handoff_rule_vs_fixtures_line():
+    """Step 8: R-121 once in templates/research-handoff.md, inside `## Self-check`."""
+    lines = (REPO / "templates/research-handoff.md").read_text(encoding="utf-8").splitlines()
+    assert lines.count(R121_TEMPLATE_LINE) == 1
+    s, t = lines.index("## Self-check"), lines.index(R121_TEMPLATE_LINE)
+    end = next(i for i, l in enumerate(lines)
+               if i > s and (l.startswith("## ") or l.startswith("`check_handoff output")))
+    assert s < t < end
