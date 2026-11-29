@@ -6005,6 +6005,14 @@ MR_CASES = [
     ("x2", "05", "Mutant rows: none (docs only)\n" + _mr(3), [MR_D]),
     ("y", "05", "Mutant rows: 2\n\nprose line\n|---|---|---|\n| S1 | m | killed |\n| S2 | m | killed |\n\n"
      + _mr_fence("ROWS 2"), [_mr_e1(2)]),
+    ("z1", "05", "x\n```\nMutant rows: none (quoted)\n```\n", [MR_NONE]),
+    ("z2", "05", f"Mutant rows: 2\n\n{_mr_table(_mr_ids(2))}\n```\n    ROWS 2\n```\n", []),
+    ("z3", "05", f"```\nROWS 2\n```\n\nMutant rows: 2\n\n{_mr_table(_mr_ids(2))}", []),
+    ("z3b", "05", f"```\nROWS 2\n```\n\nMutant rows: 2\n\n{_mr_table(_mr_ids(2))}".rstrip("\n"), []),
+    ("z4", "05", "x\nMutant rows: 2\n\n", [_mr_e1(2), _mr_h1(1, 0)]),
+    ("z5", "05", "Mutant rows: 2\n\n| S1 |", [_mr_e1(2), _mr_h1(1, 0)]),
+    ("z6", "05", "Mutant rows: 2\n\n" + _mr_table(_mr_ids(2)).replace("|---|---|---|", "|---|---|---|x") + "\n"
+     + _mr_fence("ROWS 2"), [_mr_e1(2)]),
 ]
 
 
@@ -6013,7 +6021,11 @@ def test_mutant_rows_fixtures(step, text, want):
     """Item 122 T1: mutant_rows_problems on each fixture text gives exactly the expected list (03 (a)-(s), 04
     (t)-(w); v2/v3 add the non-ASCII digit after a valid first digit and on the ROWS line; round 2 (06 r1):
     x/x2 a `none` marker with another marker and no ROWS line (rule d), y a prose line in the header's place
-    (rule e1))."""
+    (rule e1)); round 3 (A1 FAIL 2026-11-29): z1 a marker only inside a fence is no marker (rule a "out"), z2 an
+    indented fenced ROWS line counts (rule g "stripped"), z3/z3b a table as the last lines, with and without a
+    trailing newline, ends at the end of the file (rule e); z4 a count marker with only blank lines after it, z5 a
+    header as the last line, z6 a delimiter row with text after its last `|` (rule e: end-of-file bounds, `not
+    table`, TABLE_DELIM.fullmatch))."""
     assert _cp().mutant_rows_problems(text, step) == want
 
 

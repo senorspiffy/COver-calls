@@ -1,6 +1,7 @@
 # 05 Build report - 122
 Scratch dir: /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r1-1h6p_vc2
 Scratch dir: /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r2-pdlatfkx
+Scratch dir: /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa
 
 Base: f1e52d3 (branch daily-fixes/2026-11-28; 120 and 121 I3 PASS commits landed while this build ran, both touch only work/120, work/121 and logs). The plan was built as written, except the points in Deviations.
 
@@ -25,6 +26,7 @@ Base: f1e52d3 (branch daily-fixes/2026-11-28; 120 and 121 I3 PASS commits landed
 - templates/build-report.md and templates/verification.md: the column-0 line `Mutant rows: <n from the runner's fenced ROWS line; or none (<reason>)>` plus one prose sentence (verification adds C6's clause), under `## Test output` / `## Tests re-run`.
 - templates/build-plan.md: the item 122 bullet under `## Guardrail tests`, after 120's Guard flags line (kept).
 - .claude/agents/i2-builder.md: the ROWS sentence right after the `Scratch dir:` sentence. .claude/agents/i3-verifier.md: the same sentence plus C6's clause in step 3.
+- Round 3 (A1 FAIL 2026-11-29, logs/audit/2026-11-29-122.md): tests/test_pipeline_check.py only. MR_CASES gains z1, z2, z3, z3b (A1's three shapes) and z4, z5, z6 (three more rule e/regex parts my own conjunct list found untested); the T1 docstring names them. scripts/check_pipeline.py and every other file unchanged.
 - Steps 4-7 (templates/, .claude/agents/) are RULE_PATHS: they need the person's OK in PR review; the PR description must name them.
 
 File counts (commands, from the repo root, before this 05 was written):
@@ -41,6 +43,7 @@ $ git status --porcelain -uall -- . ':!work' ':!logs' | grep -c '^ M'
 - [x] every input has a source, every output has a consumer: 05/06 via `_read`; entries go to INCOMPLETE (exit 1), RULE NOT SEEN, or INCOMPLETE NOT CHECKED.
 - [x] every branch ends in a defined result: absent file → no entry (classify reports it); unreadable → C4 entry; gate False → RULE NOT SEEN pair; unsure → unchecked; else strict. Inside the function every rule returns an entry or [].
 - [x] no leftover TODOs or unused files: no new files; the scratch-only runner lives in the scratch dir.
+- Round 3: no new function, rule or file; the seven new MR_CASES entries are read by T1's parametrize (35 params, in the suite); `git diff -U0 tests/test_pipeline_check.py` has 0 hits for the missing-data grep patterns and adds no TODO. The runner and table generator stay in the scratch dir.
 - Round 2: no new function, rule or file; the three new MR_CASES entries are read by T1's parametrize (28 params, run in the suite); `git diff -U0 tests/test_pipeline_check.py` has 0 hits for the missing-data grep patterns and adds no TODO.
 
 Missing-data policy: no `ccbot/` file changed (`git diff --stat -- ccbot/` is empty), so the ccbot grep (`grep -rnE ... ccbot/ | wc -l` → 38) has 0 new or changed hits. The same patterns grepped over `git diff -U0 scripts/check_pipeline.py`: 0 hits. No dataclass added. The only comparisons are on ints (counts, IDs), so there is no NaN case. A missing marker, value, table or ROWS line is never 0 rows: each is an entry (T1 d, e, f, i, u; T6 r1).
@@ -156,7 +159,7 @@ Full suite, from the repo root, `python3 -m pytest -q`, after the edit; failing 
 FAILED tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items
 1 failed, 1263 passed, 1 skipped in 282.94s (0:04:42)
 ```
-Suite: 1 failed, 1263 passed, 1 skipped in 282.94s (0:04:42)
+Round 2's `Suite:` line read `1 failed, 1263 passed, 1 skipped in 282.94s (0:04:42)`; the current one is in the round 3 section.
 
 The one failure is expected and not a defect of this build (item 071): 122's I3 FAIL 06 is committed, and the test's only failing lines are `122: I3 FAIL (FULL; sent back to I2, needs a later PASS round in 06 (item 071))` and `I3 FAIL: 122`; `INCOMPLETE: none`, `SKIPPED: none`. `python3 scripts/check_pipeline.py` in the main checkout: exit 1 with the same `I3 FAIL: 122` line, every other summary line `none` (RULE NOT SEEN only 083), `123: in progress (FULL: next 06)`.
 
@@ -253,6 +256,272 @@ ROWS 25 OK 20 EQUIV 5
 
 Equivalent mutants (e1-e5, 06 r1 x8 and the delimiter-row state check, plus the three other `== "out"` state tests of the table walk). Each survived the two whole test files. The reason comes from `_md_lines`: a line's state is "mark" only when it fullmatches FENCE_OPEN (` {0,3}` then 3+ backticks or tildes) or is the closer (` {0,3}` then the fence char), so a "mark" line never starts with `|` and is never blank. An "in" line comes only after a "mark" line. The walk starts at the marker (an "out" line). It steps one line at a time, and every step is guarded by `not strip()` (blank), `startswith("|")` or `TABLE_DELIM.fullmatch` (starts with `|`). A "mark" line fails all three, so the walk stops at it and never reaches an "in" line. So in e1 (blank skip), e2 (header), e3 (delimiter row), e4 (body) and e5 (end-of-table blank), `rows[..][1] == "out"` is always true whenever the other half of the conjunct is true. Dropping it changes no result. The checks stay in the code as documentation of the intent. No pin test is added, because no input can tell the mutant from the original.
 
+## Test output (round 3, pasted)
+Round 3 fixes A1's FAIL (logs/audit/2026-11-29-122.md, 07 at 4a16525): rule parts a ("out"), g ("stripped") and e ("or the end of the file") had no killing test. Base of this round: HEAD 4a16525. Only tests/test_pipeline_check.py changes (MR_CASES and the T1 docstring); scripts/check_pipeline.py is unchanged, so nothing goes to I1.
+- `z1`: `x`, then a fence holding `Mutant rows: none (quoted)` → `[MR_NONE]` (A-mkstate);
+- `z2`: `Mutant rows: 2`, blank, 2-row table, blank, a fence holding `    ROWS 2` (4 spaces) → `[]` (A-strip);
+- `z3` / `z3b`: fenced `ROWS 2`, blank, `Mutant rows: 2`, blank, a 2-row table as the last lines, with and without a trailing newline → `[]` (A-eof);
+- `z4`: `x`, `Mutant rows: 2`, blank, end of file → `[_mr_e1(2), _mr_h1(1, 0)]` (skip loop `k < len(rows)`, end test `not table`);
+- `z5`: `Mutant rows: 2`, blank, `| S1 |` as the last line → `[_mr_e1(2), _mr_h1(1, 0)]` (header `k + 1 < len(rows)`);
+- `z6`: a table whose delimiter row is `|---|---|---|x`, fenced `ROWS 2` → `[_mr_e1(2)]` (TABLE_DELIM `.fullmatch`, not `.match`).
+
+z4-z6 are not in A1's list. I re-listed every conjunct of `mutant_rows_problems` and of the item 122 block of `incomplete()` myself: each operand of every `and`/`or`, each compare, each `if`/`while` test, each regex call and each `.strip()` in a test, one mutant each (ids below, one per conjunct). The first pass of this runner (`mut1.txt` in the scratch dir, before z4-z6 existed) ended `ROWS 52 KILLED 43 SURVIVED 9 (w1,w2,t1,t2,t4,t5,y2,x1,x3)`: w1, t1, t5 and x1 were real misses beyond A1's three, so I added z4-z6 and re-ran. That first-pass ROWS line is quoted here in prose; the table below is the second pass.
+
+File counts (commands, from the repo root, before this section was written; against HEAD 4a16525):
+```
+$ git status --porcelain -uall -- . ':!work' ':!logs' | grep -c '^??'
+0
+$ git status --porcelain -uall -- . ':!work' ':!logs' | grep -c '^ M'
+1
+```
+1 file changed in this round, 0 new.
+
+T1 alone (main checkout, after the edit), `python3 -m pytest -q -p no:cacheprovider tests/test_pipeline_check.py -k mutant_rows_fixtures`: `35 passed, 670 deselected in 1.04s`.
+
+Full suite, from the repo root, `python3 -m pytest -q`, after the edit; failing lines and last line as printed:
+```
+FAILED tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items
+1 failed, 1270 passed, 1 skipped in 165.95s (0:02:45)
+```
+Suite: 1 failed, 1270 passed, 1 skipped in 165.95s (0:02:45)
+
+The one failure is expected and not a defect of this build (item 071): 122's A1 FAIL 07 is committed (4a16525). The test's only non-`complete`/`none` lines are `122: A1 FAIL (FULL; sent back, needs a later A1 PASS line (item 042))`, `A1 FAIL: 122`, the known `RULE NOT SEEN: 083` and the OPEN BRANCHES note; `INCOMPLETE: none`, `SKIPPED: none`, `I3 FAIL: none`. `python3 scripts/check_pipeline.py` in the main checkout: exit 1, same lines; 120, 121, 123 `complete (FULL)`. 1270 = round 2's 1263 + 7 new T1 params.
+
+Mutants, round 3. Scratch worktree `/tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/wt`, `git worktree add --detach` at HEAD 4a16525, with the round-3 tests/test_pipeline_check.py copied in. Before the first mutant, `cmp` against the main checkout passed for all 7 built files (scripts/check_pipeline.py, tests/test_pipeline_check.py, templates/build-report.md, templates/verification.md, templates/build-plan.md, .claude/agents/i2-builder.md, .claude/agents/i3-verifier.md), and `/tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/orig/check_pipeline.py` equals the worktree's file. The runner `/tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/runner.py` asserts that the target equals orig/ and `git show HEAD:scripts/check_pipeline.py` (`pre:` line), that each mutation anchor occurs exactly once, runs an unmutated BASE row on the same selection (`tests/test_pipeline_check.py -k "mutant_rows or shallow_elif"`, 73 collected) and asserts it exits 0 with no failed id, asserts every row's collected total equals BASE's, and restores and `cmp`s the file after each row. So every failed id in a KILLED row passed in BASE. Each row has a fresh `pyc-<row>-` mkdtemp dir as PYTHONPYCACHEPREFIX with PYTHONDONTWRITEBYTECODE=1 and prints its env check (`ENV True <dir>`, RI-015). After both runs `cmp` orig vs worktree passed (`cmp-after OK`) and the worktree's `git status --porcelain` shows only ` M tests/test_pipeline_check.py`. Below: one row per mutant; BASE is not a row; the count comes from the runner's `ROWS` line. The table is generated from the runner output by `/tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/mktable.py`; the Failed cell shows the first 3 ids.
+
+Mutant rows: 52
+
+| Id | Conjunct mutated | Outcome | Failed (ids passing in BASE) |
+|---|---|---|---|
+| a1 | rule a marker `state == "out"` | KILLED | test_mutant_rows_fixtures[z1] |
+| a2 | rule a marker `startswith("Mutant rows:")` | KILLED | test_shallow_elif_branch_goes_to_unchecked[timed05-shallow], test_shallow_elif_branch_goes_to_unchecked[timed05-nogit], test_shallow_elif_branch_goes_to_unchecked[batch05-shallow] (+56 more) |
+| a3 | rule c value `.strip()` | KILLED | test_shallow_elif_branch_goes_to_unchecked[timed05-shallow], test_shallow_elif_branch_goes_to_unchecked[timed05-nogit], test_shallow_elif_branch_goes_to_unchecked[batch05-shallow] (+56 more) |
+| b1 | rule b `if not markers` | KILLED | test_shallow_elif_branch_goes_to_unchecked[mutant05-shallow], test_shallow_elif_branch_goes_to_unchecked[mutant05-nogit], test_shallow_elif_branch_goes_to_unchecked[mutant06-shallow] (+10 more) |
+| c1 | rule c `MUTANT_ROWS_VALUE.fullmatch` | KILLED | test_mutant_rows_fixtures[v2] |
+| c2 | rule c `if bad: return bad` | KILLED | test_mutant_rows_fixtures[o], test_mutant_rows_fixtures[t], test_mutant_rows_fixtures[v] (+2 more) |
+| c3 | rule c count `[1-9][0-9]*` first digit | KILLED | test_mutant_rows_fixtures[o] |
+| c4 | rule c none reason `\S` | KILLED | test_mutant_rows_fixtures[t] |
+| c5 | rule c count `[0-9]` ASCII | KILLED | test_mutant_rows_fixtures[v2] |
+| g1 | rule g `state == "in"` | KILLED | test_mutant_rows_fixtures[m] |
+| g2 | rule g `line.strip()` | KILLED | test_mutant_rows_fixtures[z2] |
+| g3 | rule g `ROWS_LINE.fullmatch` | KILLED | test_mutant_rows_fixtures[n] |
+| g4 | rule g ROWS digits `[0-9]` ASCII | KILLED | test_mutant_rows_fixtures[v3] |
+| n1 | counts filter `not v.startswith("none")` | KILLED | test_shallow_elif_branch_goes_to_unchecked[timed05-shallow], test_shallow_elif_branch_goes_to_unchecked[timed05-nogit], test_shallow_elif_branch_goes_to_unchecked[batch05-shallow] (+28 more) |
+| d1 | rule d `len(counts) < len(markers)` | KILLED | test_mutant_rows_fixtures[a], test_mutant_rows_fixtures[b], test_mutant_rows_fixtures[c] (+16 more) |
+| d2 | rule d `len(markers) > 1` | KILLED | test_mutant_rows_fixtures[x], test_mutant_rows_fixtures[x2] |
+| d3 | rule d `found` | KILLED | test_mutant_rows_fixtures[h] |
+| w1 | rule e skip `k < len(rows)` | KILLED | test_mutant_rows_fixtures[z4] |
+| w2 | rule e skip `rows[k][1] == "out"` | SURVIVED, EQUIVALENT (whole files: 743 passed, 1 deselected in 169.52s (0:02:49)) | none |
+| w3 | rule e skip `not rows[k][0].strip()` | KILLED | test_mutant_rows_fixtures[a], test_mutant_rows_fixtures[b], test_mutant_rows_fixtures[c] (+16 more) |
+| t1 | rule e header `k + 1 < len(rows)` | KILLED | test_mutant_rows_fixtures[z4], test_mutant_rows_fixtures[z5] |
+| t2 | rule e header `rows[k][1] == "out"` | SURVIVED, EQUIVALENT (whole files: 743 passed, 1 deselected in 181.36s (0:03:01)) | none |
+| t3 | rule e header `startswith("\|")` | KILLED | test_mutant_rows_fixtures[y] |
+| t4 | rule e delim `rows[k + 1][1] == "out"` | SURVIVED, EQUIVALENT (whole files: 743 passed, 1 deselected in 184.38s (0:03:04)) | none |
+| t5 | rule e delim `TABLE_DELIM.fullmatch` | KILLED | test_mutant_rows_fixtures[z6] |
+| t6 | rule e `if table:` (body walk) | KILLED | test_mutant_rows_fixtures[a], test_mutant_rows_fixtures[b], test_mutant_rows_fixtures[c] (+16 more) |
+| y1 | rule e body `k < len(rows)` | KILLED | test_mutant_rows_fixtures[z3], test_mutant_rows_fixtures[z3b] |
+| y2 | rule e body `rows[k][1] == "out"` | SURVIVED, EQUIVALENT (whole files: 743 passed, 1 deselected in 191.75s (0:03:11)) | none |
+| y3 | rule e body `startswith("\|")` | KILLED | test_mutant_rows_fixtures[a], test_mutant_rows_fixtures[b], test_mutant_rows_fixtures[c] (+14 more) |
+| x1 | rule e end `not table` | KILLED | test_mutant_rows_fixtures[z4] |
+| x2 | rule e end `k == len(rows)` (A-eof) | KILLED | test_mutant_rows_fixtures[z3], test_mutant_rows_fixtures[z3b] |
+| x3 | rule e end `rows[k][1] == "out"` | SURVIVED, EQUIVALENT (whole files: 743 passed, 1 deselected in 205.25s (0:03:25)) | none |
+| x4 | rule e end `not rows[k][0].strip()` | KILLED | test_mutant_rows_fixtures[p] |
+| x5 | rule e `continue` after e1 entry | KILLED | test_mutant_rows_fixtures[i], test_mutant_rows_fixtures[u], test_mutant_rows_fixtures[y] (+3 more) |
+| e2 | rule e2 `len(body) != n` | KILLED | test_mutant_rows_fixtures[a], test_mutant_rows_fixtures[b], test_mutant_rows_fixtures[c] (+16 more) |
+| f1 | rule f split `(?<!\\)\\|` | KILLED | test_mutant_rows_fixtures[w] |
+| f2 | rule f id `.strip()` | KILLED | test_mutant_rows_fixtures[l] |
+| f3 | rule f `ids.count(x) > 1` | KILLED | test_mutant_rows_fixtures[a], test_mutant_rows_fixtures[b], test_mutant_rows_fixtures[c] (+16 more) |
+| f4 | rule f `if twice` | KILLED | test_mutant_rows_fixtures[l] |
+| h1 | rule h `len(counts) != len(found)` | KILLED | test_mutant_rows_fixtures[d], test_mutant_rows_fixtures[m], test_mutant_rows_fixtures[n] (+4 more) |
+| h2 | rule h pair `n != r` | KILLED | test_mutant_rows_fixtures[a], test_mutant_rows_fixtures[b], test_mutant_rows_fixtures[c] (+16 more) |
+| i1 | block cutoff `>= MUTANT_ROWS_FROM` | KILLED | test_mutant_rows_cutoff_boundary[FROM] |
+| i2 | block cutoff site-local `MUTANT_ROWS_FROM` | KILLED | test_mutant_rows_cutoff_boundary[FROM-1] |
+| i3 | block steps `("05", "06")` | KILLED | test_shallow_elif_branch_goes_to_unchecked[mutant06-shallow], test_shallow_elif_branch_goes_to_unchecked[mutant06-nogit], test_mutant_rows_incomplete_05_06[06-f] |
+| i4 | block `if not path.exists()` | KILLED | test_mutant_rows_absent_step_file_no_entry |
+| i5 | block `if why` (unreadable) | KILLED | test_mutant_rows_unreadable_05_not_checked |
+| i6 | block `if problems` | KILLED | test_mutant_rows_gate_follows_rule_file_of_05_commit[G-not-seen] |
+| i7 | block gate `_rule_seen(...)` | KILLED | test_mutant_rows_gate_follows_rule_file_of_05_commit[G-not-seen] |
+| i8 | block gate `seen is False` | KILLED | test_shallow_elif_branch_goes_to_unchecked[mutant05-shallow], test_shallow_elif_branch_goes_to_unchecked[mutant05-nogit], test_shallow_elif_branch_goes_to_unchecked[mutant06-shallow] (+5 more) |
+| i9 | block `elif unsure(step)` | KILLED | test_shallow_elif_branch_goes_to_unchecked[mutant05-shallow], test_shallow_elif_branch_goes_to_unchecked[mutant06-shallow] |
+| i10 | block note `seen is None` | KILLED | test_mutant_rows_gate_follows_rule_file_of_05_commit[G-seen] |
+| i11 | block note `sha7` | KILLED | test_shallow_elif_branch_goes_to_unchecked[mutant05-nogit], test_shallow_elif_branch_goes_to_unchecked[mutant06-nogit], test_mutant_rows_incomplete_05_06[05-b] (+2 more) |
+
+Runner output, whole except that a row's FAILED lines are cut to the first 3 (the cut is marked; every line is in `/tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/mut.txt`):
+```
+pre: scripts/check_pipeline.py == orig == HEAD:scripts/check_pipeline.py
+BASE exit 0 | 73 passed, 632 deselected in 3.75s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-BASE-1e9x_c47
+a1 KILLED | 1 failed, 72 passed, 632 deselected in 3.81s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-a1-01jooh0p
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[z1]
+a2 KILLED | 59 failed, 14 passed, 632 deselected in 14.00s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-a2-yc36lodx
+    tests/test_pipeline_check.py::test_shallow_elif_branch_goes_to_unchecked[timed05-shallow]
+    tests/test_pipeline_check.py::test_shallow_elif_branch_goes_to_unchecked[timed05-nogit]
+    tests/test_pipeline_check.py::test_shallow_elif_branch_goes_to_unchecked[batch05-shallow]
+    ... 56 more FAILED lines (whole list in mut.txt)
+a3 KILLED | 59 failed, 14 passed, 632 deselected in 13.70s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-a3-eidch905
+    tests/test_pipeline_check.py::test_shallow_elif_branch_goes_to_unchecked[timed05-shallow]
+    tests/test_pipeline_check.py::test_shallow_elif_branch_goes_to_unchecked[timed05-nogit]
+    tests/test_pipeline_check.py::test_shallow_elif_branch_goes_to_unchecked[batch05-shallow]
+    ... 56 more FAILED lines (whole list in mut.txt)
+b1 KILLED | 13 failed, 60 passed, 632 deselected in 6.15s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-b1-sqx669oq
+    tests/test_pipeline_check.py::test_shallow_elif_branch_goes_to_unchecked[mutant05-shallow]
+    tests/test_pipeline_check.py::test_shallow_elif_branch_goes_to_unchecked[mutant05-nogit]
+    tests/test_pipeline_check.py::test_shallow_elif_branch_goes_to_unchecked[mutant06-shallow]
+    ... 10 more FAILED lines (whole list in mut.txt)
+c1 KILLED | 1 failed, 72 passed, 632 deselected in 4.18s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-c1-014bdtpg
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[v2]
+c2 KILLED | 5 failed, 68 passed, 632 deselected in 4.53s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-c2-zhkver6b
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[o]
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[t]
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[v]
+    ... 2 more FAILED lines (whole list in mut.txt)
+c3 KILLED | 1 failed, 72 passed, 632 deselected in 3.83s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-c3-knjpsa8t
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[o]
+c4 KILLED | 1 failed, 72 passed, 632 deselected in 3.83s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-c4-eru0h2jk
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[t]
+c5 KILLED | 1 failed, 72 passed, 632 deselected in 3.83s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-c5-p409ojr1
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[v2]
+g1 KILLED | 1 failed, 72 passed, 632 deselected in 3.87s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-g1-4rzpo1ls
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[m]
+g2 KILLED | 1 failed, 72 passed, 632 deselected in 3.78s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-g2-q9zm6nd_
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[z2]
+g3 KILLED | 1 failed, 72 passed, 632 deselected in 3.68s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-g3-73hi8qwy
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[n]
+g4 KILLED | 1 failed, 72 passed, 632 deselected in 3.90s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-g4-5oixk8nd
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[v3]
+n1 KILLED | 31 failed, 42 passed, 632 deselected in 10.82s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-n1-7holf6qk
+    tests/test_pipeline_check.py::test_shallow_elif_branch_goes_to_unchecked[timed05-shallow]
+    tests/test_pipeline_check.py::test_shallow_elif_branch_goes_to_unchecked[timed05-nogit]
+    tests/test_pipeline_check.py::test_shallow_elif_branch_goes_to_unchecked[batch05-shallow]
+    ... 28 more FAILED lines (whole list in mut.txt)
+d1 KILLED | 19 failed, 54 passed, 632 deselected in 6.25s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-d1-90jacj8i
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[a]
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[b]
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[c]
+    ... 16 more FAILED lines (whole list in mut.txt)
+d2 KILLED | 2 failed, 71 passed, 632 deselected in 3.88s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-d2-97kgyphw
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[x]
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[x2]
+d3 KILLED | 1 failed, 72 passed, 632 deselected in 3.68s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-d3-736p_g0e
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[h]
+w1 KILLED | 1 failed, 72 passed, 632 deselected in 3.63s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-w1-w08lsdma
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[z4]
+w2 SURVIVED | 73 passed, 632 deselected in 3.58s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-w2-q_bziyug
+w3 KILLED | 19 failed, 54 passed, 632 deselected in 6.73s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-w3-goa5fuc3
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[a]
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[b]
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[c]
+    ... 16 more FAILED lines (whole list in mut.txt)
+t1 KILLED | 2 failed, 71 passed, 632 deselected in 4.07s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-t1-izidzh0b
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[z4]
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[z5]
+t2 SURVIVED | 73 passed, 632 deselected in 3.52s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-t2-3hiw7clj
+t3 KILLED | 1 failed, 72 passed, 632 deselected in 3.94s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-t3-bvm89cry
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[y]
+t4 SURVIVED | 73 passed, 632 deselected in 3.48s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-t4-s7vtpkuq
+t5 KILLED | 1 failed, 72 passed, 632 deselected in 3.57s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-t5-ba42gnvb
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[z6]
+t6 KILLED | 19 failed, 54 passed, 632 deselected in 6.98s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-t6-8wbkcxvo
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[a]
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[b]
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[c]
+    ... 16 more FAILED lines (whole list in mut.txt)
+y1 KILLED | 2 failed, 71 passed, 632 deselected in 3.98s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-y1-3cr8gjvi
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[z3]
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[z3b]
+y2 SURVIVED | 73 passed, 632 deselected in 3.72s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-y2-swfa0jf2
+y3 KILLED | 17 failed, 56 passed, 632 deselected in 6.84s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-y3-vg5_75u5
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[a]
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[b]
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[c]
+    ... 14 more FAILED lines (whole list in mut.txt)
+x1 KILLED | 1 failed, 72 passed, 632 deselected in 3.59s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-x1-95_i2kmp
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[z4]
+x2 KILLED | 2 failed, 71 passed, 632 deselected in 4.19s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-x2-8_gln4ki
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[z3]
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[z3b]
+x3 SURVIVED | 73 passed, 632 deselected in 3.64s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-x3-s51lglue
+x4 KILLED | 1 failed, 72 passed, 632 deselected in 3.84s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-x4-m5o1999v
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[p]
+x5 KILLED | 6 failed, 67 passed, 632 deselected in 4.68s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-x5-o7tjop1y
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[i]
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[u]
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[y]
+    ... 3 more FAILED lines (whole list in mut.txt)
+e2 KILLED | 19 failed, 54 passed, 632 deselected in 7.22s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-e2-60218jyx
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[a]
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[b]
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[c]
+    ... 16 more FAILED lines (whole list in mut.txt)
+f1 KILLED | 1 failed, 72 passed, 632 deselected in 4.36s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-f1-a7ufmivy
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[w]
+f2 KILLED | 1 failed, 72 passed, 632 deselected in 4.62s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-f2-2ii7jscl
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[l]
+f3 KILLED | 19 failed, 54 passed, 632 deselected in 8.07s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-f3-pe1nz_y_
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[a]
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[b]
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[c]
+    ... 16 more FAILED lines (whole list in mut.txt)
+f4 KILLED | 1 failed, 72 passed, 632 deselected in 4.86s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-f4-283bmp53
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[l]
+h1 KILLED | 7 failed, 66 passed, 632 deselected in 5.60s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-h1-maxgfo5y
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[d]
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[m]
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[n]
+    ... 4 more FAILED lines (whole list in mut.txt)
+h2 KILLED | 19 failed, 54 passed, 632 deselected in 7.58s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-h2-jonr0thy
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[a]
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[b]
+    tests/test_pipeline_check.py::test_mutant_rows_fixtures[c]
+    ... 16 more FAILED lines (whole list in mut.txt)
+i1 KILLED | 1 failed, 72 passed, 632 deselected in 3.84s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-i1-m7ztrwa3
+    tests/test_pipeline_check.py::test_mutant_rows_cutoff_boundary[FROM]
+i2 KILLED | 1 failed, 72 passed, 632 deselected in 3.93s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-i2-6_pacfkh
+    tests/test_pipeline_check.py::test_mutant_rows_cutoff_boundary[FROM-1]
+i3 KILLED | 3 failed, 70 passed, 632 deselected in 4.62s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-i3-c53udzxa
+    tests/test_pipeline_check.py::test_shallow_elif_branch_goes_to_unchecked[mutant06-shallow]
+    tests/test_pipeline_check.py::test_shallow_elif_branch_goes_to_unchecked[mutant06-nogit]
+    tests/test_pipeline_check.py::test_mutant_rows_incomplete_05_06[06-f]
+i4 KILLED | 1 failed, 72 passed, 632 deselected in 4.27s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-i4-1zffxr9j
+    tests/test_pipeline_check.py::test_mutant_rows_absent_step_file_no_entry
+i5 KILLED | 1 failed, 72 passed, 632 deselected in 4.41s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-i5-hmtv_fid
+    tests/test_pipeline_check.py::test_mutant_rows_unreadable_05_not_checked
+i6 KILLED | 1 failed, 72 passed, 632 deselected in 4.00s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-i6-1sqgzll8
+    tests/test_pipeline_check.py::test_mutant_rows_gate_follows_rule_file_of_05_commit[G-not-seen]
+i7 KILLED | 1 failed, 72 passed, 632 deselected in 4.13s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-i7-4m61lhko
+    tests/test_pipeline_check.py::test_mutant_rows_gate_follows_rule_file_of_05_commit[G-not-seen]
+i8 KILLED | 8 failed, 65 passed, 632 deselected in 5.44s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-i8-4azxf4tj
+    tests/test_pipeline_check.py::test_shallow_elif_branch_goes_to_unchecked[mutant05-shallow]
+    tests/test_pipeline_check.py::test_shallow_elif_branch_goes_to_unchecked[mutant05-nogit]
+    tests/test_pipeline_check.py::test_shallow_elif_branch_goes_to_unchecked[mutant06-shallow]
+    ... 5 more FAILED lines (whole list in mut.txt)
+i9 KILLED | 2 failed, 71 passed, 632 deselected in 4.16s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-i9-cpxoroea
+    tests/test_pipeline_check.py::test_shallow_elif_branch_goes_to_unchecked[mutant05-shallow]
+    tests/test_pipeline_check.py::test_shallow_elif_branch_goes_to_unchecked[mutant06-shallow]
+i10 KILLED | 1 failed, 72 passed, 632 deselected in 3.60s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-i10-2nymk5zh
+    tests/test_pipeline_check.py::test_mutant_rows_gate_follows_rule_file_of_05_commit[G-seen]
+i11 KILLED | 5 failed, 68 passed, 632 deselected in 4.72s | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-i11-v7svcu6o
+    tests/test_pipeline_check.py::test_shallow_elif_branch_goes_to_unchecked[mutant05-nogit]
+    tests/test_pipeline_check.py::test_shallow_elif_branch_goes_to_unchecked[mutant06-nogit]
+    tests/test_pipeline_check.py::test_mutant_rows_incomplete_05_06[05-b]
+    ... 2 more FAILED lines (whole list in mut.txt)
+RESTORED True
+ROWS 52 KILLED 47 SURVIVED 5 (w2,t2,t4,y2,x3)
+```
+
+The five survivors are e1-e5 of round 2 (w2 = e1, t2 = e2, t4 = e3, y2 = e4, x3 = e5), the `rows[..][1] == "out"` state tests A1 accepted as equivalent (logs/audit/2026-11-29-122.md Tests 3: the argument, and 0 of 200000 fuzz texts differing). They were re-run against the two whole test files with the same runner (`full` mode: BASE plus those five rows, `--deselect tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items`, which fails without any mutant while 122 is in A1 FAIL, item 071). These are extra runs of table rows, not new rows; its last line, `ROWS 5 KILLED 0 SURVIVED 5 (w2,t2,t4,y2,x3)`, is quoted here in prose so the file keeps one fenced ROWS line per marker. Output (`/tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/mut-full.txt`), whole except that line:
+```
+pre: scripts/check_pipeline.py == orig == HEAD:scripts/check_pipeline.py
+BASE exit 0 | 743 passed, 1 deselected in 164.10s (0:02:44) | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-BASE-13r5ibwf
+w2 SURVIVED | 743 passed, 1 deselected in 169.52s (0:02:49) | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-w2-d8afa95w
+t2 SURVIVED | 743 passed, 1 deselected in 181.36s (0:03:01) | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-t2-p9gmhz6m
+t4 SURVIVED | 743 passed, 1 deselected in 184.38s (0:03:04) | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-t4-dwmom9_0
+y2 SURVIVED | 743 passed, 1 deselected in 191.75s (0:03:11) | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-y2-ep0l84ha
+x3 SURVIVED | 743 passed, 1 deselected in 205.25s (0:03:25) | ENV True /tmp/claude-0/-home-claude/0fe7a0ab-d35d-5488-98a7-15ef176eb0ab/scratchpad/i2-122-r3-0r6erzxa/pyc-x3-zgye6t15
+RESTORED True
+exit 0
+```
+Every non-equivalent conjunct has a killing test; A1's A-mkstate, A-strip and A-eof are a1, g2 and x2 here.
+
 ## Real-data effect (diff_reports output, pasted)
 not required (scripts/check_pipeline.py, tests/test_pipeline_check.py, templates/build-plan.md, templates/build-report.md, templates/verification.md, .claude/agents/i2-builder.md, .claude/agents/i3-verifier.md: no TRIGGER file)
 
@@ -264,6 +533,7 @@ not required (scripts/check_pipeline.py, tests/test_pipeline_check.py, templates
 5. The module docstring's 088 cost sentence ("at most ... pairs per item") gains "11 from MUTANT_ROWS_FROM on". Without it the docstring would be wrong. This is a doc-only edit.
 6. The SE test docstring (item 101) names Mutant rows in its list of branches.
 7. Round 2 (06 r1): the plan's Compound checks line says "None is declared equivalent". Round 1 wrongly said none was equivalent, but I3's x8 is one. Round 2 states e1-e5 as equivalent, with the reason given in the round 2 test-output section. Every `== "out"` state test in the table walk can never be false when its other conjunct is true. No pin test is added because no input separates them. 06 r1's x6/x7 were real gaps in the fixtures, not in the code: x, x2 and y were added, and m19/m20 now fail them.
+8. Round 3 (A1 FAIL): A1 named z1-z3. My own conjunct list (round 3 table, one row per conjunct) found four more untested parts in the first runner pass (w1, t1, t5, x1), so z4-z6 were added too. Tests only; the code is right on every new input (BASE passes). The five state tests stay EQUIVALENT as in round 2 (A1 accepted them).
 The plan was not wrong elsewhere. Nothing was sent back to I1.
 
 `RULES BRANCH:` lists only remote branches not merged into HEAD (`git branch -r --no-merged HEAD`), so on this branch's own checkout it normally reads `none` and does not name this branch's or its base branch's rule change; if it does name this branch, the remote has commits this checkout lacks (fetch and compare). To see the rule files this branch and its unmerged base change, run `git diff --stat origin/main...HEAD -- .claude templates scripts/check_pipeline.py scripts/check_handoff.py`; never switch this checkout to origin/main (item 113).
@@ -276,7 +546,7 @@ The plan was not wrong elsewhere. Nothing was sent back to I1.
 - Limit (02 AGAINST 1): the check only shows that the marker, the table and the ROWS line agree. It does not prove the runner printed the ROWS line.
 
 ## Recurring issues checked
-Recurring issues checked: RI-001, RI-014 (open/ESCALATED), plus RI-002, RI-006, RI-008, RI-009, RI-010, RI-012, RI-015
+Recurring issues checked: RI-001, RI-014 (open/ESCALATED), plus RI-002, RI-006, RI-008, RI-009, RI-010, RI-012, RI-015, RI-016 (proposed)
 - RI-001 (ESCALATED): every filter has a measured count: cutoff 124 (0 items, INCOMPLETE none), N0/N1 fixture census, T6 real replays.
 - RI-014 (OPEN): no new git call. The gate reuses `_rule_seen`/`unsure`. The new `elif unsure` branch has shallow and no-git params (SE mutant05/mutant06), and m17 is killed.
 - RI-002: no value is defaulted. Absent table, marker or ROWS line → an entry. Unreadable → not checked. Round 2: the fail-open of 06 r1 x6 (two `none` markers → `[]`) is now pinned by x/x2 (m19 killed).
@@ -285,7 +555,11 @@ Recurring issues checked: RI-001, RI-014 (open/ESCALATED), plus RI-002, RI-006, 
 - RI-009: mutants ran in a mkdtemp scratch worktree only (round 2: its own new dir i2-122-r2-pdlatfkx). No `git stash`.
 - RI-010: the agent and template text is backed by the check and pinned (T7).
 - RI-012: fullmatch only. Negatives: (n) `x ROWS 3`, (v)/(v2)/(v3) non-ASCII digits, (m) an "out" `ROWS 3`.
-- RI-015: PYTHONDONTWRITEBYTECODE=1 + a fresh PYTHONPYCACHEPREFIX per mutant run (env lines above).
+- RI-015: PYTHONDONTWRITEBYTECODE=1 + a fresh PYTHONPYCACHEPREFIX per mutant run (env lines above; round 3: one per row, BASE included).
+- Round 3: RI-002 (A-mkstate fail-open) now pinned by z1 (a1 killed). RI-010 (hand-written conjunct list): round 3 lists one mutant per conjunct and found 4 more misses (w1, t1, t5, x1), now pinned by z4-z6. RI-016 (proposed): the BASE row runs the same selection, must exit 0 with no failed id, and every row must collect BASE's total, so a kill is only by ids that pass in BASE. RI-009: own new mkdtemp dir i2-122-r3-0r6erzxa, worktree inside it, no git stash, no probe in the main checkout. RI-006: `Mutant rows: 52` copied from the runner's `ROWS 52 KILLED 47 SURVIVED 5 (w2,t2,t4,y2,x3)`.
 
 RI-006: guardrail built (122); GUARDED condition for occurrence 2: merged, and m1 fails fixture (b) on main.
 RI-014: OPEN, unchanged (no new git call; new shallow branch tested).
+RI-002: GUARDED; near miss 122 A-mkstate (A1 2026-11-29) fixed in round 3 by fixture z1 (mutant a1 killed).
+RI-010: GUARDED; near miss 122 hand-written conjunct list: round 3 table has one mutant per conjunct, 4 further misses (w1, t1, t5, x1) found and pinned by z4-z6.
+RI-016: proposed (2026-11-29-120); held in 122 round 3: BASE exit 0 on the same selection, kills only by ids passing in BASE.
