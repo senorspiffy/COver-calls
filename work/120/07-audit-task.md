@@ -6,3 +6,4 @@ I3 PASS (round 2; r1 FAIL F-1, evidence only) at code head 4ed3a6e, 05 fixed in 
 4. `-U0` is the measured EQUIVALENT flag, pinned only by the table row text (I3-U0 kills only the table test). Confirm that is acceptable as intended by 03/04.
 5. `GIT_ATTR_NOSYSTEM` in `_at120` is marked UNVERIFIED in 04 (C2); harmless if unknown to git 2.43.0, but unconfirmed.
 6. 06 r2 full suite at ffb51f0 had one expected failure, `test_repo_pipeline_has_no_skipped_items`, from 120's own r1 `I3 FAIL` line; re-run at the PASS commit is pasted in 06. Also `MAIN AHEAD` (origin/main 8ee7fce, daily audit log) is printed and should be merged before the next build (item 051).
+A1 result: PASS (2026-11-29, logs/audit/2026-11-29-120.md)
