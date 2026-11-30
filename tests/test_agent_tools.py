@@ -130,19 +130,22 @@ less than the first content line but past the header's key (`description: |`
 / `    a` / `  b`, `kp3_block_dedent_inside`); a whitespace-only line before
 block-scalar content with more spaces than the first content line (`a: |` /
 four spaces / `  x`, `kp4_block_blank_wider`); text split by
-`str.splitlines()` at a form feed onto an indented continuation line
-(`description: a`, form feed, `  b`, `kp5_c0_split_continuation`); a C0
-control character other than tab, LF and CR that `str.splitlines()` does not
-split at, inside a plain value (`description: a`, U+0001, `b`,
-`kp6_c0_inline`); a plain value starting with `@` (`description: @x`,
-`kp7_at_value`), `%` (`description: %x`, `kp8_percent_value`) or the grave
-accent (`kp9_grave_value`). Known fail-closed false errors (every loader
-loads the file): block-scalar content one column past the dash of a `- |`
-item (`hooks:` / `- |` / ` x`, `kf1_block_item_one_col`); a column-0 `- `
-item right after an indented plain line under an earlier column-0 item
-(`hooks:` / `- a` / `  b` / `- c`, `kf2_col0_item_after_plain`); a
-double-quoted value holding a next line character, U+0085, which
-`str.splitlines()` splits at (`description: "a`, U+0085, `b"`,
+`str.splitlines()` at a form feed (also a vertical tab, U+001C, U+001D or
+U+001E) onto an indented continuation line (`description: a`, form feed,
+`  b`, `kp5_c0_split_continuation`), or at a form feed that ends a line
+(`name: x`, form feed); a C0 control character other than tab, LF and CR that
+`str.splitlines()` does not split at, inside a plain value (`description: a`,
+U+0001, `b`, `kp6_c0_inline`); a plain value starting with `@`
+(`description: @x`, `kp7_at_value`), `%` (`description: %x`,
+`kp8_percent_value`) or the grave accent (`kp9_grave_value`). Known
+fail-closed false errors (every loader loads the file): block-scalar content
+one column past the dash of a `- |` item (`hooks:` / `- |` / ` x`,
+`kf1_block_item_one_col`); a column-0 `- ` item right after an indented plain
+line, compact-map line or `- |` content line at the node column of an earlier
+column-0 item (`hooks:` / `- a` / `  b` / `- c`, `kf2_col0_item_after_plain`;
+`hooks:` / `- a: x` / `  b: y` / `- c`; `hooks:` / `- |` / `  x` / `- c`); a
+double-quoted value holding a next line character, U+0085 (also U+2028 or
+U+2029), which `str.splitlines()` splits at (`description: "a`, U+0085, `b"`,
 `kf3_nel_in_double_quote`); text after a closed quote or a closed flow value
 on a continuation line under a plain value (`description: x` / `  "a" b`,
 `kf4_text_after_quote_on_cont`; `description: x` / `  [a] b`,
