@@ -3472,14 +3472,16 @@ def test_log_plan_only_round_zero_counts(tmp_path):
     assert _written(tmp_path, "I1", "999") and _written(tmp_path, "I2", "999")
 
 
-LIST_CMD_123 = "git status --porcelain --no-renames -uall -- . ':!work' ':!logs'"
+LIST_CMD_123 = "env -u GIT_LITERAL_PATHSPECS git status --porcelain --no-renames -uall -- ':/' ':!/work' ':!/logs'"
 COUNT_CMD_123 = LIST_CMD_123 + " | grep -c ."
 RENAME_PHRASE_123 = "a renamed file counts 1 for each of its old and new paths outside work/ and logs/"
 
 
 def test_zero_count_rule_texts():
     """Item 118: i2-builder says a no-code round logs `0 files changed` only with `git exit 0`; i1-reviewer says a
-    plan-only round ends `0 files planned`. Item 123: one all-entries count with --no-renames; old prefix greps gone."""
+    plan-only round ends `0 files planned`. Item 123: one all-entries count with --no-renames; old prefix greps gone.
+    Item 128: top-magic pathspecs under `env -u GIT_LITERAL_PATHSPECS`; the cwd-relative form and "from the repo root"
+    clause are gone."""
     text = (REPO / ".claude/agents/i2-builder.md").read_text(encoding="utf-8")
     assert ("logs `0 files changed`, never the plan's or an earlier round's count" in text
             and "git exit 0" in text and "(item 118)" in text)
@@ -3489,6 +3491,9 @@ def test_zero_count_rule_texts():
     assert "(item 123)" in text
     assert "grep -c '^??'" not in text
     assert "grep -c '^ M'" not in text
+    assert "from any folder in the checkout" in text and "(item 128)" in text
+    assert "-- . ':!work' ':!logs'" not in text
+    assert "Every round, from the repo root, paste" not in text
     text = (REPO / ".claude/agents/i1-reviewer.md").read_text(encoding="utf-8")
     assert "A plan-only round" in text and "0 files planned" in text and "(item 118)" in text
 
@@ -3512,16 +3517,21 @@ def _count_repo(tmp_path):
 @NO_GIT
 @pytest.mark.parametrize("case, want", [
     ("rm-edit", 2), ("git-rm-edit", 2), ("mv-edit", 3), ("git-mv-edit", 3), ("git-mv-copies-config", 3),
-    ("git-mv-from-work", 1), ("edit-work-logs-only", 0),
+    ("git-mv-from-work", 1), ("edit-work-logs-only", 0), ("from-subdir", 2), ("from-work-dir", 2),
+    ("literal-pathspecs-env", 2),
 ], ids=["rm-edit", "git-rm-edit", "mv-edit", "git-mv-edit", "git-mv-copies-config", "git-mv-from-work",
-        "edit-work-logs-only"])
+        "edit-work-logs-only", "from-subdir", "from-work-dir", "literal-pathspecs-env"])
 def test_count_command_counts_deletes_and_renames(tmp_path, case, want):
     """Item 123: the exact count command in i2-builder step 4 counts a delete, each side of a rename (any rename
-    config) and nothing under work/ or logs/. Measured shapes: 05 S1 c1-c5, c9, c11 (git 2.43.0)."""
+    config) and nothing under work/ or logs/. Measured shapes: 05 S1 c1-c5, c9, c11 (git 2.43.0). Item 128: the same
+    count from a subfolder (`c/`), from `work/` and with GIT_LITERAL_PATHSPECS=1 exported; measured in 128 05 S1
+    rows P1b, P1c and P8 (git 2.43.0)."""
     text = (REPO / ".claude/agents/i2-builder.md").read_text(encoding="utf-8")
     assert text.count(COUNT_CMD_123) == 1
     repo = _count_repo(tmp_path)
     edit_b = lambda: (repo / "a" / "B").write_text("B\nedited\n", encoding="utf-8")
+    cwd = repo
+    env = _git_env()
     if case == "rm-edit":
         (repo / "a" / "A").unlink()
         edit_b()
@@ -3544,11 +3554,25 @@ def test_count_command_counts_deletes_and_renames(tmp_path, case, want):
             f.write("more\n")
         with open(repo / "logs" / "L", "a", encoding="utf-8") as f:
             f.write("more\n")
+    elif case in ("from-subdir", "from-work-dir", "literal-pathspecs-env"):
+        (repo / "a" / "A").unlink()
+        edit_b()
+        with open(repo / "work" / "W", "a", encoding="utf-8") as f:
+            f.write("more\n")
+        with open(repo / "logs" / "L", "a", encoding="utf-8") as f:
+            f.write("more\n")
+        if case == "from-subdir":
+            (repo / "c").mkdir()
+            cwd = repo / "c"
+        elif case == "from-work-dir":
+            cwd = repo / "work"
+        else:
+            env = {**_git_env(), "GIT_LITERAL_PATHSPECS": "1"}
     else:
         raise AssertionError(f"unknown case {case}")
-    r = subprocess.run(LIST_CMD_123, shell=True, cwd=repo, env=_git_env(), capture_output=True, text=True)
+    r = subprocess.run(LIST_CMD_123, shell=True, cwd=cwd, env=env, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
-    c = subprocess.run(COUNT_CMD_123, shell=True, cwd=repo, env=_git_env(), capture_output=True, text=True)
+    c = subprocess.run(COUNT_CMD_123, shell=True, cwd=cwd, env=env, capture_output=True, text=True)
     assert c.stdout == f"{want}\n", (r.stdout, c.stdout)
 
 
