@@ -14,6 +14,8 @@ hub: <fill in>
 ## Stuck items (from scripts/check_pipeline.py) - which should run?
 ## Items reviewed
 ## Log integrity (missing files, skipped steps, stuck items)
+## Recap branch (item 129)
+<!-- Paste the whole output of python3 scripts/recap_check.py --ref origin/claude/project-thread-f64g3k. "RECAP: not checked (...)" is never written as none; only RECAP ABSENT lines go under "For the person". -->
 ## Bugs/errors found -> new work items
 | New ID | Problem | Root cause | Prevention guardrail | Recurring issue (RI-#, count) |
 |---|---|---|---|---|
