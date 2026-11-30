@@ -7,3 +7,4 @@ I3 PASS (round 1) at build 63f4dc1 (branch HEAD). Test-only item: tests/test_age
 5. **Repo check red only for 122.** `test_repo_pipeline_has_no_skipped_items` fails at 63f4dc1 only on `I3 FAIL: 122` (item 071). The suite reads 1 failed, 1337 passed, 1 skipped, the same in 05 and 06.
 6. **Environment.** The compile test ran on python3.11 only, because python3.10 is not on PATH. The CSafeLoader results come from 6.0.3 only, since 6.0.1 was built pure on purpose.
 7. **Follow-ups for the person (03, not built).** A printable-set check in the parser would turn kp5/kp6 and their info rows into agreements. Moving the START check for `@`/`%`/grave would close kp7-kp9, and ag5/ag6 are its negatives.
+A1 result: FAIL (2026-11-30, logs/audit/2026-11-30-126.md F-1)
