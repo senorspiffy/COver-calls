@@ -3,6 +3,7 @@
 Type: IDEA | BUG | EFFICIENCY
 Scope: FULL | RESEARCH ONLY | FAST (person, <date>)
 <!-- Optional: Waived: <steps> (<who>, <date>: <why>). 03 and 06 only with <who> = person (item 031). -->
+<!-- Optional, one per round past 3: Loop limit: round <N> allowed (person, <YYYY-MM-DD>) (item 130). Only from the person's own words. -->
 Opened by: person | A1
 Date:
 ## What we want

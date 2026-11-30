@@ -254,6 +254,7 @@ def test_repo_pipeline_has_no_skipped_items(tmp_path):
         "06 added in cfc0634 without VERDICT_FROM (071): judged by no Sent-back check; item 084)"], out
     assert "INCOMPLETE: none" in lines, out
     assert ("LOG BATCH: none (not checked: 083: six lines written in one batch" in out), out   # item 086 (c)
+    assert "LOOP LIMIT: none" in lines, out                # item 130
 
 
 def _tracked_bytecode(paths):
@@ -4671,6 +4672,8 @@ def test_log_i2_untimed_refused_from_090(tmp_path):
     only inside the note does not count; below it the untimed form is still written."""
     for item in ("089", "990"):
         _request(tmp_path, item)
+    with (tmp_path / "work" / "990" / "request.md").open("a", encoding="utf-8") as fh:   # item 130 (C6): 4th I2 line
+        fh.write("Loop limit: round 4 allowed (person, 2026-11-29)\n")
     code, err = _log(tmp_path, "I2", "990", "1 file changed | tests 5 passed")
     assert code == 2 and f'"{TIMED_HINT}"' in err, err
     assert _log(tmp_path, "I2", "990", "1 file changed | tests 5 passed (in 3.00s)")[0] == 2
@@ -7606,3 +7609,341 @@ def test_research_handoff_rule_vs_fixtures_line():
     end = next(i for i, l in enumerate(lines)
                if i > s and (l.startswith("## ") or l.startswith("`check_handoff output")))
     assert s < t < end
+
+
+# Item 130 (RI-007): the loop limit. A round of a step is one log line of it; rounds 4.. need the person's line.
+LOOP_REQ = "# Work item {item}\nScope: FULL\nDate: 2026-11-29\n"
+LOOP_FORM_TEXT = "Loop limit: round <N> allowed (person, <YYYY-MM-DD>)"
+LOOP_NO_LINE = f"no `{LOOP_FORM_TEXT}` line in request.md for round(s)"
+LOOP_BAD = f"Loop limit: line(s) not in the form `{LOOP_FORM_TEXT}`"
+LOOP_OK4 = "Loop limit: round 4 allowed (person, 2026-11-29)\n"
+LOOP_OK5 = "Loop limit: round 5 allowed (person, 2026-11-29)\n"
+
+
+def _loop(root, counts=(("I2", 4),), req="", item="999", fields=None):
+    """An item 130 fixture: work/<item>/request.md (+ req) and `n` well-formed log lines per agent, in
+    logs/<team>/2026-11-28.md (never --log's UTC-today file)."""
+    d = root / "work" / item
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "request.md").write_text(LOOP_REQ.format(item=item) + req, encoding="utf-8")
+    for agent, n in counts:
+        log = root / "logs" / ("research" if agent[0] == "R" else "implementation") / "2026-11-28.md"
+        log.parent.mkdir(parents=True, exist_ok=True)
+        with log.open("a", encoding="utf-8") as fh:
+            for i in range(n):                                    # R1 at 10:0x ... I3 at 10:5x
+                fh.write(f"10:{10 * list(AGENTS.values()).index(agent) + i:02d} | {agent} | {item} | "
+                         f"{(fields or {}).get(agent, FIELDS[agent])}\n")
+
+
+def _loop_run(root):
+    code, out = _run(root, "check_pipeline.py", "--today", "2026-11-29")
+    return code, _pick(out, "LOOP LIMIT:"), out
+
+
+def test_loop_limit_boundary_3_and_4(tmp_path):
+    """130 F1/F2 (c1): 3 I2 lines need no line; a 4th is round 4 and is flagged, exit 1."""
+    _loop(tmp_path / "a", (("I2", 3),))
+    code, line, out = _loop_run(tmp_path / "a")
+    assert (code, line) == (0, "LOOP LIMIT: none"), out
+    _loop(tmp_path / "b")
+    code, line, out = _loop_run(tmp_path / "b")
+    assert line == f"LOOP LIMIT: 999 (round 4: I2; {LOOP_NO_LINE} 4; item 130)", out
+    assert code == 1, out
+
+
+def test_loop_limit_one_line_per_round(tmp_path):
+    """130 F3/F4/F5 (c2): a round 4 line clears 4 lines; with 5 lines it clears round 4 only, and a round 5 line
+    clears round 5 only."""
+    _loop(tmp_path / "f3", req=LOOP_OK4)
+    assert _loop_run(tmp_path / "f3")[:2] == (0, "LOOP LIMIT: none")
+    _loop(tmp_path / "f4", (("I2", 5),), req=LOOP_OK4)
+    code, line, out = _loop_run(tmp_path / "f4")
+    assert (code, line) == (1, f"LOOP LIMIT: 999 (round 5: I2; {LOOP_NO_LINE} 5; item 130)"), out
+    _loop(tmp_path / "f5", (("I2", 5),), req=LOOP_OK5)
+    code, line, out = _loop_run(tmp_path / "f5")
+    assert (code, line) == (1, f"LOOP LIMIT: 999 (round 4: I2; {LOOP_NO_LINE} 4; item 130)"), out
+
+
+def test_loop_limit_done_fixture_4_send_backs(tmp_path):
+    """130 F6 (request's Done): I2 x5 after I3 FAIL x3 and a 07 `A1 result: FAIL` (4 send-backs), no line: rounds 4
+    and 5 are flagged."""
+    _loop(tmp_path, (("I2", 5), ("I3", 3)), fields={"I3": "FAIL | sent to audit: no"})
+    (tmp_path / "work" / "999" / "07-audit-task.md").write_text("x\nA1 result: FAIL (test)\n", encoding="utf-8")
+    code, line, out = _loop_run(tmp_path)
+    assert line == f"LOOP LIMIT: 999 (round 4: I2; round 5: I2; {LOOP_NO_LINE} 4, 5; item 130)", out
+    assert code == 1, out
+
+
+def test_loop_limit_one_line_covers_every_step(tmp_path):
+    """130 F7 (c3): I2 4 + I3 4 lines (after an I1 line) and one round 4 line: none. Without it, one entry names
+    both steps."""
+    _loop(tmp_path / "a", (("I1", 1), ("I2", 4), ("I3", 4)), req=LOOP_OK4)
+    assert _loop_run(tmp_path / "a")[:2] == (0, "LOOP LIMIT: none")
+    _loop(tmp_path / "b", (("I2", 4), ("I3", 4)))
+    assert _loop_run(tmp_path / "b")[1] == f"LOOP LIMIT: 999 (round 4: I2, I3; {LOOP_NO_LINE} 4; item 130)"
+
+
+def test_loop_limit_counts_r_steps_and_unions_agents(tmp_path):
+    """130 F8 (c7): R3 with 4 lines is flagged (all six agents); with I2 3 + R3 4 the R3 round still counts
+    (union, not one agent)."""
+    _loop(tmp_path / "a", (("R3", 4),))
+    code, line, out = _loop_run(tmp_path / "a")
+    assert (code, line) == (1, f"LOOP LIMIT: 999 (round 4: R3; {LOOP_NO_LINE} 4; item 130)"), out
+    _loop(tmp_path / "b", (("I2", 3), ("R3", 4)))
+    assert _loop_run(tmp_path / "b")[1] == f"LOOP LIMIT: 999 (round 4: R3; {LOOP_NO_LINE} 4; item 130)"
+
+
+def test_loop_limit_line_in_05_does_not_count(tmp_path):
+    """130 F9 (c4): the right line in 05, not request.md, still leaves round 4 flagged."""
+    _loop(tmp_path)
+    (tmp_path / "work" / "999" / "05-build-report.md").write_text("x\n" + LOOP_OK4, encoding="utf-8")
+    code, line, out = _loop_run(tmp_path)
+    assert line == f"LOOP LIMIT: 999 (round 4: I2; {LOOP_NO_LINE} 4; item 130)", out
+    assert code == 1, out
+
+
+def test_loop_limit_malformed_line_counts_as_round(tmp_path):
+    """130 F10 (c6): 3 good I2 lines + 1 malformed one (time 99:99, bad fields) is round 4."""
+    _loop(tmp_path, (("I2", 3),))
+    with (tmp_path / "logs" / "implementation" / "2026-11-28.md").open("a", encoding="utf-8") as fh:
+        fh.write("99:99 | I2 | 999 | see 05\n")
+    code, line, out = _loop_run(tmp_path)
+    assert line == f"LOOP LIMIT: 999 (round 4: I2; {LOOP_NO_LINE} 4; item 130)", out
+    assert code == 1, out
+
+
+def test_loop_limit_unreadable_log_not_checked(tmp_path):
+    """130 F11 (c8): an unreadable log file: `not checked`, never none, exit 1."""
+    _loop(tmp_path, (("I2", 1),))
+    (tmp_path / "logs" / "implementation" / "2026-11-27.md").write_bytes(b"\xff\xfe")
+    code, line, out = _loop_run(tmp_path)
+    assert line == "LOOP LIMIT: not checked (logs/implementation/2026-11-27.md unreadable; item 130)", out
+    assert code == 1, out
+
+
+def test_loop_limit_duplicates_and_other_ids(tmp_path):
+    """130 F12 (c12, gap iii): 4 identical I2 lines with no send-back are 4 rounds (fails safe). F13: another ID's
+    lines are not counted for this one."""
+    d = tmp_path / "a"
+    _loop(d, (("I2", 0),))
+    log = d / "logs" / "implementation" / "2026-11-28.md"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    log.write_text(f"10:00 | I2 | 999 | {FIELDS['I2']}\n" * 4, encoding="utf-8")
+    assert _loop_run(d)[1] == f"LOOP LIMIT: 999 (round 4: I2; {LOOP_NO_LINE} 4; item 130)"
+    e = tmp_path / "b"
+    _loop(e, (("I2", 4),), item="998")
+    _loop(e, (("I2", 3),), item="999")
+    code, line, out = _loop_run(e)
+    assert line == f"LOOP LIMIT: 998 (round 4: I2; {LOOP_NO_LINE} 4; item 130)", out
+
+
+@NO_GIT
+def test_loop_limit_open_branch_not_checked(tmp_path):
+    """130 F14 (c9, gap i): an open-branch item with 4 I2 lines on the branch is not reported: open_branches copies
+    only work/<item>/, so LOOP LIMIT is HEAD only and no BRANCH line names it."""
+    repo = _repo_with_open_branch(tmp_path)
+    _git(repo, "checkout", "-q", "-b", "loop", "main")
+    _loop(repo, item="170")
+    _git(repo, "add", "-A"); _git(repo, "commit", "-q", "-m", "loop")
+    _git(repo, "push", "-q", "origin", "loop")
+    _git(repo, "checkout", "-q", "main")
+    code, out = _run(repo, "check_pipeline.py", "--untracked-from", _root(repo), "--today", "2026-11-29")
+    assert "  origin/loop: items 170; merges cleanly" in out, out
+    assert _pick(out, "LOOP LIMIT:") == "LOOP LIMIT: none", out
+    assert not [l for l in out.splitlines() if l.startswith("BRANCH") and "170" in l], out
+
+
+def test_loop_limit_unlogged_handoff_loops_not_counted(tmp_path):
+    """130 F15 (c11, gap ii): R3 with 3 log lines and a 03 naming 2 more check_handoff loops (no log line) is
+    not flagged: only log lines are rounds."""
+    _loop(tmp_path, (("R1", 1), ("R2", 1), ("R3", 3)))
+    for name in ("01-research.md", "02-improvements.md"):
+        (tmp_path / "work" / "999" / name).write_text("x\n", encoding="utf-8")
+    (tmp_path / "work" / "999" / "03-handoff.md").write_text(
+        "Status: READY\ncheck_handoff FAIL (loop 4), check_handoff FAIL (loop 5), then PASS\n", encoding="utf-8")
+    code, line, out = _loop_run(tmp_path)
+    assert (code, line) == (0, "LOOP LIMIT: none"), out
+
+
+def test_loop_limit_no_logs_dir_is_none(tmp_path):
+    """130 F16 (C1): no logs/ folder at all: no rounds ran, a real zero: none, exit 0."""
+    _loop(tmp_path, ())
+    assert not (tmp_path / "logs").exists()
+    code, line, out = _loop_run(tmp_path)
+    assert (code, line) == (0, "LOOP LIMIT: none"), out
+
+
+def test_loop_limit_unreadable_request_not_checked(tmp_path):
+    """130 F17 (C1): 4 I2 lines and a request.md that is not UTF-8: the not-checked entry, never none, exit 1."""
+    _loop(tmp_path)
+    (tmp_path / "work" / "999" / "request.md").write_bytes(b"# Work item 999\n\xff\n")
+    code, line, out = _loop_run(tmp_path)
+    assert line == "LOOP LIMIT: 999 (not checked: work/999/request.md unreadable; item 130)", out
+    assert code == 1, out
+
+
+def test_loop_limit_bad_line_only(tmp_path):
+    """130 F18: a bad Loop limit: line with no round needed is still an entry, exit 1."""
+    _loop(tmp_path, (("I2", 1),), req="Loop limit: round 2 allowed (person)\n")
+    code, line, out = _loop_run(tmp_path)
+    assert (code, line) == (1, f"LOOP LIMIT: 999 (1 {LOOP_BAD}; item 130)"), out
+
+
+@pytest.mark.parametrize("case, text, bad", [
+    ("N1 fenced", "```\nLoop limit: round 4 allowed (person, 2026-11-29)\n```\n", 0),
+    ("N2 indented", "  Loop limit: round 4 allowed (person, 2026-11-29)\n", 0),
+    ("N3 comment", "<!-- Loop limit: round 4 allowed (person, 2026-11-29) -->\n", 0),
+    ("N3b quoted", "The person wrote Loop limit: round 4 allowed (person, 2026-11-29) in review.\n", 0),
+    ("N4 Person", "Loop limit: round 4 allowed (Person, 2026-11-29)\n", 1),
+    ("N5 I2", "Loop limit: round 4 allowed (I2, 2026-11-29)\n", 1),
+    ("N6 no date", "Loop limit: round 4 allowed (person)\n", 1),
+    ("N7 arabic digit", "Loop limit: round ٤ allowed (person, 2026-11-29)\n", 1),
+    ("N8 leading zero", "Loop limit: round 04 allowed (person, 2026-11-29)\n", 1),
+    ("N9 month 13", "Loop limit: round 4 allowed (person, 2026-13-45)\n", 1),
+    ("N9b Feb 30", "Loop limit: round 4 allowed (person, 2026-02-30)\n", 1),
+    ("N10 text after", "Loop limit: round 4 allowed (person, 2026-11-29) per the card\n", 1),
+    ("N11 basic date", "Loop limit: round 4 allowed (person, 20261129)\n", 1),
+])
+def test_loop_limit_negative_forms(tmp_path, case, text, bad):
+    """130 N1-N11 (c4, c5): each form allows nothing; N4-N11 are bad lines, N1-N3b are never read. With 4 I2 lines
+    the item is still flagged."""
+    assert _cp()._loop_allowed(LOOP_REQ.format(item="999") + text) == (set(), bad), case
+    _loop(tmp_path, req=text)
+    code, line, out = _loop_run(tmp_path)
+    tail = f"; {bad} {LOOP_BAD}" if bad else ""
+    assert line == f"LOOP LIMIT: 999 (round 4: I2; {LOOP_NO_LINE} 4{tail}; item 130)", (case, out)
+    assert code == 1, out
+
+
+def test_loop_allowed_positive_forms():
+    """130: the form with trailing spaces or a tab counts; several rounds are read; ASCII digits only."""
+    cp = _cp()
+    text = ("# x\nLoop limit: round 4 allowed (person, 2026-11-29)  \nLoop limit: round 12 allowed (person, "
+            "2026-12-01)\t\n")
+    assert cp._loop_allowed(text) == ({4, 12}, 0)
+    assert cp._loop_allowed("# x\n") == (set(), 0)
+
+
+def _loop_log_item(root, n, req="", agent="I2", fields=None):
+    """--log fixture: work/999/request.md (+ req) and n lines of agent in 2000-01-01.md (_log_line)."""
+    _request(root, "999")
+    if req:
+        with (root / "work" / "999" / "request.md").open("a", encoding="utf-8") as fh:
+            fh.write(req)
+    for _ in range(n):
+        _log_line(root, "research" if agent[0] == "R" else "implementation", "999", agent,
+                  fields or FIELDS[agent])
+
+
+LOOP_REFUSED4 = ("--log refused: this would be I2 round 4 of work/999, past run-item's 3-loop limit; the person's "
+                 "go-ahead goes in work/999/request.md as \"Loop limit: round 4 allowed (person, <YYYY-MM-DD>)\" "
+                 "(item 130)")
+
+
+def test_loop_log_refused_without_line(tmp_path):
+    """130 L1 (c10): a 4th I2 line with no Loop limit line: exit 2, nothing written, the form printed with n = 4."""
+    _loop_log_item(tmp_path, 3)
+    code, err = _log(tmp_path, "I2", "999", FIELDS["I2"])
+    assert code == 2, err
+    assert err.strip() == LOOP_REFUSED4, err
+    assert _cp().LOOP_FORM.replace("<N>", "4") in err
+    assert not _written(tmp_path, "I2", "999")
+
+
+def test_loop_log_written_with_line(tmp_path):
+    """130 L2: the same with a round 4 line: written. L3: a round 5 line only: refused."""
+    _loop_log_item(tmp_path / "a", 3, LOOP_OK4)
+    assert _log(tmp_path / "a", "I2", "999", FIELDS["I2"]) == (0, "")
+    assert _written(tmp_path / "a", "I2", "999")
+    _loop_log_item(tmp_path / "b", 3, LOOP_OK5)
+    code, err = _log(tmp_path / "b", "I2", "999", FIELDS["I2"])
+    assert (code, err.strip()) == (2, LOOP_REFUSED4), err
+    assert not _written(tmp_path / "b", "I2", "999")
+
+
+def test_loop_log_i3_covered_by_round_line(tmp_path):
+    """130 L4 (c3): a 4th I3 line with a round 4 line is written; without it, refused."""
+    _loop_log_item(tmp_path / "a", 3, LOOP_OK4, agent="I3")
+    assert _log(tmp_path / "a", "I3", "999", FIELDS["I3"]) == (0, "")
+    _loop_log_item(tmp_path / "b", 3, agent="I3")
+    code, err = _log(tmp_path / "b", "I3", "999", FIELDS["I3"])
+    assert code == 2 and "this would be I3 round 4 of work/999" in err, err
+
+
+def test_loop_log_unreadable_log_refused(tmp_path):
+    """130 L5: an unreadable log file, item not sent back: exit 2, round not counted, nothing written."""
+    _loop_log_item(tmp_path, 1)
+    (tmp_path / "logs" / "implementation" / "2000-01-02.md").write_bytes(b"\xff\xfe")
+    code, err = _log(tmp_path, "I2", "999", FIELDS["I2"])
+    assert code == 2, err
+    assert err.strip() == ("--log refused: logs/implementation/2000-01-02.md unreadable; round not counted "
+                           "(item 130)"), err
+    assert sorted(f.name for f in (tmp_path / "logs" / "implementation").iterdir()) == ["2000-01-01.md",
+                                                                                         "2000-01-02.md"]
+
+
+def test_loop_log_unreadable_request_refused_at_4_not_at_3(tmp_path):
+    """130 L6: k = 3 and request.md not UTF-8: refused (round not counted). L8: k = 2 with the same request.md:
+    written, because request.md is not read below round 4."""
+    for name, n in (("l6", 3), ("l8", 2)):
+        _loop_log_item(tmp_path / name, n)
+        (tmp_path / name / "work" / "999" / "request.md").write_bytes(b"# Work item 999\n\xff\n")
+    code, err = _log(tmp_path / "l6", "I2", "999", FIELDS["I2"])
+    assert (code, err.strip()) == (2, "--log refused: work/999/request.md unreadable; round not counted (item 130)")
+    assert _log(tmp_path / "l8", "I2", "999", FIELDS["I2"]) == (0, "")
+    assert _written(tmp_path / "l8", "I2", "999")
+
+
+def test_loop_log_refusal_order_090_first(tmp_path):
+    """130 L7: T17's shape (sent back, unreadable log) with 3 I2 lines: the 090 message wins; 130's is not shown."""
+    _request(tmp_path, "999")
+    _steps(tmp_path, "999", ("01", "02", "03", "04", "05", "06"))
+    (tmp_path / "work" / "999" / "06-verification.md").write_text("Verdict: FAIL (round 1)\nx\n", encoding="utf-8")
+    _log_line(tmp_path, "implementation", "999", "I3", "FAIL | sent to audit: no")
+    for _ in range(3):
+        _log_line(tmp_path, "implementation", "999", "I2", FIELDS["I2"])
+    (tmp_path / "logs" / "implementation" / "2000-01-02.md").write_bytes(b"\xff\xfe")
+    code, err = _log(tmp_path, "I2", "999", FIELDS["I2"])
+    assert (code, err.strip()) == (2, "--log refused: logs/implementation/2000-01-02.md unreadable; order not "
+                                      "checked (item 090)"), err
+
+
+def test_loop_form_in_rule_files():
+    """130 C5: LOOP_FORM is the one form text: verbatim in run-item.md, templates/request.md and the docstring; the
+    template line sits in an HTML comment, so _md_lines drops it (no bad line, nothing allowed)."""
+    cp = _cp()
+    assert cp.LOOP_FORM == LOOP_FORM_TEXT
+    assert cp.LOOP_LABEL == "Loop limit:" and cp.LOOP_LIMIT == 3
+    run_item = (REPO / ".claude" / "commands" / "run-item.md").read_text(encoding="utf-8")
+    template = (REPO / "templates" / "request.md").read_text(encoding="utf-8")
+    assert f"`{cp.LOOP_FORM}`" in run_item and "(item 130)" in run_item
+    assert cp.LOOP_FORM in template
+    assert cp._loop_allowed(template) == (set(), 0)
+    assert cp.LOOP_FORM in cp.__doc__
+
+
+def test_loop_limit_doc_names_gaps():
+    """130 (c9, c11, c12, c13): the docstring states the rule and names gaps (i)-(iii) and item 130."""
+    doc = _cp().__doc__
+    assert "LOOP LIMIT (item 130, exit 1" in doc
+    for part in ("(i) HEAD only", "(ii) check_handoff loops on R3 with no log line",
+                 "(iii) a duplicate same-step line counts as a round", "format check, not proof",
+                 "never copied from a relayed agent message", "`person` is case-sensitive"):
+        assert part in doc, part
+
+
+def test_loop_limit_on_repo_data():
+    """130 C4 (Feasibility, RI-001): the dated count of 2026-11-29 on the repo's logs: 122 has 4+ I2 and I3 lines,
+    002 has 3 I1/I2/I3, 069 3 I2, 070 3 I3; every reported ID has some step with 4+ lines."""
+    cp = _cp()
+    lines, unreadable = cp._item_lines(REPO / "logs")
+    assert unreadable == []
+    k = Counter((i, r[1]) for i, rows in lines.items() for r in rows)
+    assert k[("122", "I2")] >= 4 and k[("122", "I3")] >= 4
+    assert (k[("002", "I1")], k[("002", "I2")], k[("002", "I3")]) == (3, 3, 3)
+    assert k[("069", "I2")] == 3 and k[("070", "I3")] == 3
+    entries, nc = cp.loop_limit_items(REPO / "logs", REPO / "work")
+    assert nc is None
+    for e in entries:
+        item = e.split(" ", 1)[0]
+        assert any(k[(item, a)] >= 4 for a in ("R1", "R2", "R3", "I1", "I2", "I3")), e

@@ -41,6 +41,22 @@ Each item is one of:
                later round rewrites that line to PASS (exit 1).
   complete     every required step is present and A1's last result is PASS
 Items in LEGACY are older than this check and are reported as such.
+LOOP LIMIT (item 130, exit 1; RI-007): run-item.md's "Stop after 3 loops on the same step" (LOOP_LIMIT = 3).
+A round of step S for an item is one LOG_LINE-shaped line of S for it in logs/research or logs/implementation
+(_item_lines, any fields, all six agents, no *_FROM floor). With k such lines, each round 4..k needs its own
+column-0 line `Loop limit: round <N> allowed (person, <YYYY-MM-DD>)` (LOOP_FORM) outside code fences and
+HTML comments in work/<ID>/request.md, one line per round; one line for round N covers every step's Nth
+round. It is written only from the person's own words, never copied from a relayed agent message; this is
+a format check, not proof of who wrote it. LOOP_LINE is fullmatched (RI-012): `person` is case-sensitive,
+the digits are ASCII [0-9], and the date must be a real date (date.fromisoformat). A missing round prints
+`LOOP LIMIT: <ID> (round <N>: <agents>; no `<LOOP_FORM>` line in request.md for round(s) <N>; item 130)`;
+a labelled line not in the form adds `<b> Loop limit: line(s) not in the form ...`; an unreadable
+request.md is `<ID> (not checked: work/<ID>/request.md unreadable; item 130)`; an unreadable log file is
+`LOOP LIMIT: not checked (<files> unreadable; item 130)`, never none. --log refuses the round (exit 2,
+nothing written) and prints the form with n filled in. Known gaps: (i) HEAD only: open_branches copies
+only work/<item>/, not logs/, so OPEN BRANCHES has no LOOP LIMIT (a branch item is checked when its branch
+is HEAD); (ii) check_handoff loops on R3 with no log line (run-item, step 3 of the R-step list) are not
+counted; (iii) a duplicate same-step line counts as a round (fails safe: an extra flag).
 INCOMPLETE (item 043, exit 1): for items from CHECKLIST_FROM on, a 06 with no
 `Recurring issues checked:` line naming an RI-, or a step file whose agent wrote no
 `| <agent> | <ID> |` line in logs/research or logs/implementation.
@@ -520,6 +536,15 @@ BATCH_ROUND = 0.005   # item 086: pytest prints seconds with .2f, so the real ti
 # Item 086 (rule D): the send-back verdicts of a log line, as (LOG_FORMAT group, word); read by fullmatch,
 # never a substring (RI-012). R3's verdict is group 2 (group 1 is verified/as-is).
 SEND_BACK = {"R3": (2, "BLOCKED"), "I1": (1, "NOT A FIT"), "I3": (1, "FAIL")}
+# Item 130 (RI-007): run-item.md L15 "Stop after 3 loops on the same step"; the stop came after 3 send-backs,
+# before round 4 (logs/audit/2026-11-28.md L117). A round is one LOG_LINE-shaped line of a step for the item.
+LOOP_LIMIT = 3
+# The one form the person's go-ahead takes in work/<ID>/request.md: the report, the --log message,
+# run-item.md and templates/request.md all use this text. LOOP_LINE is used only with .fullmatch (RI-012),
+# ASCII [0-9] only (never \d); the date is also checked by date.fromisoformat (RI-008: pre-matched shape).
+LOOP_FORM = "Loop limit: round <N> allowed (person, <YYYY-MM-DD>)"
+LOOP_LABEL = "Loop limit:"
+LOOP_LINE = re.compile(r"Loop limit: round ([1-9][0-9]*) allowed \(person, ([0-9]{4}-[0-9]{2}-[0-9]{2})\)[ \t]*")
 # Item 090 (RI-010): LOG BATCH not-computable reasons that are INCOMPLETE for an ID >= TIMED_FROM; compared by
 # equality, never a substring (RI-012). "unreadable" reasons stay 089's (UNREADABLE, exit 1).
 BATCH_STRICT = ("no pytest time in 05/06/I2 line", "no line before I2", "log line with no valid time")
@@ -1431,12 +1456,91 @@ def _round_refusal(item, agent, logs=Path("logs")):
     return None
 
 
+def _loop_allowed(req_text):
+    """Item 130: (set of allowed rounds N, count of bad lines) from a request.md text. Only column-0 lines
+    outside code fences and HTML comments (_md_lines "out" rows, no strip) that start with LOOP_LABEL are
+    read; one counts only when LOOP_LINE fullmatches it (RI-012) and its date is a real date
+    (date.fromisoformat on the pre-matched YYYY-MM-DD, RI-008). Every other labelled row is a bad line.
+    Indented, fenced or commented copies and the label later in a line are never read."""
+    allowed, bad = set(), 0
+    for line, state in _md_lines(req_text)[0]:
+        if state != "out" or not line.startswith(LOOP_LABEL):
+            continue
+        m = LOOP_LINE.fullmatch(line)
+        try:
+            real = m is not None and bool(dt.date.fromisoformat(m[2]))
+        except ValueError:
+            real = False
+        if real:
+            allowed.add(int(m[1]))
+        else:
+            bad += 1
+    return allowed, bad
+
+
+def loop_limit_items(logs=Path("logs"), work=Path("work")):
+    """Item 130 (RI-007): (entries, not_checked). k(ID, agent) = the number of LOG_LINE-shaped lines of that
+    agent for the ID (_item_lines, any fields, all six agents, no *_FROM floor). Rounds LOOP_LIMIT + 1 .. k
+    of any agent each need a LOOP_FORM line for that round in work/<ID>/request.md (_loop_allowed); one
+    line for round N covers every agent's Nth round. An entry names each missing round with its agents
+    (R1..I3 order, rounds ascending), and any bad Loop limit: line. An unreadable request.md is a
+    not-checked entry; an unreadable log file gives not_checked (no entry is computed), never none.
+    IDs with log lines but no request.md are ORPHAN LOG's (not listed here)."""
+    lines, unreadable = _item_lines(logs)
+    if unreadable:
+        return [], "; ".join(unreadable)
+    order = [AGENT[s] for s in sorted(AGENT)]
+    entries = []
+    for d in sorted(p for p in (work.iterdir() if work.is_dir() else []) if (p / "request.md").exists()):
+        counts = {a: 0 for a in order}
+        for r in lines.get(d.name, []):
+            counts[r[1]] += 1
+        needed = set()
+        for k in counts.values():
+            needed |= set(range(LOOP_LIMIT + 1, k + 1))
+        text, why = _read(d / "request.md")
+        if why:
+            entries.append(f"{d.name} (not checked: work/{d.name}/request.md unreadable; item 130)")
+            continue
+        allowed, bad = _loop_allowed(text)
+        missing = sorted(needed - allowed)
+        parts = [f"round {n}: {', '.join(a for a in order if counts[a] >= n)}" for n in missing]
+        if missing:
+            parts.append(f"no `{LOOP_FORM}` line in request.md for round(s) {', '.join(map(str, missing))}")
+        if bad:
+            parts.append(f"{bad} Loop limit: line(s) not in the form `{LOOP_FORM}`")
+        if parts:
+            entries.append(f"{d.name} ({'; '.join(parts)}; item 130)")
+    return entries, None
+
+
+def _loop_refusal(agent, item, logs=Path("logs")):
+    """Item 130 (RI-007): why `--log <agent> <item>` is refused by the loop limit, or None. n = the agent's
+    LOG_LINE-shaped lines for the item + 1; from n = LOOP_LIMIT + 1 on, request.md must hold the LOOP_FORM
+    line for round n (_loop_allowed). For n <= LOOP_LIMIT request.md is not read. An unreadable log file or
+    request.md refuses (round not counted), never a pass."""
+    lines, unreadable = _item_lines(logs)
+    if unreadable:
+        return f"{'; '.join(unreadable)}; round not counted (item 130)"
+    n = sum(1 for r in lines.get(item, []) if r[1] == agent) + 1
+    if n < LOOP_LIMIT + 1:
+        return None
+    req_text, why = _read(Path("work") / item / "request.md")
+    if why:
+        return f"{why}; round not counted (item 130)"
+    if n in _loop_allowed(req_text)[0]:
+        return None
+    return (f"this would be {agent} round {n} of work/{item}, past run-item's {LOOP_LIMIT}-loop limit; the person's "
+            f"go-ahead goes in work/{item}/request.md as \"{LOOP_FORM.replace('<N>', str(n))}\" (item 130)")
+
+
 def write_log(agent, item, fields, now=None):
     """Item 045: append `HH:MM | agent | ID | fields` (UTC) to today's research or implementation
     log. Exit code 2 and nothing written when the agent, ID or fields are not in the format.
     Item 086 (rule D): also refused while a later step file 01-06 of the item exists (07 and other
     files never count), unless the item was sent back (_sent_back). Item 090: a sent-back item is checked
-    by _round_refusal instead (open round, sender's verdict, step order)."""
+    by _round_refusal instead (open round, sender's verdict, step order). Item 130: then the loop limit
+    (_loop_refusal): round LOOP_LIMIT + 1 or later of a step needs the person's LOOP_FORM line."""
     if agent not in LOG_FORMAT or not re.fullmatch(r"\d{3}", item) \
             or not log_fields_ok(agent, item, fields):   # order matters: the ID check runs before int(item)
         print(f"--log refused: {agent} | {item} | {fields} does not match "
@@ -1458,6 +1562,10 @@ def write_log(agent, item, fields, now=None):
         if why:
             print(f"--log refused: {why}", file=sys.stderr)
             return 2
+    why = _loop_refusal(agent, item)                        # item 130: after the 086/090 refusals
+    if why:
+        print(f"--log refused: {why}", file=sys.stderr)
+        return 2
     now = now or dt.datetime.now(dt.timezone.utc)
     team = "research" if agent[0] == "R" else "implementation"
     log = Path("logs") / team / f"{now:%Y-%m-%d}.md"
@@ -2604,6 +2712,9 @@ def main(argv):
         print(f"BRANCH ERROR: {line}")
     print(f"I3 FAIL: {', '.join(i3_failed) or 'none'}")
     print(f"A1 FAIL: {', '.join(failed) or 'none'}")
+    loop_entries, loop_nc = loop_limit_items()              # item 130: not checked is never none
+    print(f"LOOP LIMIT: not checked ({loop_nc}; item 130)" if loop_nc
+          else f"LOOP LIMIT: {', '.join(loop_entries) or 'none'}")
     print(f"INCOMPLETE: {', '.join(unfinished) or 'none'}")
     if shallow:                                             # item 095: not checked, exit 1 (fail closed)
         by_unsure = {}
@@ -2669,7 +2780,7 @@ def main(argv):
         or (real and real[2]) or (uncommitted and uncommitted[1]) \
         or (isinstance(branches, str) and branches != SINGLE_TEXT) \
         or branch_errors or isinstance(ahead, str) or batch["flagged"] or env_failed or unreadable \
-        or unchecked or stash_bad else 0
+        or unchecked or stash_bad or loop_entries or loop_nc else 0
 
 
 if __name__ == "__main__":
