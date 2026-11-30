@@ -49,8 +49,16 @@ paragraph), where the test and every loader agree: a key with a tab before
 text that `str.splitlines()` splits at a form feed into a column-0 line with
 no key (`description: a`, form feed, `b`, ag1) are rejected; a plain value
 split at a next line character, U+0085, onto an indented continuation line
-(`description: a`, U+0085, `  b`, ag2) passes and loads. The shapes where
-they disagree are named in the Item 119 paragraph.
+(`description: a`, U+0085, `  b`, ag2) passes and loads. Shapes where they
+disagree are named in the Item 119 paragraph, at least one measured shape for
+each of these roots: text that `str.splitlines()` splits at a form feed,
+vertical tab, U+001C, U+001D, U+001E, U+0085, U+2028 or U+2029 (under kp5
+and kf3), and a column-0 `- ` item after an indented line under an earlier
+column-0 item (under kf2). Other shapes of the same roots can disagree too,
+and not all of them are named: for example a vertical tab that ends a line
+(`name: x`, vertical tab) passes while every loader raises, and U+0085 inside
+a single-quoted value (`description: 'a`, U+0085, `b'`) is rejected while
+every loader loads (work/126/05, 06).
 
 Item 104: a plain value (after a key or `- `, not quoted, not `[`/`{`, not a
 block header) may not hold `:` followed by a space, a tab or its end, outside
@@ -140,18 +148,21 @@ U+0001, `b`, `kp6_c0_inline`); a plain value starting with `@`
 `kp8_percent_value`) or the grave accent (`kp9_grave_value`). Known
 fail-closed false errors (every loader loads the file): block-scalar content
 one column past the dash of a `- |` item (`hooks:` / `- |` / ` x`,
-`kf1_block_item_one_col`); a column-0 `- ` item right after an indented plain
-line, compact-map line or `- |` content line at the node column of an earlier
-column-0 item (`hooks:` / `- a` / `  b` / `- c`, `kf2_col0_item_after_plain`;
-`hooks:` / `- a: x` / `  b: y` / `- c`; `hooks:` / `- |` / `  x` / `- c`); a
+`kf1_block_item_one_col`); a column-0 `- ` item right after one of these
+lines under an earlier column-0 item: a plain line at column 1 to 4 after a
+plain item (`hooks:` / `- a` / `  b` / `- c`, `kf2_col0_item_after_plain`),
+a plain line at column 3 or 4 after a compact-map item (`hooks:` / `- a: x` /
+`   b` / `- c`), a key line of the compact map at the item's node column
+(`hooks:` / `- a: x` / `  b: y` / `- c`), or a `- |` content line at the
+item's node column (`hooks:` / `- |` / `  x` / `- c`); a
 double-quoted value holding a next line character, U+0085 (also U+2028 or
 U+2029), which `str.splitlines()` splits at (`description: "a`, U+0085, `b"`,
 `kf3_nel_in_double_quote`); text after a closed quote or a closed flow value
 on a continuation line under a plain value (`description: x` / `  "a" b`,
 `kf4_text_after_quote_on_cont`; `description: x` / `  [a] b`,
 `kf5_text_after_flow_on_cont`). That does not show that no other file PyYAML
-rejects passes. This says nothing about what Claude Code does with such a
-file.
+rejects passes. That does not show that no other file PyYAML loads is
+rejected. This says nothing about what Claude Code does with such a file.
 """
 import re
 
