@@ -311,3 +311,189 @@ Recurring issues checked (each open or ESCALATED entry, plus the GUARDED ones th
 Sources: https://bugs.python.org/issue39474, https://mail.python.org/pipermail/python-checkins/2019-July/161639.html, https://mail.python.org/pipermail/new-bugs-announce/2018-April/032014.html, https://mail.python.org/pipermail/python-list/2021-April/902113.html
 
 Log fields: FIT WITH CHANGES | 7 files planned
+
+## Round 2 (2026-11-30, I1, after A1 FAIL)
+Input: logs/audit/2026-11-30-125.md (Result: FAIL; F-A error, F-B gap, q1 information), work/125/06-verification.md (PASS r2) and work/125/07-audit-task.md, plus the request, scripts/conjuncts.py and tests/test_conjuncts.py as built (4d9976b), tests/conjuncts_fixture_122.py, templates/build-plan.md and 05's dogfood output (L2614-L2671). I1 re-read logs/recurring-issues.md. Orchestrator ruling: the fix is in scope at plan level, no new R1-R3 round. No shell. Scratch dir (given by the orchestrator): /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i1-125-r3-nat2r5w_ (not used; no files written there).
+
+Fit verdict (round 2): FIT WITH CHANGES. Same scope as round 1 (process tooling; no ccbot/, config/ or order path; no rule the person follows changes). Round 2 adds one body kind to the lister and four kinds of tests. Only scripts/conjuncts.py and tests/test_conjuncts.py change. templates/build-plan.md, i2-builder.md and i3-verifier.md do **not** change: Grep for `opnd`, `KEY_RE` and `if/while` over templates/ and .claude/agents/ finds no line that names the key kinds (the round 1 template line says "one mutant row per printed key", so a new kind is covered by that text as written). The A1 FAIL shows round 1 had a fit gap: the new template line is narrower than the old one ("one mutant per ... if/while test") for bare tests. R2-1 closes it.
+
+**Base for round 2.** I2 builds on HEAD of daily-fixes/2026-11-29 (the r2 code is e0cc72c's scripts/conjuncts.py plus c9be366's tests). 05 names that HEAD sha under a new round heading (ROUND_BUILD_HEADING form, item 098).
+
+### Extra research (round 2)
+5. **Where the test expressions are in the AST.** The abstract grammar gives `If(expr test, ...)`, `While(expr test, ...)`, `IfExp(expr test, expr body, expr orelse)`, `Assert(expr test, expr? msg)`, `comprehension = (expr target, expr iter, expr* ifs, int is_async)` and `match_case = (pattern pattern, expr? guard, stmt* body)`. So a comprehension can have zero or more `ifs`, and `guard` is None when a case has no `if` (two absent cases, pinned in R2-1). `comprehension` and `match_case` are neither `ast.expr` nor `ast.stmt`, so the new code must look at them before `body_items`' `continue` at L183, the same way the BoolOp operand line L181-L182 already does. An `elif` is an `If` in `orelse` (A1 checked this locally on 3.11 and 3.13), so the walk reaches it with no special case. Source: https://docs.python.org/3/library/ast.html (abstract grammar block, fetched 2026-11-30).
+6. **KEY_RE edit and the dogfood keys.** `coverage` calls `KEY_RE.fullmatch`, so the KEY_RE pattern is a d1 regex source of the dogfood target (05 L2618-L2671: atoms `KEY_RE.1` to `KEY_RE.35`, with the kind branches `opnd` to `np` at `.6`-`.21`). Each new branch adds two atoms: the literal run and the branch. Put `test` at the end of the kind group, `(opnd|and|or|not|cmp|call|re|np|test)`. Then the existing branch keys `.6`-`.21` keep their ords, the new atoms are `.22` and `.23` (both `drop test`), and every atom after the group moves up by 2 (`@` `.22` → `.24`, ..., `[a-z-]*` `.35` → `.37`). Placing `test` anywhere else would also renumber the `re`/`np` branch keys. The two equivalent lines that name KEY_RE keys (r02/r03, `KEY_RE.2`) come before the group and do not change.
+
+### R2-1 (F-A): body kind `test`, op `negate`
+Rule c7 (new, a correction to 03 rule c; 03 row 63's claim "a guard is covered without naming it" is wrong for a bare guard, as A1 showed). For each test expression **T**:
+- `If.test`, `While.test`, `IfExp.test`, `Assert.test`;
+- each element of `comprehension.ifs` (zero or more);
+- `match_case.guard` when it is not None,
+
+if T is **not already keyed**, the item `(T, "test", ("negate",))` is added when T's lineno is in the window. "Already keyed" means T is an `ast.BoolOp`, an `ast.Compare`, an `ast.UnaryOp` with `ast.Not`, or an `ast.Call` for which `_call_ops(T)` is not None. Every other test is keyed: Name, Attribute, Subscript, other-call, NamedExpr, Constant, BinOp, and so on. T's own NOT LISTED count is unchanged: `if xs[0]:` still counts one subscript and now also gets a `test` key. The op `negate` means the mutant `if T:` → `if not T:` (for a guard, `case p if not T:`).
+
+Code changes in scripts/conjuncts.py:
+- `KEY_RE`: kind group `(opnd|and|or|not|cmp|call|re|np|test)` (research 6). Fullmatch only, as before.
+- `KINDS = ("opnd", "and", "or", "not", "cmp", "call", "test")`. This is the C3 rank. A test item never ties exactly with another item, because a keyed test node is excluded and a bare one is no other item, but the rank keeps `KINDS.index` total.
+- New helper `_tests(node)`: returns `[node.test]` for If/While/IfExp/Assert, `node.ifs` for `ast.comprehension`, `[node.guard]` for `ast.match_case` when the guard is not None, and `[]` otherwise. New helper `_keyed(t)`: the "already keyed" test above.
+- In `body_items`, inside the walk and before the `continue` at L183: `items += [(t, "test", ("negate",)) for t in _tests(node) if not _keyed(t) and _in(t, window)]`.
+- Docstring: rule c gets c7 (the text above, short form). Rule f's rank list gets `test`. The "Known gaps" stay. Add one sentence: "a test that is already keyed (BoolOp, Compare, not, listed Call) gets no `test` key; its own keys are its mutants."
+
+Feasibility (RI-001; the filter is "a test not already keyed"). Dated, non-zero counts:
+- 3 in the frozen 122 function. My read of tests/conjuncts_fixture_122.py on 2026-11-30: def at L7; `if bad:` L27 (+20), `if table:` L41 (+34), `if twice:` L53 (+46). Every other test in L21-L60 is a BoolOp, a Compare or a `not`.
+- 1 in the dogfood target `coverage`: `m[1] if m else ...` at L409, def at L401, so +8.
+- 147 in 43 functions of scripts/check_pipeline.py (A1 probe/bare.py, 2026-11-30; information only).
+
+Each is pinned by r-a2 and the dogfood below.
+
+Tests (all in tests/test_conjuncts.py; each expected text is derived here by hand from c7, never pasted from lister output, item 119):
+
+**BT, every test source (pins A1 probe p1's three shapes and the rest).** Fixture BT, function `bt`. Line 1 is the def:
+```
+def bt(a, b, xs, m):
+    if a:
+        pass
+    elif b:
+        pass
+    while b.flag:
+        b = b.next
+    ys = [x for x in xs if x]
+    z = a if xs[0] else b
+    assert m.ok
+    match m:
+        case [y] if y:
+            pass
+        case _ if len(m):
+            pass
+        case _:
+            pass
+    return [x for x in xs]
+```
+Expected stdout, exact (exit 0):
+```
+bt/test@+1.1:negate a
+bt/test@+3.1:negate b
+bt/test@+5.1:negate b.flag
+bt/test@+7.1:negate x
+bt/test@+8.1:negate xs[0]
+bt/test@+9.1:negate m.ok
+bt/test@+11.1:negate y
+bt/test@+13.1:negate len(m)
+NOT LISTED other-call 1
+NOT LISTED subscript 1
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 1
+CONJUNCTS 8
+```
+How these were derived:
+- `if a:` (L2), `while b.flag:` (L6) and `[x for x in xs if x]` (L8) are A1's three probe shapes: a Name, an Attribute and a comprehension `if`.
+- `elif b:` (L4) is the If in `orelse`. `xs[0]` (L9) is an IfExp test and a Subscript: it counts subscript 1, and its `0` counts int-constant 1. `m.ok` (L10) is an Assert test.
+- `y` (L12) is a Name guard. `len(m)` (L14) is an other-call guard: it counts other-call 1 and is still keyed, because it is not a listed Call.
+- `case _:` (L16, guard None) and `[x for x in xs]` (L18, empty `ifs`) are the two absent cases. They add nothing and must not crash.
+- The match patterns `[y]` and `_` are pattern nodes, not expressions, so nothing is counted for them.
+
+**NT, keyed tests get no `test` key.** Fixture `def nt(a, s):\n    if not a:\n        return s\n    while a > 1:\n        a = a.prev\n`. Expected (exit 0): `nt/not@+1.1:drop not a`, `nt/cmp@+3.1:ge a > 1`, `nt/cmp@+3.1:le a > 1`, then `NOT LISTED other-call 0`, `subscript 0`, `binop 0`, `augassign 0`, `int-constant 1`, then `CONJUNCTS 3`. P1 stays exactly as above. Its tests are a BoolOp (L8), a listed Call in a comprehension (L10, `x.strip()`), a Compare (L11), a listed Call in an Assert (L13) and a listed Call in an IfExp (L14), so P1 already pins "no `test` key for a BoolOp test or a listed-Call test". No existing fixture (FX, T, M, g1, h1, e-fixtures, P4, LONG_SRC, the k18 source) has a bare test (Grep of tests/test_conjuncts.py for `if`/`while`/`assert`/`case` in the fixtures: only FX L28-L34), so every existing expected text is unchanged.
+
+**w2, the window applies to the test node.** BT with `--lines 6-8` → `bt/test@+5.1:negate b.flag`, `bt/test@+7.1:negate x`, the five NOT LISTED lines at 0 (line 7 is `b = b.next`: Attribute only), `CONJUNCTS 2`. Line 6 (A) is in and line 8 (B) is in. Line 4 (`elif b`) and line 9 (`xs[0]`) are out, which pins both bounds.
+
+**k21, `test` keys are key shapes for `--check`.** BT with `--check` on a `_table` of BT's 8 keys → BT's output plus `CHECK 8 of 8 listed covered, 0 missing, 0 unknown`, exit 0. The same table without `bt/test@+1.1:negate` → `MISSING bt/test@+1.1:negate`, `CHECK 7 of 8 listed covered, 1 missing, 0 unknown`, exit 1.
+
+**r-a2, the replay keys at 122's +20, +34, +46.** In `test_replay_ra_122_parts_have_keys`, the lines of the output that contain `/test@` equal exactly, in this order:
+- `mutant_rows_problems/test@+20.1:negate bad`
+- `mutant_rows_problems/test@+34.1:negate table`
+- `mutant_rows_problems/test@+46.1:negate twice`
+
+The REPLAY list stays at its 21 pairs (the A1-measured 21, not 04 r-a's typed "22"). The `/test@` assertion is separate, so the 21 assert is not edited. r-b needs no edit: its MISSING count is read from the printed CONJUNCTS n, which goes up by 3.
+
+Mutant ids for R2-1 (ids only; the count comes from the runner's ROWS line):
+- mt1: If test skipped (BT +1, +3).
+- mt2: While test skipped (BT +5).
+- mt3: comprehension `ifs` skipped (BT +7).
+- mt4: IfExp skipped (BT +8).
+- mt5: Assert skipped (BT +9).
+- mt6: match guard skipped (BT +11, +13).
+- mt7: the guard `is not None` check removed (BT crashes on `case _:`).
+- mt8: `_keyed` always False (P1 and NT gain `test` lines).
+- mt9: the Not clause removed from `_keyed` (NT).
+- mt10: the Compare clause removed (NT, P1 L11).
+- mt11: the BoolOp clause removed (P1 L8).
+- mt12: the listed-Call clause `_call_ops(t) is not None` changed to `True` (BT `len(m)` lost).
+- mt12b: the listed-Call clause removed (P1 gains `test` keys at +3, +6, +7).
+- mt13: the `_in(t, window)` check removed (w2).
+- mt14: `test` dropped from KINDS (crash in `KINDS.index`, BT).
+- mt15: `|test` removed from KEY_RE (k21: the rows are no longer key shapes, so the key is MISSING).
+
+Each row pastes the RI-015 env line.
+
+### R2-2 (F-B): duplicate UNKNOWN, first sight only
+**k23** (new): `_table(P1_KEYS, ["fx/cmp@+99.1:gt", "fx/cmp@+99.1:gt"])` → `(1, [*P1, "UNKNOWN fx/cmp@+99.1:gt", _check_line(45, 0, 1)])`. Exactly one UNKNOWN line and `1 unknown`. A second parametrized case puts one such row in each of two md files (`_check(tmp_path, capsys, md_a, md_b)`) and expects the same output, because the mds are pooled (rule h). This kills A1's `a1-dup-unknown` (`elif key not in unknown:` → `else:`, which prints two UNKNOWN lines and `2 unknown`). The C6 text "first sight, no repeats" was already in round 1's plan. Only the test is new, and the code does not change.
+
+### R2-3 (optional q1 pin, taken)
+**q1** (new, closes A1 follow-up 1): `def f(a):\n    return int(*a)\n` → `(2, ["ERROR empty window: lines 1-2 in f"])`. `int(*a)` is an other-call (the Starred check in `_call_ops` L157), so there is no key and the window is empty. This kills 06 r2 probe q1 (the mutant prints `CONJUNCTS 1`, exit 0). A1 follow-up 2 (the `|key|` no-space row) is not taken: the orchestrator did not rule it in, and it fails closed.
+
+### Dogfood and replay counts change (I2 re-measures; nothing is copied)
+Only `coverage` is a dogfood target (C8). The hand-derived expectation is `CONJUNCTS 78`, up from 75:
+- +1 `coverage/test@+8.1:negate m`, the mutant `m[1] if not m else ...`. On a table row m is None, so `m[1]` raises TypeError (crash, k1). An equivalent line is no longer read (k4).
+- +2 `coverage/re@KEY_RE.22:drop test` and `coverage/re@KEY_RE.23:drop test`. Expected KILLED by k21: with the branch gone or empty, `bt/test@...` is not a key shape, so it is MISSING.
+- KEY_RE `.22`-`.35` are renamed `.24`-`.37` (research 6). The mutation in each of those rows is the same as before, but the row id is the printed key, so 05's rows for them get the new keys and are re-run in the new rows file.
+- The group atom `KEY_RE.5:drop` keeps its key, and its segment text gains `|test`.
+
+If the printed n is not 78, 05 says why under a Deviation heading. The printed number stands; I2 does not adjust it to match. The dogfood `--check work/125/05-build-report.md` must exit 0 with the CHECK line as printed. The step-8 real runs (`mutant_rows_problems` on HEAD and the `incomplete()` block) and r-b's CONJUNCTS also change. They are information, pasted whole.
+
+### Commit order for I2 (orchestrator ruling; run-item L19, 124 R2-1)
+1. One commit with scripts/conjuncts.py, tests/test_conjuncts.py and work/125/05-build-report.md, using explicit paths. 05 holds at least the new round heading, the base sha, the files changed and the suite output. No code-only commit at any point.
+2. Run `scripts/mutants.py --ref <that sha>`, with the R2 rows (mt1-mt15, mt12b, a1-dup-unknown, q1, and every new or renamed `coverage` key row).
+3. A later commit with the runner output, the `Mutant rows:` marker and table, and the dogfood outputs in 05, and then the `--log I2` line through scripts/commit_step.py.
+
+### Rule trace (round 2)
+One row per conjunct kind the request names (request → rule → test), as A1 asked under F-A. Then one row per round 2 change.
+
+| Request kind or round 2 rule | Plan line, or DROPPED: <reason> |
+|---|---|
+| Request "and/or operand" | Rules c1 (`opnd`, drop) and c2 (`and`/`or`, swap) → P1 L8 opnd/and/or lines, g1, r-a x6/x7 and A-mkstate/A-eof |
+| Request "comparison" | Rule c5 and table T1 → P1 (`<`, `<=`, `>`, `is`, `in`), P2 (`==`, `!=`, `>=`, `is not`, `not in`), NT `a > 1`, r-a q18 |
+| Request "if/while test" | Rule c7 (new, R2-1) for a bare test. A keyed test goes through c1-c5 (BoolOp, Compare, not, listed Call) → BT (If, elif, While, comprehension `if`, IfExp, Assert, match guard: Name and other-call), NT and P1 (keyed tests get no `test` key), w2, k21, r-a2 (+20, +34, +46) |
+| Request "regex part" | Rules d1/d2, e and table T2 → P1 P/Q/R and inline atoms, P3 np reasons, P4, r-a regex keys (r1, r3-r5, q3-q8) |
+| Request "a row missing for a listed conjunct is flagged" | Rule h → k2, k3, k21 (second leg), r-b |
+| F-A: rule c7 Feasibility (3 / 1 / 147 dated counts) | BT pins 8 keys, r-a2 pins 122's 3, dogfood `coverage/test@+8.1` pins 1. The 147 is A1's information |
+| F-A: optional inputs `match_case.guard` (None) and `comprehension.ifs` (empty) | BT L16 `case _:` and L18 `[x for x in xs]` (absent cases, no key, no crash); mt7 |
+| F-A: KEY_RE gains `test` (research 6) | k21; mt15; the dogfood KEY_RE `.22`/`.23` rows |
+| F-A: KINDS rank gains `test` | mt14 (BT crash) |
+| F-A: template/agent text | DROPPED: no template or agent line names the key kinds (Grep 2026-11-30), so no text change. "One mutant row per printed key" covers `test` as written |
+| F-A: A1's process guardrail (Rule trace row per request kind) | Done in this 04 (the first five rows above). Making it a template rule is a RULE_PATHS change outside "touch only work/125": DROPPED for this item, suggested as a follow-up below |
+| F-B: C6 "first sight, no repeats" | k23 (one md, and two pooled mds) |
+| q1 (A1 follow-up 1) | q1 pin |
+| A1 follow-up 2 (`|key|` no space) | DROPPED: not ruled in, fails closed; stays a follow-up |
+| Commit order | Steps 1-3 above |
+
+### Guardrail tests (round 2)
+- Feasibility: rule c7 → BT (8 keys), r-a2 (122's 3 keys at +20/+34/+46) and the dogfood `coverage/test@+8.1:negate`.
+- Missing inputs: guard None → BT `case _:`; `ifs` empty → BT L18; an Assert with no msg → BT L10 (msg absent, test keyed).
+- Compound checks: `scripts/conjuncts.py::coverage` as in round 1 (same line, same rules). Expected `CONJUNCTS 78`, measured by I2. Every new or renamed key gets a row or a column-0 `equivalent:`. NOT LISTED kinds with n > 0 keep round 1's hand rows.
+- Info rows: the step-8 real-run CONJUNCTS and r-b's n go up. They are pasted, not compared to a typed number.
+- Guard flags: none.
+- Mutant ids: mt1-mt15, mt12b, a1-dup-unknown, q1, plus the dogfood key rows.
+
+### Expected result (round 2)
+- A bare if/while/IfExp/Assert test, comprehension `if` or match guard prints one `<function>/test@<loc>.<ord>:negate <segment>` key. A keyed test prints none. BT, NT, w2, k21, k23 and q1 equal this section's texts. P1, P2, P3, g1, h1, w1 and every k-test are unchanged.
+- On the frozen 122 function the output has the 21 round 1 pairs plus exactly the three `test` keys at +20, +34 and +46. So the request's "if/while test" kind is listed, and I2 is asked for a mutant on `if bad:`.
+- `--check` prints one UNKNOWN line per unlisted key, however many rows name it.
+- Full suite green. The dogfood `--check 05` on `coverage` exits 0. Every mt row and a1-dup-unknown and q1 is KILLED, or has a measured `equivalent:` reason.
+
+### Follow-up (suggested request text; no work/ dir created)
+- EFFICIENCY: "templates/build-plan.md Rule trace: add one row per kind or case the request's 'What we want' names (request → rule → test), so a kind dropped between R1 and 03 shows as a missing row (item 125 A1 F-A root cause)." This is a RULE_PATHS change and needs the person's OK.
+
+Recurring issues checked (round 2; each open or ESCALATED entry, plus the GUARDED ones this round touches):
+- RI-001 (ESCALATED): rule c7 is a filter with dated, non-zero counts (3 frozen-122 tests, 1 in `coverage`, 147 in check_pipeline.py by A1, all 2026-11-30). Each is pinned (BT, r-a2, dogfood). The window on test nodes is pinned by w2.
+- RI-014 (OPEN): unchanged. The lister has no git path.
+- RI-016 (OPEN): mutants run only through scripts/mutants.py `--ref` at the commit that holds code and 05 (commit order step 1), with BASE exit 0 and the sha256 file check.
+- RI-002 (GUARDED): F-A was a fail-open in the guardrail itself (a decision with no key and no count). c7 gives every bare test a key. The two absent cases are pinned.
+- RI-006 (GUARDED): 78, 8, 3 and 2 are hand-derived expectations for tests. 05 pastes the printed CONJUNCTS, CHECK and ROWS. A mismatch is a Deviation, never an edit to fit.
+- RI-010 (GUARDED): this round adds the request-kind rows to the Rule trace, so the request's kinds are traced back.
+- RI-012 (GUARDED): KEY_RE stays fullmatch only. k21's second leg and k23 are negative tests.
+- RI-015 (GUARDED): the env line is pasted per mutant row.
+- RI-008 (GUARDED): `ast.match_case` exists from 3.10, the project's minimum (3.10+). py_compile runs on 3.11. The BT fixture uses `match`, so it needs a 3.10+ parser, which every supported Python has.
+
+Sources: https://docs.python.org/3/library/ast.html
+
+Log fields: FIT WITH CHANGES | 2 files planned
