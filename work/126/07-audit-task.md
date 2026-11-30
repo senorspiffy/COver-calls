@@ -18,3 +18,4 @@ I3 PASS (round 3) at build 8aee35f on daily-fixes/2026-11-29 (rounds: r1 I3 PASS
 5. **Still unnamed, covered by the open wording.** Y4, Z5, Z6, Y7, Z8 (KP) and Y5, Z7 (KF) from 06 r2; H-2b and H-3 from 05 r1. Decide whether a note under RI-002 is enough (near miss, not counted).
 6. **Repo check.** `test_repo_pipeline_has_no_skipped_items` fails at 8aee35f only on `I3 FAIL: 122, 126` (before this PASS), `LOOP LIMIT: 122` and `UNTRACKED CHANGE: ab4effa` (item 124). Suite: 1 failed, 1472 passed, 1 skipped in both 05 r3 and 06 r3.
 7. **Environment / RI-015.** The full suite's child check_pipeline processes wrote `scripts/__pycache__/check_pipeline.cpython-313.pyc` into the worktree. python3.10 is not on PATH, and 6.0.1 has no libyaml (no CSafe column).
+A1 result: PASS (2026-11-30, logs/audit/2026-11-30-126.md Round 3)
