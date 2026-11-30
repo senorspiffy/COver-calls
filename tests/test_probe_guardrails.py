@@ -234,6 +234,36 @@ def test_classify_missing_or_bad_junit(tmp_path):
     assert pg.junit_key("tests/test_x.py::test_y[1-a]") == ("tests.test_x", "test_y[1-a]")
 
 
+_NAMED = b'<testcase classname="tests.test_mod" name="test_f"/>'
+
+
+@pytest.mark.parametrize("bad", [
+    b'<testcase time="0.000"/>',
+    b'<testcase name="test_g" time="0"/>',
+    b'<testcase classname="tests.test_mod" time="0"/>',
+    b'<testcase classname="tests.test_mod" name="" time="0"/>',
+], ids=["no-attrs", "no-classname", "no-name", "empty-name"])
+def test_read_junit_refuses_testcase_naming_no_test(tmp_path, bad):
+    """Item 131 (RI-016 R2-a): a <testcase> with no or empty `name`, or no `classname`
+    attribute, names no test; it is refused, never read as a passed id ('', '')."""
+    p = tmp_path / "j.xml"
+    p.write_bytes(b"<testsuites><testsuite>" + _NAMED + bad + b"</testsuite></testsuites>")
+    with pytest.raises(pg.JunitError):
+        pg.read_junit(p)
+    assert pg.classify(0, p, "tests/test_mod.py::test_f", None) == ("ERROR (no junit result)", None)
+
+
+def test_read_junit_reads_empty_classname(tmp_path):
+    """Item 131 known pass: `classname=""` is what pytest writes for a whole-file report
+    (junit_key of a file node id); it is read as is."""
+    p = tmp_path / "j.xml"
+    p.write_bytes(b"<testsuites><testsuite>" + _NAMED
+                  + b'<testcase classname="" name="tests.test_x"><skipped message="collection skipped"/>'
+                  b"</testcase></testsuite></testsuites>")
+    assert pg.read_junit(p) == {("tests.test_mod", "test_f"): "passed", ("", "tests.test_x"): "skipped"}
+    assert pg.junit_key("tests/test_x.py") == ("", "tests.test_x")
+
+
 @NO_GIT
 def test_unrestored_worktree_stops(tmp_path, capsys, monkeypatch):
     root = _fixture(tmp_path)

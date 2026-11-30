@@ -164,13 +164,14 @@ EXIT_HOOK = "def pytest_sessionfinish(session, exitstatus):\n    session.exitsta
 @pytest.mark.parametrize("shape", ["exit", "hook"])
 def test_b2_base_exit_1_with_0_failed_stops(tmp_path, capsys, monkeypatch, shape):
     """Round 2 (06 F-3, RI-016 122 shape): pytest exits 1 with no failed and no error id (pytest.exit with
-    returncode=1, which also stops the pass early; or a sessionfinish hook). BASE is an error, never exit 0."""
+    returncode=1, which also stops the pass early; or a sessionfinish hook). BASE is an error, never exit 0.
+    [hook] is that shape; [exit] stops at the nameless testcase, item 131."""
     if shape == "exit":
         monkeypatch.setitem(FILES, "tests/test_exit.py", EXIT_TEST)
         paths, files = ("tests/test_exit.py",), ("pkg/mod.py", "tests/test_exit.py")
         # Measured (pytest 9.1.1): the junit holds test_ok and a nameless `<testcase time="0.000" />` for the
-        # aborted test_zz, which read_junit counts as a passed id, so 2 passed (05 round 2, Deviation R2-a).
-        select, why = "SELECT tests/test_exit.py", "exit 1, 0 failed, 2 passed, 0 errors, 0 skipped"
+        # aborted test_zz; read_junit refuses it (item 131), so BASE has no junit result.
+        select, why = "SELECT tests/test_exit.py", "no junit result"
     else:
         monkeypatch.setitem(FILES, "tests/conftest.py", EXIT_HOOK)
         paths, files = PATHS, ("pkg/mod.py", "tests/conftest.py", "tests/test_mod.py", "tests/test_tab.py")
@@ -180,6 +181,31 @@ def test_b2_base_exit_1_with_0_failed_stops(tmp_path, capsys, monkeypatch, shape
     _expect(lines, _head(root, files) + [re.escape(select), f"ENV True {P}", re.escape(f"BASE ERROR ({why})")])
     assert code == 2
     assert not any(ln.startswith("BASE exit 0") for ln in lines), lines
+
+
+@NO_GIT
+def test_b3_base_exit_0_aborted_stops(tmp_path, capsys, monkeypatch):
+    """R2-a (item 131): pytest.exit(returncode=0) aborts the pass with exit 0; the nameless testcase is
+    refused, never a passed id."""
+    monkeypatch.setitem(FILES, "tests/test_exit.py", EXIT_TEST.replace("returncode=1", "returncode=0"))
+    root = _fixture(tmp_path)
+    code, lines = _main(root, tmp_path, capsys, [_row("k1", "return 1", "return 2")], paths=("tests/test_exit.py",))
+    _expect(lines, _head(root, ("pkg/mod.py", "tests/test_exit.py")) + [
+        re.escape("SELECT tests/test_exit.py"), f"ENV True {P}", re.escape("BASE ERROR (no junit result)")])
+    assert code == 2
+    assert not any(ln.startswith("BASE exit 0") for ln in lines), lines
+
+
+@NO_GIT
+def test_b3r_row_exit_0_aborted_is_error(tmp_path, capsys):
+    """R2-a (item 131): a row whose run aborts with pytest.exit(returncode=0) leaves a nameless testcase; the
+    row is ERROR (no junit result), never SURVIVED."""
+    root = _fixture(tmp_path)
+    code, lines = _main(root, tmp_path, capsys,
+                        [_row("k1", "return 1", "return __import__(\"pytest\").exit(\"stop\", returncode=0)")])
+    _expect(lines, _head(root) + [SELECT] + _base(root) + [
+        re.escape("k1 ERROR (no junit result) | counts n/a | ENV True ") + P, RESTORED, "ROWS 1"])
+    assert code == 1
 
 
 @NO_GIT
