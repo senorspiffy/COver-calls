@@ -12,3 +12,4 @@ I3 PASS (round 1) at build 22c4983 (branch HEAD db1426a; the commits after the b
    - On an env without `-u`, it exits 125 and fails closed. This is not tested (04 DROPPED, with a reason).
    - The compile test ran with python3.11 only. python3.10 is not on PATH.
 7. **First real use.** The next I2 round after merge should paste the NEW listing with `git exit 0`, ideally once from a subfolder, and get the same `<n>`.
+A1 result: PASS (2026-11-30, logs/audit/2026-11-30-128.md)
