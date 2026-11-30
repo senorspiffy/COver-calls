@@ -8,3 +8,4 @@ I3 PASS (round 1) at build commit 2181689 on daily-fixes/2026-11-29. Things to l
 6. **Known gaps stated in the docstring.** (i) HEAD only: open_branches copies only work/<item>/, so OPEN BRANCHES shows no LOOP LIMIT (F14 pins it); (ii) unlogged check_handoff loops on R3 are not counted (F15); (iii) a duplicate same-step line counts as a round (F12, fails safe). The check is a format check, not proof of who wrote the line.
 7. **Shared files.** 124, 125, 127 and 128 also edit scripts/check_pipeline.py / tests/test_pipeline_check.py. After merge, run `-k "loop or round_unreadable_log_refused or untimed_refused_from_090"` (39 passed expected) and the real repo check (exactly one LOOP LIMIT entry, 122, until the person writes the line).
 8. **Mutant re-run on main.** One behaviour mutant from 06 (e.g. `m-ge5` or `m-any-N`) and one text-form mutant (`m-search` or `m-icase-person`) should still fail a named test.
+A1 result: PASS (2026-11-30, logs/audit/2026-11-30-130.md)
