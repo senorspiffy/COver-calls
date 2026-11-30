@@ -154,6 +154,49 @@ def test_b_red_base_stops_before_rows(tmp_path, capsys):
     assert code == 2
 
 
+EXIT_TEST = ("import pytest\n\n\ndef test_ok():\n    assert True\n\n\n"
+             "def test_zz():\n    pytest.exit(\"stop\", returncode=1)\n\n\ndef test_zzz():\n    assert True\n")
+EXIT_HOOK = "def pytest_sessionfinish(session, exitstatus):\n    session.exitstatus = 1\n"
+
+
+@NO_GIT
+@pytest.mark.parametrize("shape", ["exit", "hook"])
+def test_b2_base_exit_1_with_0_failed_stops(tmp_path, capsys, monkeypatch, shape):
+    """Round 2 (06 F-3, RI-016 122 shape): pytest exits 1 with no failed and no error id (pytest.exit with
+    returncode=1, which also stops the pass early; or a sessionfinish hook). BASE is an error, never exit 0."""
+    if shape == "exit":
+        monkeypatch.setitem(FILES, "tests/test_exit.py", EXIT_TEST)
+        paths, files = ("tests/test_exit.py",), ("pkg/mod.py", "tests/test_exit.py")
+        # Measured (pytest 9.1.1): the junit holds test_ok and a nameless `<testcase time="0.000" />` for the
+        # aborted test_zz, which read_junit counts as a passed id, so 2 passed (05 round 2, Deviation R2-a).
+        select, why = "SELECT tests/test_exit.py", "exit 1, 0 failed, 2 passed, 0 errors, 0 skipped"
+    else:
+        monkeypatch.setitem(FILES, "tests/conftest.py", EXIT_HOOK)
+        paths, files = PATHS, ("pkg/mod.py", "tests/conftest.py", "tests/test_mod.py", "tests/test_tab.py")
+        select, why = "SELECT tests/test_mod.py tests/test_tab.py", "exit 1, 0 failed, 5 passed, 0 errors, 1 skipped"
+    root = _fixture(tmp_path)
+    code, lines = _main(root, tmp_path, capsys, [_row("k1", "return 1", "return 2")], paths=paths)
+    _expect(lines, _head(root, files) + [re.escape(select), f"ENV True {P}", re.escape(f"BASE ERROR ({why})")])
+    assert code == 2
+    assert not any(ln.startswith("BASE exit 0") for ln in lines), lines
+
+
+@NO_GIT
+def test_b2r_row_exit_1_with_0_failed_is_error(tmp_path, capsys, monkeypatch):
+    """Round 2 (R9 "exit 1 and 0 failed"): a row whose run exits 1 with the same ids and no failed id is a row
+    ERROR, never SURVIVED."""
+    monkeypatch.setitem(FILES, "tests/conftest.py", "def pytest_sessionfinish(session, exitstatus):\n"
+                                                    "    pass  # hook-124\n")
+    root = _fixture(tmp_path)
+    code, lines = _main(root, tmp_path, capsys,
+                        [_row("b2r", "    pass  # hook-124", "    session.exitstatus = 1", file="tests/conftest.py")])
+    _expect(lines, _head(root, ("tests/conftest.py", "tests/test_mod.py", "tests/test_tab.py"))   # no row on pkg/mod.py
+            + [SELECT] + _base(root) + [
+                rf"b2r ERROR \(exit 1 with 0 failed\) \| 0 failed of 6 ids \| ENV True {P}",
+                f"RESTORED tests/conftest\\.py sha256 {HEX}{{12}}", "ROWS 1"])
+    assert code == 1
+
+
 @NO_GIT
 @pytest.mark.parametrize("k, why", [("nosuch", "pytest exit 5"), ("test_flag", "0 passed")], ids=["c", "c2"])
 def test_c_base_selects_nothing_passing(tmp_path, capsys, k, why):
@@ -300,6 +343,37 @@ def test_m_env_line_mismatch_stops_before_base(tmp_path, capsys, monkeypatch):
     code, lines = _main(root, tmp_path, capsys, [_row("k1", "return 1", "return 2")])
     _expect(lines, _head(root) + [SELECT, re.escape("ENV ERROR (got 'False None')")])
     assert code == 2
+
+
+@NO_GIT
+@pytest.mark.parametrize("got", ["", "True"], ids=["empty", "true-only"])
+def test_m2_env_line_part_of_expected_stops_before_base(tmp_path, capsys, monkeypatch, got):
+    """Round 2 (06 F-2, RI-002/RI-012): an env line that is part of the expected text (the child printed nothing,
+    or a cut-off `True`) is an ENV ERROR, never a pass."""
+    root = _fixture(tmp_path)
+    monkeypatch.setattr(mutants, "_env_line", lambda env, wt, timeout: got)
+    code, lines = _main(root, tmp_path, capsys, [_row("k1", "return 1", "return 2")])
+    _expect(lines, _head(root) + [SELECT, re.escape(f"ENV ERROR (got '{got}')")])
+    assert code == 2
+
+
+@NO_GIT
+@pytest.mark.parametrize("got", ["", "True"], ids=["empty", "true-only"])
+def test_m2r_row_env_line_part_of_expected_is_row_error(tmp_path, capsys, monkeypatch, got):
+    """Round 2 (06 F-2, row twin): BASE gets the real env line; the row's env line is part of the expected text.
+    The row is an ERROR, pytest is not run and nothing is written (no RESTORED line)."""
+    root = _fixture(tmp_path)
+    real, calls = mutants._env_line, []
+
+    def fake(env, wt, timeout):
+        calls.append(1)
+        return real(env, wt, timeout) if len(calls) == 1 else got
+    monkeypatch.setattr(mutants, "_env_line", fake)
+    code, lines = _main(root, tmp_path, capsys, [_row("k1", "return 1", "return 2")])
+    _expect(lines, _head(root) + [SELECT] + _base(root) + [
+        re.escape(f"k1 ERROR (ENV ERROR (got '{got}')) | pytest not run"), "ROWS 1"])
+    assert code == 1
+    assert len(calls) == 2, calls
 
 
 @NO_GIT

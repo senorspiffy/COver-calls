@@ -1,5 +1,6 @@
 # 05 Build report - 124
 Scratch dir: /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r1-hcungi8u
+Scratch dir: /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1
 
 Base: branch daily-fixes/2026-11-29, HEAD at build start 6e4ab23 (122's final branch state per 04 C1: `MUTANT_ROWS_FROM = 124`, `mutant_rows_problems`, the 122 block in `incomplete()`, `_mutant_line`). HEAD moved during the build to 799332b (126 I3), then after the build commit to 9c4e3a6 / 43039bb (130 I3, A1); none of those commits touches a file this item changes. Build commit: ab4effa (`ab4effa2e77be221c66ca876605a6ca3b6e8011f`), made with commit_step.py before the mutant runs (04 order step 5). Python 3.13.18 for pytest; python3.11 for py_compile.
 
@@ -154,7 +155,10 @@ $ python3 -m pytest -q
 FAILED tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items
 1 failed, 1472 passed, 1 skipped in 184.39s (0:03:04)
 ```
+Round 1's `Suite:` line (moved into this fence in round 2, item 082):
+```
 Suite: 1 failed, 1472 passed, 1 skipped in 184.39s (0:03:04)
+```
 
 `test_repo_pipeline_has_no_skipped_items` fails on lines of items sent back (`I3 FAIL: 122, 126` at the time of the run; `LOOP LIMIT: 122`, item 071 / 130), which are expected and not a defect of this build, and also on `UNTRACKED CHANGE: ab4effa ...`, which this build caused (Deviations 1).
 
@@ -406,6 +410,85 @@ ROWS 12
 ```
 The rows files are /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r1-hcungi8u/rows/A.json and B.json (made by rows/make_rows.py there, which asserts each anchor occurs once in the file at the build sha). Run A ran 01:27:25-01:40:41 UTC, run B 01:40:41-01:41:37 UTC.
 
+## Test output (round 2, pasted)
+
+### Round 2 build
+Base: branch daily-fixes/2026-11-29, HEAD at round 2 build start `7caaa6cddd3571214d63b3c65515ea282d9f2d8e` (7caaa6c, item 125's I2 log commit; 124's code there equals ab4effa / 85cec31, 04 Round 2 Base). Built on the current branch code, not a fresh build (04 R2 Base). Round 2 order (04 R2-1, C12): this `### Round 2 build` part and the 5 files are committed together in one commit with `scripts/commit_step.py` (0 log lines), then mutants run at that commit's sha; their output is added to this section in a later commit with the `--log I2` line. No code-only commit. The heading is `###` inside `## Test output (round 2, pasted)`, not `##`: a `## Round 2 build` outside a read section is an INCOMPLETE entry from ROUND_BUILD_FROM (item 098), and 124 >= 99 (see Round 2 deviations).
+
+Files changed (04 R2 files, 5 edits, nothing new):
+```
+$ git status --porcelain -uall -- . ':!work' ':!logs' | grep -c '^??'
+0
+$ git status --porcelain -uall -- . ':!work' ':!logs' | grep -c '^ M'
+5
+$ git diff --stat
+ .claude/agents/a1-auditor.md  |  2 +-
+ .claude/agents/i2-builder.md  |  2 +-
+ .claude/agents/i3-verifier.md |  2 +-
+ tests/test_mutants.py         | 74 +++++++++++++++++++++++++++++++++++++++++++
+ tests/test_pipeline_check.py  | 14 +++++---
+ 5 files changed, 87 insertions(+), 7 deletions(-)
+```
+- tests/test_mutants.py: (b2) `test_b2_base_exit_1_with_0_failed_stops[exit|hook]`, (b2r) `test_b2r_row_exit_1_with_0_failed_is_error`, (m2) `test_m2_env_line_part_of_expected_stops_before_base[empty|true-only]`, (m2r) `test_m2r_row_env_line_part_of_expected_is_row_error[empty|true-only]` (R2-2, R2-3). Each extra fixture file is added with `monkeypatch.setitem(FILES, ...)` inside its test only.
+- tests/test_pipeline_check.py: `MB_AGENT` set to the R2-1 sentence, `MB_AGENT_OLD = "Commit the build, then run mutants"` added, `test_mutant_base_agent_texts` asserts `count(MB_AGENT) == 1` and `count(MB_AGENT_OLD) == 0` (same 3 ids).
+- .claude/agents/i2-builder.md, i3-verifier.md, a1-auditor.md: the round 1 MB_AGENT sentence replaced by the R2-1 sentence in the same place. It still ends with "(item 124).", so item 125's sentence (e0cc72c) that follows it in i2-builder.md and i3-verifier.md stays directly after it.
+- scripts/mutants.py, scripts/check_pipeline.py, templates: not changed (04 R2 files).
+
+Baseline (round 2 step 1, after `git fetch origin`, at 7caaa6c; `python3 scripts/check_pipeline.py`, lines other than `NNN: complete` / `LEGACY`; exit 1):
+```
+122: I3 FAIL (FULL; sent back to I2, needs a later PASS round in 06 (item 071))
+124: I3 FAIL (FULL; sent back to I1 I2, needs a later PASS round in 06 (item 071))
+125: in progress (FULL: next 06)
+STUCK: none
+AWAITING A1: none
+IN PR: none
+OPEN BRANCHES (not merged into HEAD):
+  origin/claude/project-thread-f64g3k: items none; merges cleanly; last commit 2026-11-29 (1 days)
+  origin/daily-fixes/2026-11-26: items none; merges cleanly; last commit 2026-11-29 (1 days)
+RULES BRANCH: none
+ID CLASH: none
+I3 FAIL: 122, 124
+A1 FAIL: none
+LOOP LIMIT: 122 (round 4: I2, I3; no `Loop limit: round <N> allowed (person, <YYYY-MM-DD>)` line in request.md for round(s) 4; item 130)
+INCOMPLETE: none
+RULE NOT SEEN: 083 (05 added in cfc0634 without TESTS_FORMAT_FROM (076): judged by I2_BEFORE; 06 added in cfc0634 without VERDICT_FROM (071): judged by no Sent-back check; item 084)
+LOG TIME: none (not checked: 048: built before 045's --log rule reached main; times typed by hand, not recoverable (item 049))
+LOG BATCH: none (not checked: 083: six lines written in one batch at 10:15 after the build (commit cfc0634 10:15:48); real times not recoverable (item 086)); not computable: 048: no pytest time in 05/06/I2 line; 054: no pytest time in 05/06/I2 line; 055: no pytest time in 05/06/I2 line; 056: no pytest time in 05/06/I2 line; 058: no pytest time in 05/06/I2 line; 059: no pytest time in 05/06/I2 line; 060: no pytest time in 05/06/I2 line
+UNTRACKED CHANGE: ab4effa .claude/agents/a1-auditor.md .claude/agents/i2-builder.md .claude/agents/i3-verifier.md scripts/check_pipeline.py scripts/mutants.py templates/build-report.md templates/verification.md tests/test_mutants.py tests/test_pipeline_check.py (item 053: code, config, tests or rules changed with no step file of an open work item; a follow-up to a completed item is a new item)
+RESEARCH CODE: none
+REAL-DATA FIELD: none
+UNCOMMITTED STEP: none
+STASH: none
+ORPHAN LOG: none
+UNREADABLE: none
+INBOX: none
+SKIPPED: none
+```
+`UNTRACKED CHANGE: ab4effa ...` is present before round 2 (round 1's code-only commit). It is the person's decision (an exception or an approved rewrite); round 2 rewrites no history and edits no exception.
+
+Runner and check cases (before the build commit):
+```
+$ PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -q -p no:cacheprovider tests/test_mutants.py
+...............................................................          [100%]
+63 passed in 50.23s
+$ PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -q -p no:cacheprovider tests/test_pipeline_check.py -k mutant_base_agent
+...                                                                      [100%]
+3 passed, 803 deselected in 1.00s
+$ python3.11 -m py_compile tests/test_mutants.py tests/test_pipeline_check.py && echo py311 ok
+py311 ok
+```
+Full suite before the build commit (from the repo root):
+```
+$ python3 -m pytest -q
+FAILED tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items
+1 failed, 1533 passed, 1 skipped in 185.25s (0:03:05)
+```
+Suite: 1 failed, 1533 passed, 1 skipped in 185.25s (0:03:05)
+
+The one failure lists `I3 FAIL: 122, 124` and `LOOP LIMIT: 122` (items sent back, expected, item 071) and `UNTRACKED CHANGE: ab4effa ...` (round 1, present before this round). 1533 = 1526 (7caaa6c's I2 125 line) + 7 new runner ids (2 m2, 2 m2r, 2 b2, 1 b2r), as 04 R2 Self-check says.
+
+Mutant runs: pending (added after the build commit).
+
 ## Real-data effect (diff_reports output, pasted)
 not required (`git diff --stat 799332b ab4effa`: .claude/agents/a1-auditor.md, i2-builder.md, i3-verifier.md, scripts/check_pipeline.py, scripts/mutants.py, templates/build-report.md, templates/verification.md, tests/test_mutants.py, tests/test_pipeline_check.py; no TRIGGER file)
 
@@ -414,7 +497,7 @@ not required (`git diff --stat 799332b ab4effa`: .claude/agents/a1-auditor.md, i
 
 1. FINDING for I1 / the person: the build commit ab4effa carries no step file of an open item, so check_pipeline now prints `UNTRACKED CHANGE: ab4effa .claude/agents/a1-auditor.md ... tests/test_pipeline_check.py (item 053: ...)` and exits 1 on it, and `test_repo_pipeline_has_no_skipped_items` fails on that line too. Cause: 04's order (step 5 "Commit the build", step 6 run mutants at that sha, 05 written after) against run-item's "I2 commits each code change together with its 05 change" and item 053's per-commit rule (`untracked_changes`: a commit that changes code with no work/<ID>/ step file of an item open at its parent). I noticed it after the first mutant start, stopped those runs (and removed the two worktrees they left), and tried to remake the commit with a first draft of this 05 on the same parent (`git update-ref HEAD 799332b ab4effa`); the permission system refused that history rewrite, so nothing was rewritten and the runs were made again at ab4effa. The same order is now in MB_AGENT ("Commit the build, then run mutants ..."), so every later item that follows it hits the same entry unless the build commit carries a first 05 (suggested wording for I1: "Commit the build together with a first 05, then run mutants ..."). How to clear ab4effa's entry (an exception, or a history rewrite before the PR) is the person's call.
 2. u8 SURVIVED (measured; not re-labelled). 04 maps u8 (env `==` → `in`) to case (m), but (m)'s mismatch value `False None` is not a substring of `True <prefix>`, so `got not in f"True {prefix}"` still prints ENV ERROR. A kill needs a child line that is a strict part of the expected one (for example `True` or the empty string). I added no test (not in the plan); I1 to decide.
-3. u3 SURVIVED (measured). `_base_verdict` tests `rc != 0 or failed != 0 or errors != 0` in one condition, so with `rc != 0` dropped, case (b) (rc 1 with 1 failed) still gives the same `BASE ERROR (exit 1, ...)` text. pytest exits 1 only when a test failed or errored (docs: exit code 1 "Tests were collected and run but some of the tests failed"), so on real pytest output this is an EQUIVALENT candidate, pinned by (b). 04 expected (b) to kill it.
+3. u3 SURVIVED (measured). `_base_verdict` tests `rc != 0 or failed != 0 or errors != 0` in one condition, so with `rc != 0` dropped, case (b) (rc 1 with 1 failed) still gives the same `BASE ERROR (exit 1, ...)` text. 04 expected (b) to kill it. (Round 2: the reasoning that stood here was refuted by I3's measurement, 06 F-3; u3 is killable and is now killed by (b2), see Round 2 build.)
 4. u23 is KILLED by (r) only, not by (a) as 04 says: with the cache plugin on, pytest writes `.pytest_cache/.gitignore` (`*`), so `git status --porcelain --untracked-files=all` stays empty. The exact-list assert in (r) kills it, the way 04 names (r) for u25/u27.
 5. Texts and choices 04 leaves open, each a defined result: `SETUP: rows file <p> unreadable (<err>)`, `... is not a JSON list`, `row <n> is not a JSON object`, `row <n> lacks <keys>`, `row <n> key <k> is not a string`, `row id '<id>' is not [A-Za-z][A-Za-z0-9_.-]*` / `is reserved` / `is used twice`, `SETUP: no --paths`, `SETUP: scratch <dir> is inside the repo`, `SETUP: git ls-tree failed (<rc>)`; a row whose file is not UTF-8 → `ERROR (file is not UTF-8 text) | pytest not run`; a row env mismatch → `ERROR (ENV ERROR (got '<text>')) | pytest not run` (checked before the write, so nothing to restore); `ERROR (exit 1 with 0 failed)` and `ERROR (exit 0 with <f> failed)` for exit/junit combinations pytest should not produce; `counts n/a` in a row line with no junit; a probed file missing from the worktree prints `sha256 none` in STALE / NOT RESTORED. C4's module rule needs at least one package directory: a root-level `.py` gets no module check (`test_q_module_name_rule`). The runner does not print BASE seconds (04's exact BASE line has none); the time is from `--durations` above. B5 is written as "none entry, else count entry", so b14 gives the one none entry 03 lists; B6 runs only when neither B5 entry fires; B6's `line <L>` is the `_md_lines` row number (HTML comments dropped first), as the docstring says. Extra tests beyond 04's list: `test_reserved_tuple_is_the_planned_one`, `test_q_module_name_rule`, and (o) params `notobject` and `pathdot`.
 6. Known gap (follow-up, not built): R3's probed files are the row files, the `--paths` files and tracked conftest.py / pyproject.toml (03 Q4). Modules the selected tests load by path (run A: scripts/probe_guardrails.py, scripts/check_pipeline.py) are not hashed. The worktree is a fresh checkout of the sha, so only a hook or filter could make them stale.

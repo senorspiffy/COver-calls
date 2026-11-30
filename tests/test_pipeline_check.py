@@ -6253,8 +6253,11 @@ MB_SENTENCE = ("Run mutants only with `python3 scripts/mutants.py` at the commit
                "`Mutant rows:` marker, never between the marker and its table; copy n and the 12-hex sha from the "
                "fenced `BASE exit 0` line; a run that exits 2 is not evidence")
 MB_06_CLAUSE = "; 05's BASE line is quoted in prose, never in a fence (item 124)."
-MB_AGENT = ("Commit the build, then run mutants with `scripts/mutants.py --ref <build sha>` (no hand-written runner); "
-            "paste its output whole; copy BASE onto `Mutant base:` and ROWS onto `Mutant rows:` (item 124).")
+MB_AGENT = ("Run mutants only at a commit that holds both the build and its item's 05 (I2 commits each code change "
+            "together with its 05 change, never code alone, so `check_pipeline.py` prints no `UNTRACKED CHANGE:` entry; "
+            "item 053), with `scripts/mutants.py --ref <that sha>` (no hand-written runner); paste its output whole; "
+            "copy BASE onto `Mutant base:` and ROWS onto `Mutant rows:` (item 124).")
+MB_AGENT_OLD = "Commit the build, then run mutants"   # the round 1 wording that led to the code-only commit ab4effa
 
 
 def _mb_run(base=f"6 ids at {MB_S}", k=2, fence_base=MB_BASE6):
@@ -6439,8 +6442,11 @@ def test_mutant_base_template_is_b1_value_entry(f, step):
 @pytest.mark.parametrize("f", [".claude/agents/i2-builder.md", ".claude/agents/i3-verifier.md",
                                ".claude/agents/a1-auditor.md"])
 def test_mutant_base_agent_texts(f):
-    """Item 124 (RI-010): the runner duty is in the i2, i3 and a1 agent texts once each."""
-    assert (REPO / f).read_text(encoding="utf-8").count(MB_AGENT) == 1, f
+    """Item 124 (RI-010): the runner duty is in the i2, i3 and a1 agent texts once each, and the round 1 wording
+    ("commit the build" alone, which gave the code-only commit ab4effa, item 053) is in none of them."""
+    text = (REPO / f).read_text(encoding="utf-8")
+    assert text.count(MB_AGENT) == 1, f
+    assert text.count(MB_AGENT_OLD) == 0, f
 
 
 # Item 094 (RI-014): a single-branch clone has no ref for other branches, so OPEN BRANCHES, IN PR, RULES BRANCH,
