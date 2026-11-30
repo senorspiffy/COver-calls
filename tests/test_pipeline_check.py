@@ -24,8 +24,10 @@ I2_BEFORE_FIELD = "1 files changed | tests 1/1"
 
 
 def _mutant_line(item):
-    """Item 122: a fixture's good `Mutant rows:` line for its 05/06, from MUTANT_ROWS_FROM (124) on."""
-    return "Mutant rows: none (fixture)\n" if item.isdigit() and int(item) >= 124 else ""
+    """Item 122: a fixture's good `Mutant rows:` line for its 05/06, from MUTANT_ROWS_FROM (124) on. Item 124 (C10):
+    from MUTANT_BASE_FROM (131) on, the good `Mutant base: none (fixture)` line above it (check case b10: [])."""
+    base = "Mutant base: none (fixture)\n" if item.isdigit() and int(item) >= 131 else ""
+    return base + ("Mutant rows: none (fixture)\n" if item.isdigit() and int(item) >= 124 else "")
 
 
 def _scratch_line(step, item):
@@ -3945,16 +3947,19 @@ def test_two_suite_lines_are_incomplete(tmp_path):
 def test_unfilled_template_suite_line_is_incomplete(tmp_path):
     """S7: 05 is templates/build-report.md as shipped: its placeholder is not the field. Item 097 (N9): its
     unfilled `Scratch dir:` placeholder is an entry too (the good line _suite_item adds does not hide it).
-    Item 122 (T0): so is its unfilled `Mutant rows:` placeholder (rule c; the good fixture line does not hide it)."""
+    Item 122 (T0): so is its unfilled `Mutant rows:` placeholder (rule c; the good fixture line does not hide it).
+    Item 124 (C10): and its unfilled `Mutant base:` placeholder (B1 value entry)."""
     template = (REPO / "templates" / "build-report.md").read_text(encoding="utf-8")
     _suite_item(tmp_path, template)
     _, inc = _inc(tmp_path)
     holder = [l for l in template.splitlines() if l.startswith("Suite:")][0][len("Suite:"):].strip()
     scratch = [l for l in template.splitlines() if l.startswith("Scratch dir:")][0][len("Scratch dir:"):].strip()
     mutant = [l for l in template.splitlines() if l.startswith("Mutant rows:")][0][len("Mutant rows:"):].strip()
+    base = [l for l in template.splitlines() if l.startswith("Mutant base:")][0][len("Mutant base:"):].strip()
     assert inc == (f"INCOMPLETE: 151 ({_mismatch(holder, '1 passed in 0.01s')}; 05 Scratch dir '{scratch}' is not "
                    f"the mkdtemp form (item 097); 05 'Mutant rows:' value '{mutant}' is not a count or none "
-                   f"(<reason>) (item 122))")
+                   f"(<reason>) (item 122); 05 'Mutant base:' value '{base}' is not '<n> ids at <sha12>' or none "
+                   f"(<reason>) (item 124))")
 
 
 def test_suite_with_no_i2_line_adds_no_suite_entry(tmp_path):
@@ -4434,11 +4439,13 @@ def test_unreadable_06(tmp_path):
     assert ("150 (06 not checked (work/150/06-verification.md unreadable; item 089); no log line for I3; 06 round "
             "headings not checked (work/150/06-verification.md unreadable; item 091); 06 scratch dir not checked "
             "(work/150/06-verification.md unreadable; item 097); 06 mutant rows not checked "
-            "(work/150/06-verification.md unreadable; item 122))") in inc, out   # 091: >= 92; 097: >= 97; 122: >= 124
+            "(work/150/06-verification.md unreadable; item 122); 06 mutant base not checked "
+            "(work/150/06-verification.md unreadable; item 124))") in inc, out   # 091: >= 92; 097: >= 97; 122: >= 124; 124: >= 131
     assert ("151 (06 not checked (work/151/06-verification.md unreadable; item 089); 06 round headings not checked "
             "(work/151/06-verification.md unreadable; item 091); 06 scratch dir not checked "
             "(work/151/06-verification.md unreadable; item 097); 06 mutant rows not checked "
-            "(work/151/06-verification.md unreadable; item 122))") in inc, out
+            "(work/151/06-verification.md unreadable; item 122); 06 mutant base not checked "
+            "(work/151/06-verification.md unreadable; item 124))") in inc, out
     assert "151: UNREADABLE (work/151/06-verification.md unreadable)" in lines, out
 
 
@@ -4543,7 +4550,8 @@ def test_unreadable_05_at_suite_check(tmp_path):
     assert ("150 (05 not checked (work/150/05-build-report.md unreadable; item 089); 05 round headings not "
             "checked (work/150/05-build-report.md unreadable; item 091); 05 scratch dir not checked "
             "(work/150/05-build-report.md unreadable; item 097); 05 mutant rows not checked "
-            "(work/150/05-build-report.md unreadable; item 122))") in inc, out   # 091: 150 >= 92; 097: >= 97; 122: >= 124
+            "(work/150/05-build-report.md unreadable; item 122); 05 mutant base not checked "
+            "(work/150/05-build-report.md unreadable; item 124))") in inc, out   # 091: 150 >= 92; 097: >= 97; 122: >= 124; 124: >= 131
     assert "not computable: 150: work/150/05-build-report.md unreadable" in _pick1(out, "LOG BATCH:")[0], out
 
 
@@ -5656,10 +5664,20 @@ def _se_mutant(step):
     return setup
 
 
+def _se_mbase(step):
+    def setup(tmp_path, cp):                                # item 124: the Mutant base `elif unsure` branch
+        d = _rh_item(tmp_path)
+        f = d / cp.STEPS[step]
+        _se_edit(f, _se_line(f, "Mutant base:"))
+        return d, None, f"{step} has no 'Mutant base:' line (item 124)"
+    return setup
+
+
 SE_CASES = [("timed05", "05", _se_timed05), ("batch05", "05", _se_batch05), ("suite05", "05", _se_suite05),
             ("rh05", "05", _se_rh05), ("rh06", "06", _se_rh06), ("scratch05", "05", _se_scratch("05")),
             ("scratch06", "06", _se_scratch("06")), ("timed05alt", "05", _se_timed05),
-            ("mutant05", "05", _se_mutant("05")), ("mutant06", "06", _se_mutant("06"))]
+            ("mutant05", "05", _se_mutant("05")), ("mutant06", "06", _se_mutant("06")),
+            ("mutantbase05", "05", _se_mbase("05")), ("mutantbase06", "06", _se_mbase("06"))]
 SE_ALT_I2 = "2 files changed | tests 3 passed in 0.02s"  # item 108: a second I2 field, patched per test
 SE_PARAMS = [pytest.param(case, step, setup, mode, id=f"{case}-{mode}")
              for case, step, setup in SE_CASES for mode in ("shallow", "nogit")]
@@ -5675,7 +5693,7 @@ def test_shallow_elif_branch_goes_to_unchecked(tmp_path, monkeypatch, case, step
     timed05alt patches FIELDS['I2']."""
     cp = _cp()
     for cutoff in (cp.SUITE_FROM, cp.TIMED_FROM, cp.ROUND_HEADING_FROM, cp.SCRATCH_FROM, cp.ROUND_BUILD_FROM,
-                   cp.MUTANT_ROWS_FROM):
+                   cp.MUTANT_ROWS_FROM, cp.MUTANT_BASE_FROM):
         assert int(RH_ID) >= cutoff, cutoff                 # RI-001: the fixture ID clears every cutoff
     if case == "timed05alt":
         monkeypatch.setitem(FIELDS, "I2", SE_ALT_I2)
@@ -6084,16 +6102,20 @@ def test_mutant_rows_template_line_is_rule_c():
 
 
 def _mr_item(root, body, step="05", item=RH_ID):
-    """A complete item (_rh_item) whose 05 or 06 has its fixture `Mutant rows:` line replaced by `body`."""
+    """A complete item (_rh_item) whose 05 or 06 has its fixture `Mutant rows:` line replaced by `body`. Item 124
+    (C10): when `body` has its own column-0 `Mutant base:` line, the fixture's `Mutant base:` line goes too."""
     d = _rh_item(root, item=item)
     f = d / STEP_NAMES[step]
-    kept = [l for l in f.read_text(encoding="utf-8").splitlines(keepends=True) if not l.startswith("Mutant rows:")]
+    drop = ("Mutant rows:", "Mutant base:") if any(l.startswith("Mutant base:") for l in body.splitlines()) \
+        else ("Mutant rows:",)
+    kept = [l for l in f.read_text(encoding="utf-8").splitlines(keepends=True) if not l.startswith(drop)]
     f.write_text("".join(kept) + body, encoding="utf-8")
     return d
 
 
 @pytest.mark.parametrize("step, body, entry", [
-    ("05", _mr(24, ids=_mr_ids(23), rows=24), _mr_e2(24, 23)),
+    ("05", "Mutant base: 24 ids at aaaaaaaaaaaa\n" + _mr(24, ids=_mr_ids(23)) + _mr_fence(
+        "BASE exit 0 | 24 ids | aaaaaaaaaaaa | 24 passed, 0 skipped", "ROWS 24 OK 24"), _mr_e2(24, 23)),
     ("06", "", "06 has no 'Mutant rows:' line (item 122)"),
 ], ids=["05-b", "06-f"])
 def test_mutant_rows_incomplete_05_06(tmp_path, step, body, entry):
@@ -6220,6 +6242,205 @@ def test_mutant_rows_agent_texts(f, clause):
 def test_mutant_rows_build_plan_bullet():
     """Item 122 T7: templates/build-plan.md asks for mutant ids, never a typed total."""
     assert (REPO / "templates/build-plan.md").read_text(encoding="utf-8").splitlines().count(MR_PLAN_BULLET) == 1
+
+
+# Item 124 (RI-016): `Mutant base:` vs the runner's fenced `BASE exit 0` line (mutant_base_problems, B1-B6).
+MB_S, MB_T = "a" * 12, "b" * 12
+MB_BASE6 = f"BASE exit 0 | 6 ids | {MB_S} | 5 passed, 1 skipped"
+MB_TEMPLATE_LINE = "Mutant base: <n> ids at <sha12, from the runner's fenced BASE line>; or none (<reason>)"
+MB_SENTENCE = ("Run mutants only with `python3 scripts/mutants.py` at the committed build sha; paste its whole output "
+               "in the same fence as its `ROWS` line; put one `Mutant base:` line per run directly above that run's "
+               "`Mutant rows:` marker, never between the marker and its table; copy n and the 12-hex sha from the "
+               "fenced `BASE exit 0` line; a run that exits 2 is not evidence")
+MB_06_CLAUSE = "; 05's BASE line is quoted in prose, never in a fence (item 124)."
+MB_AGENT = ("Commit the build, then run mutants with `scripts/mutants.py --ref <build sha>` (no hand-written runner); "
+            "paste its output whole; copy BASE onto `Mutant base:` and ROWS onto `Mutant rows:` (item 124).")
+
+
+def _mb_run(base=f"6 ids at {MB_S}", k=2, fence_base=MB_BASE6):
+    """One runner run in a 05: `Mutant base: <base>` (none: no line), `Mutant rows: k`, a blank line, the k-row
+    table, a blank line, then the fence with `fence_base` (None: no BASE line) and `ROWS k`."""
+    head = f"Mutant base: {base}\n" if base is not None else ""
+    return (head + f"Mutant rows: {k}\n\n{_mr_table(_mr_ids(k))}\n"
+            + _mr_fence(*([fence_base] if fence_base is not None else []), f"ROWS {k}"))
+
+
+def _mb_none(step="05"):
+    return f"{step} has no 'Mutant base:' line (item 124)"
+
+
+def _mb_v(v, step="05"):
+    return f"{step} 'Mutant base:' value '{v}' is not '<n> ids at <sha12>' or none (<reason>) (item 124)"
+
+
+def _mb_b3(k_r, k_b, step="05"):
+    return f"{step} has {k_r} 'Mutant rows:' count line(s) and {k_b} 'Mutant base:' count line(s) (item 124)"
+
+
+def _mb_b5(k_b, b, step="05"):
+    return f"{step} has {k_b} 'Mutant base:' count line(s) and {b} fenced BASE line(s) (item 124)"
+
+
+def _mb_b6(v, line, i, n, sha, step="05"):
+    return f"{step} 'Mutant base: {v}' on line {line} but BASE line {i} says {n} ids at {sha} (item 124)"
+
+
+MB_B4 = "05 has 'Mutant base:' counts but no mutant rows (item 124)"
+MB_B5N = "05 has 'Mutant base: none' and fenced BASE line(s) (item 124)"
+MB_RUN1 = _mb_run(f"6 ids at {MB_S}", 2, MB_BASE6)
+MB_RUN2 = _mb_run(f"7 ids at {MB_T}", 3, f"BASE exit 0 | 7 ids | {MB_T} | 7 passed, 0 skipped")
+MB_SWAP = (_mb_run(f"6 ids at {MB_S}", 2, f"BASE exit 0 | 7 ids | {MB_T} | 7 passed, 0 skipped")
+           + _mb_run(f"7 ids at {MB_T}", 3, MB_BASE6))
+MB_SWAP_L2 = MB_SWAP.splitlines().index(f"Mutant base: 7 ids at {MB_T}") + 1
+MB_CASES = [
+    ("b1", "05", _mb_run(), []),
+    ("b2", "05", _mb_run(base=None), [_mb_none()]),
+    ("b3", "05", MB_TEMPLATE_LINE + "\n" + _mb_run(base=None), [_mb_v(MB_TEMPLATE_LINE[len("Mutant base: "):])]),
+    ("b4", "05", f"Mutant base: 0 ids at {MB_S}\n", [_mb_v(f"0 ids at {MB_S}")]),
+    ("b5", "05", _mb_run(fence_base=f"BASE exit 0 | 7 ids | {MB_S} | 6 passed, 1 skipped"),
+     [_mb_b6(f"6 ids at {MB_S}", 1, 1, 7, MB_S)]),
+    ("b6", "05", _mb_run(fence_base=f"BASE exit 0 | 6 ids | {MB_T} | 5 passed, 1 skipped"),
+     [_mb_b6(f"6 ids at {MB_S}", 1, 1, 6, MB_T)]),
+    ("b7", "05", _mb_run(fence_base="BASE ERROR (exit 1, 1 failed, 736 passed, 0 errors, 0 skipped)"), [_mb_b5(1, 0)]),
+    ("b8", "05", _mb_run(fence_base=None) + MB_BASE6 + "\n", [_mb_b5(1, 0)]),
+    ("b9", "05", _mb_run(fence_base=f"x BASE exit 0 | 6 ids | {MB_S}"), [_mb_b5(1, 0)]),
+    ("b10", "05", "Mutant rows: none (docs)\nMutant base: none (docs)\n", []),
+    ("b11", "05", f"Mutant rows: none (docs)\nMutant base: 6 ids at {MB_S}\n", [MB_B4, _mb_b5(1, 0)]),
+    ("b12", "05", _mb_run(base="none (docs)", fence_base=None), [_mb_b3(1, 0)]),
+    ("b13", "05", MB_RUN1 + MB_RUN2, []),
+    ("b13-swapped", "05", MB_SWAP, [_mb_b6(f"6 ids at {MB_S}", 1, 1, 7, MB_T),
+                                    _mb_b6(f"7 ids at {MB_T}", MB_SWAP_L2, 2, 6, MB_S)]),
+    ("b14", "05", "Mutant rows: none (docs)\nMutant base: none (docs)\n" + _mr_fence(MB_BASE6), [MB_B5N]),
+    ("b15-a", "06", _mb_run(), []),
+    ("b15-b", "06", _mb_run(base=None), [_mb_none("06")]),
+    ("b16", "05", _mb_run(fence_base="    " + MB_BASE6), []),
+    ("b17", "05", _mb_run(base=None) + f"```\nMutant base: 6 ids at {MB_S}\n```\n", [_mb_none()]),
+    ("b17i", "05", f"  Mutant base: 6 ids at {MB_S}\n" + _mb_run(base=None), [_mb_none()]),
+    ("b19", "05", _mb_run(base=f"0 ids at {MB_S}"), [_mb_v(f"0 ids at {MB_S}")]),
+]
+
+
+@pytest.mark.parametrize("step, text, want", [c[1:] for c in MB_CASES], ids=[c[0] for c in MB_CASES])
+def test_mutant_base_fixtures(step, text, want):
+    """Item 124 (03 step 4, 04 C11): mutant_base_problems on each fixture text gives exactly the expected list.
+    b17i: an indented marker is no marker (column 0); b19: a bad value returns the B1 entry only (early return)."""
+    assert _cp().mutant_base_problems(text, step) == want
+
+
+def test_mutant_base_b18_line_between_marker_and_table():
+    """Item 124 b18: a `Mutant base:` line between the `Mutant rows:` marker and its table breaks 122's table rule
+    (pins the template's placement clause)."""
+    text = (f"Mutant rows: 2\nMutant base: 6 ids at {MB_S}\n\n{_mr_table(_mr_ids(2))}\n"
+            + _mr_fence(MB_BASE6, "ROWS 2"))
+    assert _cp().mutant_rows_problems(text, "05") == [_mr_e1(2)]
+
+
+def _mb_item(root, body, step="05", item=RH_ID):
+    """A complete item (_rh_item) whose 05 or 06 has its fixture `Mutant rows:`/`Mutant base:` lines replaced by
+    `body`."""
+    d = _rh_item(root, item=item)
+    f = d / STEP_NAMES[step]
+    kept = [l for l in f.read_text(encoding="utf-8").splitlines(keepends=True)
+            if not l.startswith(("Mutant rows:", "Mutant base:"))]
+    f.write_text("".join(kept) + body, encoding="utf-8")
+    return d
+
+
+@pytest.mark.parametrize("step", ["05", "06"])
+def test_mutant_base_incomplete_05_06(tmp_path, step):
+    """Item 124: shape b2 (no `Mutant base:` line) in 05 and in 06 through check_pipeline's INCOMPLETE line, exit 1."""
+    _mb_item(tmp_path, _mb_run(base=None), step=step)
+    code, inc, out = _rh_inc(tmp_path)
+    assert inc == f"INCOMPLETE: {RH_ID} ({_mb_none(step)})" and code == 1, out
+
+
+@pytest.mark.parametrize("item, entry", [("131", True), ("130", False)], ids=["FROM", "FROM-1"])
+def test_mutant_base_cutoff_boundary(tmp_path, item, entry):
+    """Item 124: shape b2 at MUTANT_BASE_FROM (131) is an entry; at 130 (>= every other cutoff) no check."""
+    cp = _cp()
+    assert cp.MUTANT_BASE_FROM == 131
+    for cutoff in (cp.SUITE_FROM, cp.TIMED_FROM, cp.ROUND_HEADING_FROM, cp.SCRATCH_FROM, cp.ROUND_BUILD_FROM,
+                   cp.MUTANT_ROWS_FROM):
+        assert 130 >= cutoff, cutoff                        # RI-001: only MUTANT_BASE_FROM decides 130
+    _mb_item(tmp_path, _mb_run(base=None), item=item)
+    code, inc, out = _rh_inc(tmp_path)
+    want = f"INCOMPLETE: 131 ({_mb_none()})" if entry else "INCOMPLETE: none"
+    assert inc == want, out
+
+
+@NO_GIT
+@pytest.mark.parametrize("seen", [False, True], ids=["G-not-seen", "G-seen"])
+def test_mutant_base_gate_follows_rule_file_of_05_commit(tmp_path, seen):
+    """Item 124: shape b2 in 05 added in a commit whose rule file has no MUTANT_BASE_FROM: RULE NOT SEEN, no entry
+    (item 084 gate). With the constant there: the INCOMPLETE entry and RULE NOT SEEN none."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "main")
+    rules = ("TESTS_FORMAT_FROM = 76\nVERDICT_FROM = 71\nSUITE_FROM = 87\nTIMED_FROM = 90\nROUND_HEADING_FROM = 92\n"
+             "SCRATCH_FROM = 97\nROUND_BUILD_FROM = 99\nMUTANT_ROWS_FROM = 124\n")
+    _write(repo, "scripts/check_pipeline.py", rules + ("MUTANT_BASE_FROM = 131\n" if seen else ""))
+    _mb_item(repo, _mb_run(base=None))
+    root = _commit(repo, "150 built")
+    _, out = _run(repo, "check_pipeline.py", "--untracked-from", root, "--today", RH_DAY)
+    if seen:
+        assert _pick(out, "INCOMPLETE:") == f"INCOMPLETE: {RH_ID} ({_mb_none()})", out
+        assert _pick(out, "RULE NOT SEEN:") == "RULE NOT SEEN: none", out
+    else:
+        assert _pick(out, "INCOMPLETE:") == "INCOMPLETE: none", out
+        assert _pick(out, "RULE NOT SEEN:") == (f"RULE NOT SEEN: {RH_ID} (05 added in {root[:7]} without "
+                                                "MUTANT_BASE_FROM (124): judged by no Mutant base check; item 084)"), out
+
+
+def test_mutant_base_unreadable_05_not_checked(tmp_path):
+    """Item 124 (C9): a non-UTF-8 05 is `05 mutant base not checked (<why>; item 124)` and is on UNREADABLE."""
+    d = _rh_item(tmp_path)
+    (d / "05-build-report.md").write_bytes(b"Mutant base: \xff\n")
+    code, inc, out = _rh_inc(tmp_path)
+    path = f"work/{RH_ID}/05-build-report.md"
+    assert f"05 mutant base not checked ({path} unreadable; item 124)" in inc, out
+    assert f"UNREADABLE: {path} (not UTF-8 at byte 13)" in out.splitlines(), out
+    assert code == 1, out
+
+
+def test_mutant_base_absent_step_file_no_entry(tmp_path):
+    """Item 124: an item with 01-04 only has no 05/06, so no Mutant base entry (classify reports it)."""
+    _item(tmp_path, RH_ID, ALL[:4], date=RH_DAY)
+    _, inc, out = _rh_inc(tmp_path)
+    assert "Mutant base" not in inc and "mutant base" not in inc, out
+
+
+def test_mutant_base_no_anchor_env_is_strict(tmp_path):
+    """Item 124: with env set (no git, shallow, ...) _rule_seen reads no anchor and the rule applies."""
+    cp = _cp()
+    d = _mb_item(tmp_path, _mb_run(base=None))
+    assert _mb_none() in cp.incomplete(d, logs=tmp_path / "logs", env="no git")
+
+
+@pytest.mark.parametrize("f", ["templates/build-report.md", "templates/verification.md"])
+def test_mutant_base_template_lines(f):
+    """Item 124 (C5): the placeholder once, no other `Mutant base:` line, directly above 122's `Mutant rows:`
+    placeholder; the sentence once; the 06 clause in verification.md only."""
+    text = (REPO / f).read_text(encoding="utf-8")
+    lines = text.splitlines()
+    assert [l for l in lines if l.startswith("Mutant base:")] == [MB_TEMPLATE_LINE], f
+    assert lines.index(MB_TEMPLATE_LINE) + 1 == lines.index(MR_TEMPLATE_LINE), f
+    assert text.count(MB_SENTENCE) == 1, f
+    assert text.count(MB_06_CLAUSE) == (1 if f.endswith("verification.md") else 0), f
+    assert lines[lines.index(MB_TEMPLATE_LINE) - 1].startswith(MB_SENTENCE), f
+
+
+@pytest.mark.parametrize("f, step", [("templates/build-report.md", "05"), ("templates/verification.md", "06")])
+def test_mutant_base_template_is_b1_value_entry(f, step):
+    """Item 124 b3: the unfilled template as a 05/06 gives the B1 value entry for its placeholder only."""
+    text = (REPO / f).read_text(encoding="utf-8")
+    assert _cp().mutant_base_problems(text, step) == [_mb_v(MB_TEMPLATE_LINE[len("Mutant base: "):], step)]
+
+
+@pytest.mark.parametrize("f", [".claude/agents/i2-builder.md", ".claude/agents/i3-verifier.md",
+                               ".claude/agents/a1-auditor.md"])
+def test_mutant_base_agent_texts(f):
+    """Item 124 (RI-010): the runner duty is in the i2, i3 and a1 agent texts once each."""
+    assert (REPO / f).read_text(encoding="utf-8").count(MB_AGENT) == 1, f
 
 
 # Item 094 (RI-014): a single-branch clone has no ref for other branches, so OPEN BRANCHES, IN PR, RULES BRANCH,
@@ -6626,6 +6847,8 @@ SITE_ROWS = [
      f"{_PC}::test_scratch_dir_cutoff_boundary[FROM]", f"{_PC}::test_scratch_dir_cutoff_boundary[FROM-1]"),
     ("MUTANT_ROWS@incomplete", "incomplete", "MUTANT_ROWS_FROM",
      f"{_PC}::test_mutant_rows_cutoff_boundary[FROM]", f"{_PC}::test_mutant_rows_cutoff_boundary[FROM-1]"),
+    ("MUTANT_BASE@incomplete", "incomplete", "MUTANT_BASE_FROM",
+     f"{_PC}::test_mutant_base_cutoff_boundary[FROM]", f"{_PC}::test_mutant_base_cutoff_boundary[FROM-1]"),
     ("VERDICT@incomplete", "incomplete", "VERDICT_FROM",
      f"{_PC}::test_from_cutoff_boundary[VERDICT-FROM]", f"{_PC}::test_from_cutoff_boundary[VERDICT-FROM-1]"),
     ("LOG_CHECK@log_time", "late_log_lines", "LOG_CHECK_FROM",
@@ -6661,7 +6884,7 @@ def _site_want():
 def test_from_site_census():
     """Item 109: the `*_FROM` comparison sites in scripts/check_pipeline.py are exactly SITE_ROWS, and every kill
     names a top-level test function in its file; exactly one kill is a documented equivalent mutant (S7 FROM-1)."""
-    assert len(SITE_ROWS) == 18                              # item 122: 17 + 1 (MUTANT_ROWS@incomplete)
+    assert len(SITE_ROWS) == 19                              # item 124: 18 + 1 (MUTANT_BASE@incomplete)
     got = _from_sites((REPO / "scripts/check_pipeline.py").read_text(encoding="utf-8"))
     assert got == _site_want(), (got - _site_want(), _site_want() - got)
     tests = {}

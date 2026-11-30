@@ -157,6 +157,13 @@ fenced `ROWS <n>` line, paired in file order (mutant_rows_problems). No marker, 
 table, a row count, repeated id or ROWS mismatch is INCOMPLETE (exit 1); an unreadable file is `<step> mutant
 rows not checked (<why>; item 122)`. The check is gated by 084's _rule_seen on that file (MUTANT_ROWS_FROM):
 a file added under a rule file without it is listed in RULE NOT SEEN as `judged by no Mutant rows check`.
+Item 124 (RI-016): from MUTANT_BASE_FROM (131) on, each existing 05 and 06 states each mutant run's BASE on a
+column-0 `Mutant base: <n> ids at <sha12>` line outside code fences and HTML comments (or `Mutant base: none
+(<reason>)` when no mutant ran), one per `Mutant rows:` count marker, equal in file order to the fenced `BASE exit 0
+| <n> ids | <sha12>` lines scripts/mutants.py prints (mutant_base_problems). No marker, a bad value, a count or
+pairing mismatch is INCOMPLETE (exit 1); an unreadable file is `<step> mutant base not checked (<why>; item 124)`.
+The check is gated by 084's _rule_seen on that file (MUTANT_BASE_FROM): a file added under a rule file without it
+is listed in RULE NOT SEEN as `judged by no Mutant base check`.
 Item 086 (rule D, RI-010): --log also refuses (exit 2, nothing written) while a later step file 01-06
 of the same item exists in work/<ID>/ (`--log refused: work/<ID>/ already has <files> after <agent>'s
 step; ...`), so a batch of lines written after the build is refused at R1. 07 and other files never
@@ -422,7 +429,7 @@ scripts/check_pipeline.py (item 084)`) keeps them and adds that entry (exit 1). 
 cutoff make no git call. Cost (item 088): HEAD is read once per run (+1 wrapper call); a full pair
 is 3 wrapper calls (log, ls-tree, show) = 6 git processes (each _git also runs rev-parse
 --show-toplevel); early exits make 0, 1 or 2; at most 3 pairs per item (05 TESTS, 05 SUITE, 06
-VERDICT), 5 from ROUND_HEADING_FROM on (05 and 06 ROUND_HEADING, item 091), 7 from SCRATCH_FROM on (05 and 06 SCRATCH_FROM, item 097), 9 from ROUND_BUILD_FROM on (05 and 06 ROUND_BUILD_FROM, item 098), 11 from MUTANT_ROWS_FROM on (05 and 06 MUTANT_ROWS_FROM, item 122; a pair runs only when a check fires). Before 088 a full pair was 4 calls = 8 processes. Known or decided gaps: WHOLE_DIFF_FROM (REAL-DATA FIELD) is not gated (0
+VERDICT), 5 from ROUND_HEADING_FROM on (05 and 06 ROUND_HEADING, item 091), 7 from SCRATCH_FROM on (05 and 06 SCRATCH_FROM, item 097), 9 from ROUND_BUILD_FROM on (05 and 06 ROUND_BUILD_FROM, item 098), 11 from MUTANT_ROWS_FROM on (05 and 06 MUTANT_ROWS_FROM, item 122; a pair runs only when a check fires), 13 from MUTANT_BASE_FROM on (05 and 06 MUTANT_BASE_FROM, item 124). Before 088 a full pair was 4 calls = 8 processes. Known or decided gaps: WHOLE_DIFF_FROM (REAL-DATA FIELD) is not gated (0
 items today); the 06 verdict vs last I3 line cross-check stays at CHECKLIST_FROM by decision;
 CHECKLIST_FROM, LOG_CHECK_FROM and their checks stay numeric; --log (write_log) stays numeric, so a
 new log line is never judged by an old rule. The constant counts only at the start of a line, so a
@@ -505,6 +512,12 @@ MUTANT_ROWS_FROM = 124
 MUTANT_ROWS_VALUE = re.compile(r"[1-9][0-9]*|none \(.*\S.*\)")
 ROWS_LINE = re.compile(r"ROWS ([0-9]+)(?: .*)?")
 TABLE_DELIM = re.compile(r"\|(?:\s*:?-+:?\s*\|)+\s*")
+# Item 124 (RI-016): from this ID on 05 and 06 state each mutant run's BASE on a `Mutant base:` line equal to the
+# runner's fenced `BASE exit 0` line; a numeric floor above every item in work/ on 2026-11-29 (work/ ends at 130,
+# which is open). Used with .fullmatch only (RI-012).
+MUTANT_BASE_FROM = 131
+MUTANT_BASE_VALUE = re.compile(r"([1-9][0-9]*) ids at ([0-9a-f]{12})|none \(.*\S.*\)")
+BASE_LINE = re.compile(r"BASE exit 0 \| ([1-9][0-9]*) ids \| ([0-9a-f]{12})(?: \| .*)?")
 # Item 097: the basename mkdtemp makes with prefix `<agent>-<ID>-r<round>-` (agent i2 for 05, i3 for 06): 8 chars
 # of `abcdefghijklmnopqrstuvwxyz0123456789_` (CPython Lib/tempfile.py _RandomNameSequence). Used with .fullmatch.
 SCRATCH_NAME = re.compile(r"(i2|i3)-(\d{3})-r\d+-[a-z0-9_]{8}")
@@ -1111,6 +1124,50 @@ def mutant_rows_problems(text, step):
     return out
 
 
+def mutant_base_problems(text, step):
+    """Item 124 (RI-016): the entries for the `Mutant base:` markers of a 05/06 text, [] when good. Lines are
+    _md_lines rows (HTML comments dropped). B1: a marker is an "out" line starting at column 0 with `Mutant base:`;
+    its value (the rest, stripped) must fullmatch MUTANT_BASE_VALUE (`<n> ids at <sha12>`, n >= 1, or `none
+    (<reason>)`). No marker, or a bad value, returns only those entries. B2: k_r = "out" column-0 `Mutant rows:`
+    lines whose value fullmatches `[1-9][0-9]*`; k_b = count-form base markers; nb = none-form base markers.
+    B3: k_r >= 1 and k_b != k_r is one entry. B4: k_r == 0 and k_b >= 1 is one entry. B5: BASE lines are "in"
+    lines whose stripped text fullmatches BASE_LINE (b of them); nb >= 1 and b >= 1 is one entry, else k_b != b
+    is one entry. B6: otherwise the i-th count marker and the i-th BASE line (file order) must give the same n
+    (int compare) and sha; each pair that differs is one entry naming the marker's _md_lines row number L
+    (1-based; HTML comments dropped first). Known gaps: this is a consistency check of marker and fenced BASE
+    line, not proof the runner printed the line (122's 02 AGAINST 1); row lines are not compared with BASE (F-c)."""
+    rows = _md_lines(text)[0]
+    markers = [(j, line[len("Mutant base:"):].strip()) for j, (line, state) in enumerate(rows)
+               if state == "out" and line.startswith("Mutant base:")]
+    if not markers:
+        return [f"{step} has no 'Mutant base:' line (item 124)"]
+    bad = [f"{step} 'Mutant base:' value '{v}' is not '<n> ids at <sha12>' or none (<reason>) (item 124)"
+           for _, v in markers if not MUTANT_BASE_VALUE.fullmatch(v)]
+    if bad:
+        return bad
+    k_r = sum(1 for line, state in rows if state == "out" and line.startswith("Mutant rows:")
+              and re.fullmatch(r"[1-9][0-9]*", line[len("Mutant rows:"):].strip()))
+    counts = [(j, v, MUTANT_BASE_VALUE.fullmatch(v)) for j, v in markers]
+    counts = [(j, v, int(m[1]), m[2]) for j, v, m in counts if m[1] is not None]
+    k_b, nb = len(counts), len(markers) - len(counts)
+    found = [(int(m[1]), m[2]) for line, state in rows if state == "in" and (m := BASE_LINE.fullmatch(line.strip()))]
+    b = len(found)
+    out = []
+    if k_r >= 1 and k_b != k_r:
+        out.append(f"{step} has {k_r} 'Mutant rows:' count line(s) and {k_b} 'Mutant base:' count line(s) "
+                   f"(item 124)")
+    if k_r == 0 and k_b >= 1:
+        out.append(f"{step} has 'Mutant base:' counts but no mutant rows (item 124)")
+    if nb >= 1 and b >= 1:
+        out.append(f"{step} has 'Mutant base: none' and fenced BASE line(s) (item 124)")
+    elif k_b != b:
+        out.append(f"{step} has {k_b} 'Mutant base:' count line(s) and {b} fenced BASE line(s) (item 124)")
+    else:
+        out += [f"{step} 'Mutant base: {v}' on line {j + 1} but BASE line {i} says {fn} ids at {fs} (item 124)"
+                for i, ((j, v, n, sha), (fn, fs)) in enumerate(zip(counts, found), 1) if (n, sha) != (fn, fs)]
+    return out
+
+
 def _unsure(item_dir, step, env, committed):
     """Item 095 (RI-014): True when a gated entry on `step` can't be judged: the clone is shallow
     (env == SHALLOW_TEXT, equality only; no git, a HEAD naming no commit and a failed verify stay strict) and the
@@ -1157,13 +1214,16 @@ def incomplete(item_dir, logs=Path("logs"), env=None, not_seen=None, batch_nc=No
     Item 122: from MUTANT_ROWS_FROM on, each existing 05 and 06 gives mutant_rows_problems' entries, gated the
     same way on MUTANT_ROWS_FROM (not seen: the pair `no Mutant rows check`); an unreadable file is
     `<step> mutant rows not checked (<why>; item 122)`; an absent file gives none.
+    Item 124: from MUTANT_BASE_FROM on, each existing 05 and 06 gives mutant_base_problems' entries, gated the
+    same way on MUTANT_BASE_FROM (not seen: the pair `no Mutant base check`); an unreadable file is
+    `<step> mutant base not checked (<why>; item 124)`; an absent file gives none.
     Item 095 (RI-014): `unchecked` is a list of (ID, entry), like not_seen. Where a gate's anchor is not read
     and _unsure(item_dir, step, env, committed) is True (a shallow clone, the step file committed at HEAD or
     HEAD's tree unreadable), the entry goes to `unchecked` instead of the return value: the TIMED entry; the
     TESTS entry only when every own I2 line passes I2_BEFORE (else it is exact and stays); only I2 moves out
     of a format entry, other agents stay; LOG BATCH not computable; Suite; round headings and build-round
     headings (05 and 06, items 091, 098); Scratch
-    dir (05 and 06, item 097); Mutant rows (05 and 06, item 122); the verdict checks. With `unchecked` None (no caller collects it) nothing moves: strict, never dropped."""
+    dir (05 and 06, item 097); Mutant rows (05 and 06, item 122); Mutant base (05 and 06, item 124); the verdict checks. With `unchecked` None (no caller collects it) nothing moves: strict, never dropped."""
     not_seen = [] if not_seen is None else not_seen
 
     def unsure(step):                                       # item 095: only when a caller collects them
@@ -1323,6 +1383,24 @@ def incomplete(item_dir, logs=Path("logs"), env=None, not_seen=None, batch_nc=No
                 seen, sha7 = _rule_seen(item_dir, step, "MUTANT_ROWS_FROM", env)   # item 084 gate
                 if seen is False:                           # below MUTANT_ROWS_FROM there is no such check
                     not_seen.append((item_dir.name, step, sha7, "MUTANT_ROWS_FROM", "122", "no Mutant rows check"))
+                elif unsure(step):    # item 095
+                    unchecked += [(item_dir.name, f) for f in problems]
+                else:
+                    missing += problems + ([sha7] if seen is None and sha7 else [])
+    if int(item_dir.name) >= MUTANT_BASE_FROM:              # item 124: Mutant base line vs fenced BASE line
+        for step in ("05", "06"):
+            path = item_dir / STEPS[step]
+            if not path.exists():                           # classify reports a missing step file
+                continue
+            body, why = _read(path)
+            if why:
+                missing.append(f"{step} mutant base not checked ({why}; item 124)")
+                continue
+            problems = mutant_base_problems(body, step)
+            if problems:
+                seen, sha7 = _rule_seen(item_dir, step, "MUTANT_BASE_FROM", env)   # item 084 gate
+                if seen is False:                           # below MUTANT_BASE_FROM there is no such check
+                    not_seen.append((item_dir.name, step, sha7, "MUTANT_BASE_FROM", "124", "no Mutant base check"))
                 elif unsure(step):    # item 095
                     unchecked += [(item_dir.name, f) for f in problems]
                 else:
