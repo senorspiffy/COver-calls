@@ -1,5 +1,6 @@
 # 05 Build report - 125
 Scratch dir: /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r1-k0ucb229
+Scratch dir: /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r2-frdgt72q
 
 ## Changes made (file: what changed)
 File counts, from the item-012 commands before the first commit:
@@ -48,7 +49,10 @@ Feasibility numbers named by the plan (printed, not typed):
 - 03 Self-check "Window feasibility" (9 keys, R3's Read): at HEAD the block runs from L1372 (`if int(item_dir.name) >= MUTANT_ROWS_FROM:`) to L1389 (that block's `missing += problems + ...`), found by text; `diff` against dc2e41e L1287-L1304 printed nothing, so the text is 03's, and the printed n is 9 (below). No Deviation to R3.
 
 ## Test output (pasted, not summarized)
+Round 1's `Suite:` line (moved into this fence in round 2, item 082):
+```
 Suite: 1 failed, 1526 passed, 1 skipped in 186.61s (0:03:06)
+```
 
 `python3 -m pytest -q` from the repo root (python3 is Python 3.13.18 here), tail of the output as printed:
 ```
@@ -2574,12 +2578,12 @@ RESTORED scripts/conjuncts.py sha256 d7eaac6ad3c6
 ROWS 128
 ```
 
-Survivors (6 of 128), each examined as equivalent:
+Survivors (6 of 128), each examined as equivalent in round 1 (r05's claim refuted by I3 and withdrawn in round 2, below):
 equivalent: coverage/call@+7.1:to-match EQUIV_RE ends in `(.*\S.*)`, and an md line from splitlines holds no `\n`, so any `.match` of a line extends its last `.*` to the end of the line. `.match` and `.fullmatch` therefore agree on every line, with the same group 1.
 equivalent: coverage/re@+8.1:drop without the lookbehind the split also cuts at `\|`. The first piece then ends in `\`, and with the lookbehind the first cell holds `\|`. Neither can fullmatch KEY_RE (it ends in `[a-z-]`, and `|` and `\` are in no part of it), so a row with `\|` in its first cell is ignored either way.
 equivalent: coverage/re@KEY_RE.2:drop only keys whose group 1 equals the function name (an identifier, since find_function found a def with that name) count. A string whose group 1 is an identifier matches the original prefix `[A-Za-z_][A-Za-z0-9_]*` too, and the rest of the pattern is unchanged.
 equivalent: coverage/re@KEY_RE.2:widen same reason as KEY_RE.2:drop. With group 1 equal to an identifier, `.` matches only what `[A-Za-z_]` matches.
-equivalent: coverage/re@KEY_RE.3:widen `.*` could make group 1 hold `/`. Then group 1 differs from the function name and the key is ignored. After the first `/` of a real key no `/` can follow (no later part allows it), so the greedy `.*` cannot move group 1 off the name for a string the original matches.
+(Round 2: the round 1 `equivalent:` line for `coverage/re@KEY_RE.3:widen` (r05) is removed here. I3 refuted it (06 r1 F-1): EQUIV_RE is built from KEY_RE.pattern, so with `.*` the key group of an `equivalent:` line whose reason holds a later `/` runs over spaces to that `/`. Round 2 adds test_k20, which kills r05; see `### Round 2 build`.)
 mf2 (C3 tie-break removed) SURVIVED. CPython's ast.walk yields a BoolOp before its values, and body_items adds the opnd item of a node N when it visits N's parent BoolOp, before N's own and/or/not/cmp/call item. sorted() is stable, so equal positions already come out in C3 order. The rank only matters if ast.walk's order changes ("in no specified order", 01 F13), so it is kept as a guard. Measured: the row survives all 54 ids. Equivalent on this CPython (3.13; the lister output on 3.11 is identical, above).
 
 NOT LISTED kinds of `coverage` (from the lister run below):
@@ -2761,6 +2765,63 @@ CONJUNCTS 75
 CHECK 75 of 75 listed covered, 0 missing, 0 unknown
 check exit 0
 ```
+
+## Test output (round 2, pasted)
+
+### Round 2 build
+Send-back: work/125/06-verification.md round 1 (I3 FAIL, 5c81348), findings F-1 to F-4. Branch daily-fixes/2026-11-29, HEAD at round 2 start `feb0925fa360f1e166bdbe093c6f9c7a89b4628c` (feb0925, item 124's round 2 I2 log commit). Only tests/test_conjuncts.py changes outside work/ and logs/; scripts/conjuncts.py is unchanged (the behaviour I3 named was already as 05 Deviations 3 and 4 describe; only the pins were missing). Order (orchestrator): this `### Round 2 build` part and the test file in one commit with `scripts/commit_step.py` (0 log lines), then `scripts/mutants.py --ref <that sha>`, then the results and the log line in a second commit.
+
+File listing (i2-builder step 4, items 123/128; F-4), run from the repo root before the build commit:
+```
+$ env -u GIT_LITERAL_PATHSPECS git status --porcelain --no-renames -uall -- ':/' ':!/work' ':!/logs'; echo "git exit $?"
+ M tests/test_conjuncts.py
+git exit 0
+$ env -u GIT_LITERAL_PATHSPECS git status --porcelain --no-renames -uall -- ':/' ':!/work' ':!/logs' | grep -c .
+1
+$ git diff --stat
+ tests/test_conjuncts.py | 49 ++++++++++++++++++++++++++++++++++++++++++++++++-
+ 1 file changed, 48 insertions(+), 1 deletion(-)
+```
+1 file changed, made by this round; no listed path from another item.
+
+Changes (tests/test_conjuncts.py, 9 new test ids, 54 -> 63; every expected line written by hand from the rules and the docstring's stated choices):
+- F-1: `test_k20_equivalent_reason_naming_another_key_covers`: every P1 key a row except `fx/cmp@+1.1:le`, plus the column-0 line `equivalent: fx/cmp@+1.1:le same as fx/cmp@+1.2:lt here` (I3's probe) -> exit 0, `CHECK 45 of 45 listed covered, 0 missing, 0 unknown`. The round 1 `equivalent:` line for r05 is removed from this file (left as a bracketed note in its place, not at column 0 as `equivalent:`).
+- F-2: `test_e9_no_key_and_no_lines_is_empty_window`: `def f(x):\n    return x\n`, no `--lines` -> `ERROR empty window: lines 1-2 in f`, exit 2 (kills p01, p02).
+- F-3: `test_e10_nul_byte_syntax_line_na`: a NUL byte in line 2 -> `ERROR syntax: <path> line n/a`, exit 2 (kills p04). `test_e10b_value_error_syntax_line_na`: `ast.parse` patched to raise ValueError for the FX text only (python3.10, the declared minimum, raises ValueError for a NUL byte; pytest's own parses go to the real function) -> `ERROR syntax: <path> line n/a`, exit 2 (kills p03; see Deviations, round 2). `test_p4_flags_args_and_np_constructs[starred|kwargs|brace|bracket|end]`: `def f(s, a, kw):` with one call at +1, each pinned whole: `re.search(r"d", *a)` and `re.search(r"d", s, **kw)` -> `f/np@+1.1:hand re.search has a flags argument` (p05, p06); `re.match(r"a}", s)` -> `f/np@+1.1:hand a} (} at 1)`, `re.match(r"a]", s)` -> `f/np@+1.1:hand a] (] at 1)` (p07); `re.match(r"a|", s)` -> `f/np@+1.1:hand a| (end at 2)` (p08); each also has its two call keys, the five `NOT LISTED ... 0` lines and `CONJUNCTS 3`.
+- The module docstring names the round 2 tests.
+
+Measured before writing e10 (RI-008): `ast.parse` of a NUL-byte source raises `SyntaxError None source code string cannot contain null bytes` (type, lineno, text) on python3 3.13.18 and on python3.11 3.11.18, so on these two versions the ValueError branch is reached only by e10b's patch.
+
+Pre-probe (scratch copy `<scratch r2>/pre` = scripts/, tests/ and pyproject.toml copied from the checkout; information only, the evidence is the runner below): I3's rows r05 and p01-p08 (copied from I3's rows.json, read only) each fail the new test(s) named above; `test_rule_text_pins` also fails there because the copy has no templates/ or .claude/. A first e10b that patched `ast.parse` for every caller broke pytest's own traceback parse under p03/p04 (`22 passed`, no FAILED line), so e10b now patches only the FX text.
+
+Checks before the build commit (repo root):
+```
+$ python3 -m pytest -q tests/test_conjuncts.py | tail -1
+63 passed in 0.69s
+$ python3.11 -m py_compile tests/test_conjuncts.py; echo "py_compile exit $?"
+py_compile exit 0
+$ grep -rnE "<missing-data pattern>" ccbot/ | wc -l
+38
+$ grep -nE "<missing-data pattern>" tests/test_conjuncts.py
+$ grep -n "TODO\|FIXME\|XXX" tests/test_conjuncts.py
+```
+Missing-data grep: ccbot/ 38 hits, as in round 1, none new (no ccbot/ change); 0 hits in the changed file. 014 patterns: no dataclass and no `<`/`>` test added.
+
+Connectivity (round 2): each new test is collected (63 ids above) and each kills a named mutant (runner below); no new function, file or output. The two Deviation 3 / 4 branches I3 named now end in a pinned result.
+
+`python3 scripts/check_pipeline.py` before the build commit (exit 1): `122: I3 FAIL`, `124: I3 FAIL`, `125: I3 FAIL (FULL; sent back to I2, ...)`, `I3 FAIL: 122, 124, 125`, `LOOP LIMIT: 122 (round 4: ...)`, `UNTRACKED CHANGE: ab4effa ...`, `INCOMPLETE: none`, every other summary line `none`.
+
+Full suite before the build commit (repo root, python3 3.13.18):
+```
+$ python3 -m pytest -q
+FAILED tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items
+1 failed, 1542 passed, 1 skipped in 188.37s (0:03:08)
+```
+Suite: 1 failed, 1542 passed, 1 skipped in 188.37s (0:03:08)
+
+1542 = 1533 (feb0925's I2 124 line) + 9 new ids. The one failure lists `I3 FAIL: 122, 124, 125` and `LOOP LIMIT: 122` (items sent back, expected, item 071) and `UNTRACKED CHANGE: ab4effa ...` (item 124's round 1 code-only commit, present before this round); not a defect of this build.
+
+Mutants: pending (run after the build commit).
 
 ## Real-data effect (diff_reports output, pasted)
 not required (`git diff --stat` lists scripts/conjuncts.py, tests/test_conjuncts.py, tests/conjuncts_fixture_122.py, tests/conjuncts_fixture_122_05.md, templates/build-plan.md, .claude/agents/i2-builder.md, .claude/agents/i3-verifier.md; none is in TRIGGER or TRIGGER_DIRS)

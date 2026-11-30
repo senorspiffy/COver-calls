@@ -3,7 +3,8 @@
 Every expected output here is the text work/125/04-build-plan.md derived by hand from 03's rules a-h and
 04's C1-C6 (P1, P2, P3, g1, h1, w1, e1-e8, r-a, r-b, k1-k12), never lister output pasted back (item 119).
 k11b and k13-k19 are I2's additions that kill the dogfood mutants of `coverage` (04 C8); their expected
-keys are also written by hand from the rules.
+keys are also written by hand from the rules. Round 2 (work/125/06 r1 F-1 to F-3) adds k20, e9, e10, e10b
+and P4, also written by hand from the rules and the docstring's stated choices.
 """
 import importlib.util
 import subprocess
@@ -268,6 +269,46 @@ def test_e8_missing_md(tmp_path, capsys):
         2, [f"ERROR unreadable: {md} (FileNotFoundError)"])
 
 
+# Round 2 (06 r1 F-2, F-3): the 05 Deviation 3 and 4 choices, pinned.
+def test_e9_no_key_and_no_lines_is_empty_window(tmp_path, capsys):
+    path = _src(tmp_path, "def f(x):\n    return x\n")        # the window named is the def's own lines
+    assert _run(capsys, path, "f") == (2, ["ERROR empty window: lines 1-2 in f"])
+
+
+def test_e10_nul_byte_syntax_line_na(tmp_path, capsys):
+    path = tmp_path / "nul.py"
+    path.write_bytes(b"def f():\n    return 1\x00\n")        # SyntaxError with lineno None (3.11, 3.13)
+    assert _run(capsys, path, "f") == (2, [f"ERROR syntax: {path} line n/a"])
+
+
+def test_e10b_value_error_syntax_line_na(tmp_path, capsys, monkeypatch):
+    path = _src(tmp_path, FX)                                    # python3.10 raises ValueError for a NUL byte
+    real = conjuncts.ast.parse
+
+    def parse(source, *a, **k):                                  # only FX fails; pytest's own parses still work
+        if source == FX:
+            raise ValueError("source code string cannot contain null bytes")
+        return real(source, *a, **k)
+    monkeypatch.setattr(conjuncts.ast, "parse", parse)
+    assert _run(capsys, path, "fx") == (2, [f"ERROR syntax: {path} line n/a"])
+
+
+P4 = [  # (call, its 2 call keys' ops, the np reason or construct); body at +1 of `def f(s, a, kw):`
+    ('re.search(r"d", *a)', ("to-fullmatch", "to-match"), "re.search has a flags argument"),
+    ('re.search(r"d", s, **kw)', ("to-fullmatch", "to-match"), "re.search has a flags argument"),
+    ('re.match(r"a}", s)', ("to-fullmatch", "to-search"), "a} (} at 1)"),
+    ('re.match(r"a]", s)', ("to-fullmatch", "to-search"), "a] (] at 1)"),
+    ('re.match(r"a|", s)', ("to-fullmatch", "to-search"), "a| (end at 2)"),
+]
+
+
+@pytest.mark.parametrize("call, ops, np", P4, ids=["starred", "kwargs", "brace", "bracket", "end"])
+def test_p4_flags_args_and_np_constructs(tmp_path, capsys, call, ops, np):
+    path = _src(tmp_path, f"import re\n\n\ndef f(s, a, kw):\n    {call}\n")
+    want = [f"f/call@+1.1:{op} {call}" for op in ops] + [f"f/np@+1.1:hand {np}", *ZEROS, "CONJUNCTS 3"]
+    assert _run(capsys, path, "f") == (0, want)
+
+
 # Replay (03 step 4, C7): the frozen copy of item 122's function and 05 table.
 REPLAY = r'''opnd@+24.4:drop found
 opnd@+31.3:drop rows[k][0].startswith("|")
@@ -333,6 +374,12 @@ def test_k3_row_inside_a_fence(tmp_path, capsys):
 def test_k4_equivalent_line_covers(tmp_path, capsys):
     gone = P1_KEYS[5]
     md = _table([k for k in P1_KEYS if k != gone]) + f"\nequivalent: {gone} because x\n"
+    assert _check(tmp_path, capsys, md) == (0, [*P1, _check_line(45, 0, 0)])
+
+
+def test_k20_equivalent_reason_naming_another_key_covers(tmp_path, capsys):   # 06 r1 F-1 (r05)
+    gone = "fx/cmp@+1.1:le"
+    md = _table([k for k in P1_KEYS if k != gone]) + f"\nequivalent: {gone} same as fx/cmp@+1.2:lt here\n"
     assert _check(tmp_path, capsys, md) == (0, [*P1, _check_line(45, 0, 0)])
 
 
