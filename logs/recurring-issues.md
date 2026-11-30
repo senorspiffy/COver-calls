@@ -4,6 +4,14 @@ Kept by A1. Read by every R and I agent (R1, R2, R3, I1, I2, I3) before every it
 Any entry with 3+ occurrences is ESCALATED: the guardrail didn't hold and the person is told.
 
 <!-- Entry format:
+## RI-<NNN>: <short name>
+Status: OPEN | GUARDED | ESCALATED
+Root cause:
+Guardrail(s) added: <what, where, work item ID>
+Occurrences: <count>
+- <YYYY-MM-DD> | <work item ID> | <where found> | <evidence>
+-->
+
 ## RI-001: Rule or window assumed to have candidates, never computed
 Status: ESCALATED (4 occurrences, all found 2026-10-30). The systemic guardrail is now in place (003/004, uncommitted), but it has not been tested at the stage where the errors arose. Reviewed in the follow-up audit, 2026-10-30.
 Root cause: a filter (universe price/asset cap, DTE window, delta band, weekday window) is written as a rule or test expectation without anyone computing how many tickers/days/strikes pass it. "Always found" or "exists" is asserted, not measured.
@@ -173,3 +181,11 @@ Near misses, not counted: 2026-11-29 | 120 | work/120/05 r1 (4ed3a6e), 06 r1 F-1
 Guardrail(s) added: Built (124, PR #43, not merged): scripts/mutants.py, `Mutant base:` template field, check_pipeline `MUTANT_BASE_FROM = 131`. Was proposed (124): shared runner with sha256 file check, BASE row exit 0, kills only by ids passing in BASE; `Mutant base:` template field.
 **Move to GUARDED when:** 124 is merged and a runner fed a stale file or failing BASE stops with a named error.
 Occurrences: 0
+
+## RI-017: Markdown structure of a shared log broken by an edit, unseen
+Status: OPEN (1 occurrence, 2026-11-30).
+Root cause: 5b11308 (2026-10-30, items 003-008) replaced the entry-format block and dropped its closing `-->`. From then on every RI entry sat inside an HTML comment: GitHub shows the person an empty file. Agents read the raw text, so no agent saw it; no check reads the file's structure.
+Guardrail(s) added: 2026-11-30 A1 daily commit closes the comment (restores the format block). Proposed (139): a test that every `<!--` in logs/recurring-issues.md, templates/*.md and .claude/**/*.md has a matching `-->` before the next `<!--`, and that each `## RI-` heading is outside a comment.
+**Move to GUARDED when:** 139 is merged and its test fails on a file with an unclosed comment.
+Occurrences: 1
+- 2026-11-30 | 139 | logs/recurring-issues.md L6 (since 5b11308) | `grep -c -- '-->'` = 0; found by R3 on 132 (side note), confirmed by A1
