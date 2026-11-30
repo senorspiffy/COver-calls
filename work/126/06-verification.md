@@ -1,7 +1,8 @@
 # 06 Verification - 126
-Verdict: PASS (round 1; earlier rounds: none)
-Sent back to: none
+Verdict: FAIL (round 2; earlier rounds: r1 PASS, then A1 FAIL r1)
+Sent back to: I2
 Scratch dir: /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i3-126-r1-n9m945jw
+Scratch dir: /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i3-126-r2-pfon_4go
 
 Head verified: 63f4dc1 (I2's build commit, branch HEAD). Worktrees, both made with `git worktree add --detach` at 63f4dc1 inside the scratch dir: `wt` (full suite only) and `wtm` (probe target, step checks, C-OO, mutants). `sha256sum tests/test_agent_tools.py` in `wtm` = `git show 63f4dc1:tests/test_agent_tools.py | sha256sum` = 4c0704e3c1b5659d431347440fe8523318240a6bd0804c883e90efe0429004ad, the same as 05's build sha. Own PyYAML 6.0.1 venv (`venv601`, no system site packages, `PYYAML_FORCE_LIBYAML=0 ... pip install --no-binary PyYAML "PyYAML==6.0.1" pytest`, the 04 route) inside the scratch dir. Every run set PYTHONDONTWRITEBYTECODE=1 (or `-I -B -X pycache_prefix=`) and its own fresh mkdtemp pyc dir in the scratch dir (RI-015). No git stash. Nothing run or edited in the main checkout except this file, 07 and the --log line. The main checkout holds item 130's uncommitted scripts/check_pipeline.py edit (I2's build of 130); I did not touch it.
 
@@ -135,8 +136,111 @@ ROWS 7
 ```
 7 of 7 killed, 0 equivalent. The five 03 rows give the same failed ids, messages and counts as 05's table (05's runner line reads `ROWS 5`).
 
+## I1 audit (round 2)
+- Round 2 is A1's send-back (logs/audit/2026-11-30-126.md F-1, docstring only). No 04 change was made or needed: A1's F-1 fix text is the source for every r2 edit, and A1 named it docstring-only with no new CASES. No unsourced addition from I1 in this round.
+- F-2 (04 L27 / 07 point 1 "6.0.1 no longer installed system-wide") is wrong, as A1 found. Re-measured: `python3 -I -c 'import yaml; ...'` -> `6.0.1 False /usr/lib/python3/dist-packages/yaml/__init__.py`; without `-I` -> `6.0.3 True /root/.local/lib/python3.13/site-packages/yaml/__init__.py`. 05 r2 records the correction; it changes no class (my probe below).
+
+## I2 audit (round 2)
+- `git show --stat 6e4ab23`: tests/test_agent_tools.py (29 lines), work/126/05-build-report.md, logs/implementation/2026-11-30.md. The test-file diff is one hunk inside the Item 119 paragraph (L130-L151); no CASES, test, parser or regex line changed. `sha256sum` at the head = 094a41a3...88ef, equal to 05 r2's `build sha256`. The other files in `git diff --stat 63f4dc1 6e4ab23` (check_pipeline.py, test_pipeline_check.py, run-item.md, templates/request.md) are item 130's commit 2181689, not this item's.
+- Against A1's fix text: kp5, kf3 and kf2 each carry A1's words. Docstring lines are 77 columns or less except line 1 (83, as at the base); file is ASCII (`grep -cP '[^\x00-\x7f]'` -> 0).
+- Deviations, judged:
+  1. r2-1 (kp5 also names `name: x`, form feed, P7): backed by a measured row (my P7: test pass, every loader ReaderError, 6.0.1 and 6.0.3). Accepted. But the same reasoning applies to VT/FS/GS/RS ending a line, which are still unnamed (F-r2-2).
+  2. r2-2 (no wording guard; W1 survives): confirmed by my own W1-W3 (all SURVIVED). No plan step asked for a wording guard, so this is not a build defect; but it means a wrong or narrowed clause is caught only by review, which is how F-r2-1 got in. Accepted as a note.
+  3. r2-3 (system 6.0.1 via `python3 -I`, no venv): accepted; my runs use the same route.
+- Defect in the build (F-r2-1): the kf2 clause was narrowed. Round 1 said "right after an indented plain line under an earlier column-0 item" (any indent). Round 2 says "right after an indented plain line, compact-map line or `- |` content line at the node column of an earlier column-0 item", so the node-column condition now also applies to plain lines. Measured: a plain line at column 1, 3 or 4 (Z1, Y1, Z2) and a plain line at column 3 after a compact map (Y2) are rejected by the test while every loader loads them (KF). Round 1's wording named them; round 2's does not. The condition is right only for `- |` content (P5b col 3 and Z4 col 4 agree) and for a compact-map key line (Z3 col 3 agrees).
+- Defect in the docstring claim (F-r2-2): the kept 096 sentence "The shapes where they disagree are named in the Item 119 paragraph." is still false for measured shapes of the old 096 label ("text split by `str.splitlines()` at \x0b, \x0c, \x1c, \x1d, \x1e, \x85, U+2028 or U+2029"):
+  - KP (fail-open, RI-002 direction): VT, U+001C, U+001D, U+001E ending a line (Y3, Y4, Z5, Z6; kp5 names only a form feed there); a form feed or VT that splits into a column-0 key line (`description: a`, form feed, `b: c`, Y7; VT, Z8; kp5 names only "onto an indented continuation line" and "a form feed that ends a line").
+  - KF: U+0085, U+2028, U+2029 inside a single-quoted value (Y6, Y5, Z7; kf3 says "a double-quoted value").
+  - KF: the kf2 rows of F-r2-1.
+  None of these was in 05 or round-1 06; I found them by probing the edges of each widened clause. They have the same root as A1's F-1: a closed-sounding claim over an open shape class.
+- Connectivity: unchanged from round 1 (no new id, function or test; kp/kf set 14 = CASES set; both guards fail closed under -OO, pasted below).
+
+## Tests re-run (round 2)
+Own scratch dir (mkdtemp `i3-126-r2-`), worktree `wt` = `git worktree add --detach` at 6e4ab23. Every run set `PYTHONDONTWRITEBYTECODE=1` and `-B` (the probe header prints `dontwrite True`); mutant rows each print a fresh `pyc-mut-` dir. The wt had 0 `.pyc` before the runs. After the full suite and `python3.11 -m py_compile` it had 2 (`scripts/__pycache__/check_pipeline.cpython-313.pyc`, `tests/__pycache__/test_agent_tools.cpython-311.pyc`, both written in this run from head sources); I removed both before the mutant runner (`find -name '*.pyc' | wc -l` -> 0 before and after it) (RI-015). No git stash; nothing run in the main checkout except check_pipeline, the --log line and the commit.
+
+Probe: my own script `tools/probe.py` (44 rows: every ag/kp/kf/nk16 id from `CASES` in wt, 03's info rows P1, P4, P5a/b, P6-VT/FS/GS/RS, P7, P9-LS/PS, P10-LS/PS, P22, H-2b, H-3, and my edge rows Y1-Y7) and `tools/probe2.py` (9 edge rows Z1-Z9). It imports `agent_tools` and `_fm` from wt's test file and loads the frontmatter with SafeLoader (and CSafeLoader where libyaml is present). 6.0.1: `python3 -I -B`; 6.0.3: `python3 -B`. Headers:
+```
+yaml 6.0.1 False /usr/lib/python3/dist-packages/yaml/__init__.py dontwrite True prefix /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i3-126-r2-pfon_4go/pyc-p1-37pxa_1r isolated 1
+yaml 6.0.3 True /root/.local/lib/python3.13/site-packages/yaml/__init__.py dontwrite True prefix /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i3-126-r2-pfon_4go/pyc-p2-ibf92n9t isolated 0
+```
+The test and class columns are identical across 6.0.1 and 6.0.3 (`diff` of name/test/class columns: same, for both scripts); no MIXED row (0 in all four outputs). Full outputs: /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i3-126-r2-pfon_4go/probe601.txt, probe603.txt, probe2_601.txt, probe2_603.txt. Every CASES row and every 05 r2 row has the class 05 r2 gives (kp5, P6-VT/FS/GS/RS, P7 KP; kf3, P9-LS/PS KF; kf2, P4, P5a KF), so each named r2 clause holds as worded. The rows that are relevant to the findings, 6.0.3 run (6.0.1 is the same with no CSafe column):
+```
+P5b | '---\nhooks:\n- |\n   x\n- c\ntools: Read, Write\n---\nbody\n' | test pass | Safe: loads | CSafe: loads | agree
+Y1-plain-col3 | '---\nhooks:\n- a\n   b\n- c\ntools: Read, Write\n---\nbody\n' | test no key on frontmatter line 5 (item 096) | Safe: loads | CSafe: loads | KF
+Y2-map-col3 | '---\nhooks:\n- a: x\n   b\n- c\ntools: Read, Write\n---\nbody\n' | test no key on frontmatter line 5 (item 096) | Safe: loads | CSafe: loads | KF
+Y3-VT-ends-line | '---\nname: x\x0b\ntools: Read, Write\n---\nbody\n' | test pass | Safe: ReaderError | CSafe: ReaderError | KP
+Y4-FS-ends-line | '---\nname: x\x1c\ntools: Read, Write\n---\nbody\n' | test pass | Safe: ReaderError | CSafe: ReaderError | KP
+Y5-LS-single-quote | "---\ndescription: 'a b'\ntools: Read, Write\n---\nbody\n" | test unclosed quoted value on frontmatter line 2 (item 080) | Safe: loads | CSafe: loads | KF
+Y6-NEL-single-quote | "---\ndescription: 'a\x85b'\ntools: Read, Write\n---\nbody\n" | test unclosed quoted value on frontmatter line 2 (item 080) | Safe: loads | CSafe: loads | KF
+Y7-FF-cont-col0-key | '---\ndescription: a\x0cb: c\ntools: Read, Write\n---\nbody\n' | test pass | Safe: ReaderError | CSafe: ReaderError | KP
+Z1-plain-col1 | '---\nhooks:\n- a\n b\n- c\ntools: Read, Write\n---\nbody\n' | test no key on frontmatter line 5 (item 096) | Safe: loads | CSafe: loads | KF
+Z2-plain-col4 | '---\nhooks:\n- a\n    b\n- c\ntools: Read, Write\n---\nbody\n' | test no key on frontmatter line 5 (item 096) | Safe: loads | CSafe: loads | KF
+Z3-map-key-col3 | '---\nhooks:\n- a: x\n   b: y\n- c\ntools: Read, Write\n---\nbody\n' | test colon in unquoted value on frontmatter line 4 (item 104; quote the value) | Safe: ScannerError | CSafe: ScannerError | agree
+Z4-block-col4 | '---\nhooks:\n- |\n    x\n- c\ntools: Read, Write\n---\nbody\n' | test pass | Safe: loads | CSafe: loads | agree
+Z5-GS-ends-line | '---\nname: x\x1d\ntools: Read, Write\n---\nbody\n' | test pass | Safe: ReaderError | CSafe: ReaderError | KP
+Z6-RS-ends-line | '---\nname: x\x1e\ntools: Read, Write\n---\nbody\n' | test pass | Safe: ReaderError | CSafe: ReaderError | KP
+Z7-PS-single-quote | "---\ndescription: 'a b'\ntools: Read, Write\n---\nbody\n" | test unclosed quoted value on frontmatter line 2 (item 080) | Safe: loads | CSafe: loads | KF
+Z8-VT-to-col0-key | '---\ndescription: a\x0bb: c\ntools: Read, Write\n---\nbody\n' | test pass | Safe: ReaderError | CSafe: ReaderError | KP
+Z9-LS-to-col0-key | '---\ndescription: a b: c\ntools: Read, Write\n---\nbody\n' | test pass | Safe: loads | CSafe: loads | agree
+```
+
+tests/test_agent_tools.py in wt: 6.0.1 (`python3 -I -B -m pytest -q -p no:cacheprovider`) `222 passed in 0.13s`; 6.0.3 `222 passed in 0.15s`.
+
+-OO on the two guards:
+```
+E       AssertionError: module docstring missing (run without -OO)
+E       assert None is not None
+E       AssertionError: module docstring missing (run without -OO)
+E       assert None is not None
+FAILED tests/test_agent_tools.py::test_known_disagreements_named - AssertionE...
+FAILED tests/test_agent_tools.py::test_no_unprobed_label - AssertionError: mo...
+2 failed, 1 warning in 0.06s
+```
+`python3.11 -m py_compile tests/test_agent_tools.py` -> exit 0. python3.10 is not on PATH, so the 3.10 half of `test_every_py_compiles_on_oldest_python` cannot run here.
+
+Full suite in wt at 6e4ab23 (`PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -q -p no:cacheprovider`), last lines:
+```
+E             I3 FAIL: 122
+E             A1 FAIL: 126
+FAILED tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items
+1 failed, 1374 passed, 1 skipped in 141.74s (0:02:21)
+```
+Same counts as 05 r2's `Suite:` line. The only failure lists the sent-back items 122 and 126 (item 071).
+
+check_handoff (`python3 scripts/check_handoff.py 126`, in wt):
+```
+sources count (unique URLs in 01-research.md): 6
+fact-check rows: 75
+totals line: 75 rows -> 56 as-is, 15 fixed, 4 removed
+PASS
+```
+
+Mutants: my own runner `tools/runner.py` in wt, on the head file. It asserts each before-string occurs once, restores the head bytes with a sha256 check after each row, asserts the collected ids equal BUILD's, and counts a kill only for an id that passed in BUILD. O1 is the original error (the base 096 label back); W1 is 05 r2's row, re-run; W2 and W3 are mine (remove the kp5 and kf2 widenings).
+
+Mutant rows: 4
+
+| Row | Edit (before → after) | Failed id(s) | Message | pytest line | Result |
+|---|---|---|---|---|---|
+| O1 | built 096 paragraph → base 096 paragraph (95f44fe) | test_no_unprobed_label | a 'not checked' label is in the module docstring (item 126) | 1 failed, 221 passed | KILLED |
+| W1 | ` (also U+2028 or\nU+2029)` → (removed) | none | none | 222 passed | SURVIVED |
+| W2 | ` (also a vertical tab, U+001C, U+001D or\nU+001E)` → (removed) | none | none | 222 passed | SURVIVED |
+| W3 | kf2 clause from `, compact-map line or` to `column-0 item` (its 2 lines) → ` under an earlier column-0 item` (round 1 wording) | none | none | 222 passed | SURVIVED |
+
+Runner output, whole:
+```
+build sha256 094a41a34eda42a2c9399aa7f896d58c93dea93f42bbbbe75e7b8fca047b88ef
+BUILD | pyc /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i3-126-r2-pfon_4go/pyc-mut-76p4gya_ | exit 0 | 222 passed in 0.15s | ids 222 | failed []
+O1 | built 096 paragraph -> base 096 paragraph | pyc /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i3-126-r2-pfon_4go/pyc-mut-v5_psr6h | exit 1 | 1 failed, 221 passed in 0.25s | ids 222 | failed ['test_no_unprobed_label'] | AssertionError: a 'not checked' label is in the module docstring (item 126) | KILLED
+W1 | kf3 widening removed | pyc /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i3-126-r2-pfon_4go/pyc-mut-9zi1csi9 | exit 0 | 222 passed in 0.17s | ids 222 | failed [] |  | SURVIVED
+W2 | kp5 widening removed | pyc /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i3-126-r2-pfon_4go/pyc-mut-r69eiq7w | exit 0 | 222 passed in 0.15s | ids 222 | failed [] |  | SURVIVED
+W3 | kf2 widening removed | pyc /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i3-126-r2-pfon_4go/pyc-mut-bzr5zin2 | exit 0 | 222 passed in 0.19s | ids 222 | failed [] |  | SURVIVED
+restored sha256 094a41a34eda42a2c9399aa7f896d58c93dea93f42bbbbe75e7b8fca047b88ef
+ROWS 4
+```
+The guard still catches the original error (O1). The W rows survive, as 05 r2 said: no test pins clause wording, only ids and the "not checked" phrase. 05 r2's own runner line reads `ROWS 3`.
+
 ## Real-data effect (diff_reports output, pasted)
-not required (`git show --stat 63f4dc1`: tests/test_agent_tools.py, work/126/05-build-report.md, logs/implementation/2026-11-30.md; no TRIGGER file or TRIGGER_DIRS path)
+not required (round 1 `git show --stat 63f4dc1` and round 2 `git show --stat 6e4ab23`: tests/test_agent_tools.py, work/126/05-build-report.md, logs/implementation/2026-11-30.md; no TRIGGER file or TRIGGER_DIRS path)
 
 ## Recurring issues checked (step 0)
 Recurring issues checked: RI-001, RI-014, RI-016, RI-002, RI-004, RI-005, RI-006, RI-008, RI-009, RI-010, RI-012, RI-015
@@ -152,11 +256,33 @@ Recurring issues checked: RI-001, RI-014, RI-016, RI-002, RI-004, RI-005, RI-006
 - RI-012: the new guard tests for a fixed phrase anywhere in the whole normalised docstring; it does not classify an error or reply from text (item 059 rule not triggered). Its near-negatives are in the built text itself ("Checked against", "does not split", "does not show") and the BUILD row passes on them. KNOWN_RE unchanged; both mismatch directions killed (K1, K2).
 - RI-015: env line pasted for every run; fresh pyc dir each.
 - Not applicable: RI-003, RI-007 (FULL, 01-05 present), RI-011, RI-013. No 001 rule the person follows changes; no simulator/replay (item 062) is involved.
+- Round 2 (same entries, re-checked on 6e4ab23):
+  - RI-001: every count re-measured (probe 44 + 9 rows, 0 MIXED, classes equal across 6.0.1 and 6.0.3; kp/kf ids 14 = CASES; 222 tests; `ROWS 4`). The claims checked against measurement are the three r2 clauses and the 096 sentence; the sentence fails (F-r2-2).
+  - RI-002: the r2 build leaves measured fail-open shapes unnamed under a sentence that says they are named (Y3, Y4, Z5, Z6, Y7, Z8: test passes, every loader raises). The RI-002 probe is O1 (original label back, KILLED). Near miss, before merge; for A1 to count.
+  - RI-004/RI-005: each r2 clause re-checked against its own rows: kp5/P6-*/P7 KP, kf3/P9-* KF, kf2/P4/P5a KF hold. The kf2 wording excludes measured KF rows (F-r2-1).
+  - RI-006: `Mutant rows: 4` copied from my fenced `ROWS 4`; 05 r2's `ROWS 3` quoted in prose only; 1374 and 222 from pasted output.
+  - RI-008: python3.11 py_compile exit 0; python3.10 not on PATH.
+  - RI-009: own r2 scratch dir and worktree only; untracked scripts/mutants.py in the main checkout belongs to another item and was not touched; no git stash.
+  - RI-010: log line via `check_pipeline.py --log`, commit via `commit_step.py`.
+  - RI-012: no new text classifier; the guards are unchanged since round 1 (negatives as in round 1).
+  - RI-014: not applicable (no git or clone path touched).
+  - RI-015: `PYTHONDONTWRITEBYTECODE=1` and `-B` on every run; 2 pyc written by the suite and py_compile were deleted before the mutant runner; 0 before and after it.
+  - RI-016: BUILD row exit 0 with 222 ids; ids equal per row; sha256 restored per row; final sha equals the head file's.
 
 ## Pipeline line (step 2)
-check_pipeline line: `126: awaiting A1 (FULL)`
+check_pipeline line: `126: I3 FAIL (FULL; sent back to I2, needs a later PASS round in 06 (item 071))`
+
+Round 2: run in the main checkout (whose scripts/check_pipeline.py holds another item's uncommitted edit) and again with the committed script (`git show HEAD:scripts/check_pipeline.py` copied into my scratch dir, run from the repo root); both print the line above. Both ran after this file and the --log line (`01:14 | I3 | 126 | FAIL | sent to audit: no`) were written; exit 1, with `I3 FAIL: 122, 126` (this FAIL round is expected, item 071), STUCK, A1 FAIL, INCOMPLETE, UNTRACKED CHANGE, UNCOMMITTED STEP and SKIPPED all `none`. Round 1's line was `126: awaiting A1 (FULL)`.
 
 Run in the main checkout after this file and the --log line were written, with the committed script (`git show HEAD:scripts/check_pipeline.py` copied into the scratch dir and run from the repo root) and with the working copy that holds 130's uncommitted edit; both print the line above. Both exit 1, only because of `I3 FAIL: 122` (item 071).
+
+## Sent back / sent to Audit (round 2)
+FAIL, round 2. Sent back to: I2 (docstring only; no plan change needed, A1 already allowed both fix routes). Sent to Audit: no. No new 07 is written; the round-1 07 stays as committed and is stale until a later PASS round.
+
+Problems for I2:
+1. F-r2-1 (regression from round 1). The kf2 clause's "at the node column of an earlier column-0 item" now also limits the plain-line case. Measured KF that round 1 named and round 2 does not: `hooks:` / `- a` / ` b` / `- c` (Z1, col 1), `   b` (Y1, col 3), `    b` (Z2, col 4), `- a: x` / `   b` / `- c` (Y2). Fix: keep the node-column condition only for the `- |` content line (P5b col 3 and Z4 col 4 agree) and the compact-map key line (Z3 col 3 agrees), e.g. "right after an indented plain line under an earlier column-0 item, or after a compact-map line or `- |` content line at that item's node column".
+2. F-r2-2. The 096 sentence "The shapes where they disagree are named in the Item 119 paragraph." is false for measured rows of the old 096 label's class: VT, U+001C, U+001D, U+001E ending a line (Y3, Y4, Z5, Z6; KP); form feed or VT splitting into a column-0 key line (Y7, Z8; KP); U+0085, U+2028, U+2029 in a single-quoted value (Y6, Y5, Z7; KF). Required: reword the sentence so it claims only the measured shapes (A1's second route), e.g. "The measured shapes where they disagree are named in the Item 119 paragraph; other shapes of the same kinds may disagree too (work/126/05, 06).", and add to the kf list the same disclaimer the kp list has ("That does not show that no other file PyYAML loads is rejected."). Recommended as well: widen kp5 ("at a form feed, vertical tab, U+001C, U+001D or U+001E, onto an indented continuation line, into a column-0 key line or at the end of a line") and kf3 ("a single- or double-quoted value"), each backed by a re-probed row on 6.0.1 (`python3 -I`) and 6.0.3. Without the reword any further edge probe can make the sentence false again (round 1 F-1, round 2 F-r2-2).
+3. Keep: lines 77 columns or less, ASCII, every kp/kf id unsplit, `test_no_unprobed_label` and `test_known_disagreements_named` passing, O1 still KILLED. The W rows (wording not pinned) stay a note for A1 unless I1 adds a wording guard.
 
 ## Sent back / sent to Audit
 PASS, round 1. Sent to Audit: yes (work/126/07-audit-task.md). Nothing sent back. Findings for A1, none blocking:
