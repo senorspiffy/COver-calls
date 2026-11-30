@@ -168,35 +168,35 @@ Mutant rows: 128
 | coverage/re@KEY_RE.19:drop | r23 | KEY_RE `re` drop | KILLED | 27 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
 | coverage/re@KEY_RE.20:drop | r24 | KEY_RE `np` drop | KILLED | 26 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
 | coverage/re@KEY_RE.21:drop | r25 | KEY_RE `np` drop | KILLED | 26 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
-| coverage/re@KEY_RE.22:drop | r26 | KEY_RE `@` drop | KILLED | 29 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
-| coverage/re@KEY_RE.23:drop | r27 | KEY_RE `(\+[0-9]+\|[A-Za-z_][A-Za-z0-9_]*)` drop | KILLED | 29 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
-| coverage/re@KEY_RE.24:drop | r28 | KEY_RE `\+[0-9]+` drop | KILLED | 29 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
-| coverage/re@KEY_RE.25:drop | r29 | KEY_RE `\+` drop | KILLED | 29 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
-| coverage/re@KEY_RE.26:drop | r30 | KEY_RE `[0-9]+` drop | KILLED | 29 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
-| coverage/re@KEY_RE.26:widen | r31 | KEY_RE `[0-9]+` widen | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le] |
-| coverage/re@KEY_RE.26:star | r32 | KEY_RE `[0-9]+` star | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le] |
-| coverage/re@KEY_RE.26:opt | r33 | KEY_RE `[0-9]+` opt | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le], test_k16_long_name_two_digit_loc_and_ord, test_k7_unlisted_key_is_unknown |
-| coverage/re@KEY_RE.27:drop | r34 | KEY_RE `[A-Za-z_][A-Za-z0-9_]*` drop | KILLED | 27 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
-| coverage/re@KEY_RE.28:drop | r35 | KEY_RE `[A-Za-z_]` drop | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le] |
-| coverage/re@KEY_RE.28:widen | r36 | KEY_RE `[A-Za-z_]` widen | KILLED | 4 ids, first test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le], test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le] |
-| coverage/re@KEY_RE.29:drop | r37 | KEY_RE `[A-Za-z0-9_]*` drop | KILLED | test_k16_long_name_two_digit_loc_and_ord |
-| coverage/re@KEY_RE.29:widen | r38 | KEY_RE `[A-Za-z0-9_]*` widen | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop] |
-| coverage/re@KEY_RE.29:plus | r39 | KEY_RE `[A-Za-z0-9_]*` plus | KILLED | 26 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
-| coverage/re@KEY_RE.29:opt | r40 | KEY_RE `[A-Za-z0-9_]*` opt | KILLED | test_k16_long_name_two_digit_loc_and_ord |
-| coverage/re@KEY_RE.30:drop | r41 | KEY_RE `\.` drop | KILLED | 29 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
-| coverage/re@KEY_RE.31:drop | r42 | KEY_RE `[1-9]` drop | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le], test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le] |
-| coverage/re@KEY_RE.31:widen | r43 | KEY_RE `[1-9]` widen | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le] |
-| coverage/re@KEY_RE.32:drop | r44 | KEY_RE `[0-9]*` drop | KILLED | test_k16_long_name_two_digit_loc_and_ord, test_k18_three_digit_ord |
-| coverage/re@KEY_RE.32:widen | r45 | KEY_RE `[0-9]*` widen | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le] |
-| coverage/re@KEY_RE.32:plus | r46 | KEY_RE `[0-9]*` plus | KILLED | 29 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
-| coverage/re@KEY_RE.32:opt | r47 | KEY_RE `[0-9]*` opt | KILLED | test_k18_three_digit_ord |
-| coverage/re@KEY_RE.33:drop | r48 | KEY_RE `:` drop | KILLED | 29 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
-| coverage/re@KEY_RE.34:drop | r49 | KEY_RE `[a-z]` drop | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le], test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:] |
-| coverage/re@KEY_RE.34:widen | r50 | KEY_RE `[a-z]` widen | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le] |
-| coverage/re@KEY_RE.35:drop | r51 | KEY_RE `[a-z-]*` drop | KILLED | 29 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
-| coverage/re@KEY_RE.35:widen | r52 | KEY_RE `[a-z-]*` widen | KILLED | 4 ids, first test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE], test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)] |
-| coverage/re@KEY_RE.35:plus | r53 | KEY_RE `[a-z-]*` plus | KILLED | test_k19_one_letter_op_is_a_key_shape |
-| coverage/re@KEY_RE.35:opt | r54 | KEY_RE `[a-z-]*` opt | KILLED | 29 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.24:drop | r26 | KEY_RE `@` drop | KILLED | 29 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.25:drop | r27 | KEY_RE `(\+[0-9]+\|[A-Za-z_][A-Za-z0-9_]*)` drop | KILLED | 29 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.26:drop | r28 | KEY_RE `\+[0-9]+` drop | KILLED | 29 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.27:drop | r29 | KEY_RE `\+` drop | KILLED | 29 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.28:drop | r30 | KEY_RE `[0-9]+` drop | KILLED | 29 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.28:widen | r31 | KEY_RE `[0-9]+` widen | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le] |
+| coverage/re@KEY_RE.28:star | r32 | KEY_RE `[0-9]+` star | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le] |
+| coverage/re@KEY_RE.28:opt | r33 | KEY_RE `[0-9]+` opt | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le], test_k16_long_name_two_digit_loc_and_ord, test_k7_unlisted_key_is_unknown |
+| coverage/re@KEY_RE.29:drop | r34 | KEY_RE `[A-Za-z_][A-Za-z0-9_]*` drop | KILLED | 27 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.30:drop | r35 | KEY_RE `[A-Za-z_]` drop | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le] |
+| coverage/re@KEY_RE.30:widen | r36 | KEY_RE `[A-Za-z_]` widen | KILLED | 4 ids, first test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le], test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le] |
+| coverage/re@KEY_RE.31:drop | r37 | KEY_RE `[A-Za-z0-9_]*` drop | KILLED | test_k16_long_name_two_digit_loc_and_ord |
+| coverage/re@KEY_RE.31:widen | r38 | KEY_RE `[A-Za-z0-9_]*` widen | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop] |
+| coverage/re@KEY_RE.31:plus | r39 | KEY_RE `[A-Za-z0-9_]*` plus | KILLED | 26 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.31:opt | r40 | KEY_RE `[A-Za-z0-9_]*` opt | KILLED | test_k16_long_name_two_digit_loc_and_ord |
+| coverage/re@KEY_RE.32:drop | r41 | KEY_RE `\.` drop | KILLED | 29 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.33:drop | r42 | KEY_RE `[1-9]` drop | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le], test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le] |
+| coverage/re@KEY_RE.33:widen | r43 | KEY_RE `[1-9]` widen | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le] |
+| coverage/re@KEY_RE.34:drop | r44 | KEY_RE `[0-9]*` drop | KILLED | test_k16_long_name_two_digit_loc_and_ord, test_k18_three_digit_ord |
+| coverage/re@KEY_RE.34:widen | r45 | KEY_RE `[0-9]*` widen | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le] |
+| coverage/re@KEY_RE.34:plus | r46 | KEY_RE `[0-9]*` plus | KILLED | 29 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.34:opt | r47 | KEY_RE `[0-9]*` opt | KILLED | test_k18_three_digit_ord |
+| coverage/re@KEY_RE.35:drop | r48 | KEY_RE `:` drop | KILLED | 29 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.36:drop | r49 | KEY_RE `[a-z]` drop | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le], test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:] |
+| coverage/re@KEY_RE.36:widen | r50 | KEY_RE `[a-z]` widen | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le] |
+| coverage/re@KEY_RE.37:drop | r51 | KEY_RE `[a-z-]*` drop | KILLED | 29 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.37:widen | r52 | KEY_RE `[a-z-]*` widen | KILLED | 4 ids, first test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE], test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)] |
+| coverage/re@KEY_RE.37:plus | r53 | KEY_RE `[a-z-]*` plus | KILLED | test_k19_one_letter_op_is_a_key_shape |
+| coverage/re@KEY_RE.37:opt | r54 | KEY_RE `[a-z-]*` opt | KILLED | 29 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
 | ho1 | ho1 | other-call `covered.add(key)` -> `pass` | KILLED | 29 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
 | hs1 | hs1 | subscript/int `_md_lines(text)[0]` -> `[1]` | KILLED | 30 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
 | hs2 | hs2 | subscript/int `m[1]` -> `m[0]` | KILLED | test_k4_equivalent_line_covers |
@@ -2891,35 +2891,35 @@ Mutant rows: 136
 | coverage/re@KEY_RE.19:drop | r23 | KEY_RE `re` drop | KILLED | 28 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
 | coverage/re@KEY_RE.20:drop | r24 | KEY_RE `np` drop | KILLED | 27 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
 | coverage/re@KEY_RE.21:drop | r25 | KEY_RE `np` drop | KILLED | 27 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
-| coverage/re@KEY_RE.22:drop | r26 | KEY_RE `@` drop | KILLED | 30 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
-| coverage/re@KEY_RE.23:drop | r27 | KEY_RE `(\+[0-9]+\|[A-Za-z_][A-Za-z0-9_]*)` drop | KILLED | 30 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
-| coverage/re@KEY_RE.24:drop | r28 | KEY_RE `\+[0-9]+` drop | KILLED | 30 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
-| coverage/re@KEY_RE.25:drop | r29 | KEY_RE `\+` drop | KILLED | 30 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
-| coverage/re@KEY_RE.26:drop | r30 | KEY_RE `[0-9]+` drop | KILLED | 30 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
-| coverage/re@KEY_RE.26:widen | r31 | KEY_RE `[0-9]+` widen | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le], test_k20_equivalent_reason_naming_another_key_covers |
-| coverage/re@KEY_RE.26:star | r32 | KEY_RE `[0-9]+` star | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le] |
-| coverage/re@KEY_RE.26:opt | r33 | KEY_RE `[0-9]+` opt | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le], test_k16_long_name_two_digit_loc_and_ord, test_k7_unlisted_key_is_unknown |
-| coverage/re@KEY_RE.27:drop | r34 | KEY_RE `[A-Za-z_][A-Za-z0-9_]*` drop | KILLED | 28 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
-| coverage/re@KEY_RE.28:drop | r35 | KEY_RE `[A-Za-z_]` drop | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le] |
-| coverage/re@KEY_RE.28:widen | r36 | KEY_RE `[A-Za-z_]` widen | KILLED | 4 ids, first test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le], test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le] |
-| coverage/re@KEY_RE.29:drop | r37 | KEY_RE `[A-Za-z0-9_]*` drop | KILLED | test_k16_long_name_two_digit_loc_and_ord |
-| coverage/re@KEY_RE.29:widen | r38 | KEY_RE `[A-Za-z0-9_]*` widen | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop] |
-| coverage/re@KEY_RE.29:plus | r39 | KEY_RE `[A-Za-z0-9_]*` plus | KILLED | 27 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
-| coverage/re@KEY_RE.29:opt | r40 | KEY_RE `[A-Za-z0-9_]*` opt | KILLED | test_k16_long_name_two_digit_loc_and_ord |
-| coverage/re@KEY_RE.30:drop | r41 | KEY_RE `\.` drop | KILLED | 30 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
-| coverage/re@KEY_RE.31:drop | r42 | KEY_RE `[1-9]` drop | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le], test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le] |
-| coverage/re@KEY_RE.31:widen | r43 | KEY_RE `[1-9]` widen | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le] |
-| coverage/re@KEY_RE.32:drop | r44 | KEY_RE `[0-9]*` drop | KILLED | test_k16_long_name_two_digit_loc_and_ord, test_k18_three_digit_ord |
-| coverage/re@KEY_RE.32:widen | r45 | KEY_RE `[0-9]*` widen | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le], test_k20_equivalent_reason_naming_another_key_covers |
-| coverage/re@KEY_RE.32:plus | r46 | KEY_RE `[0-9]*` plus | KILLED | 30 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
-| coverage/re@KEY_RE.32:opt | r47 | KEY_RE `[0-9]*` opt | KILLED | test_k18_three_digit_ord |
-| coverage/re@KEY_RE.33:drop | r48 | KEY_RE `:` drop | KILLED | 30 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
-| coverage/re@KEY_RE.34:drop | r49 | KEY_RE `[a-z]` drop | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le], test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:] |
-| coverage/re@KEY_RE.34:widen | r50 | KEY_RE `[a-z]` widen | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le] |
-| coverage/re@KEY_RE.35:drop | r51 | KEY_RE `[a-z-]*` drop | KILLED | 30 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
-| coverage/re@KEY_RE.35:widen | r52 | KEY_RE `[a-z-]*` widen | KILLED | 5 ids, first test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE], test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)] |
-| coverage/re@KEY_RE.35:plus | r53 | KEY_RE `[a-z-]*` plus | KILLED | test_k19_one_letter_op_is_a_key_shape |
-| coverage/re@KEY_RE.35:opt | r54 | KEY_RE `[a-z-]*` opt | KILLED | 30 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.24:drop | r26 | KEY_RE `@` drop | KILLED | 30 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.25:drop | r27 | KEY_RE `(\+[0-9]+\|[A-Za-z_][A-Za-z0-9_]*)` drop | KILLED | 30 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.26:drop | r28 | KEY_RE `\+[0-9]+` drop | KILLED | 30 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.27:drop | r29 | KEY_RE `\+` drop | KILLED | 30 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.28:drop | r30 | KEY_RE `[0-9]+` drop | KILLED | 30 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.28:widen | r31 | KEY_RE `[0-9]+` widen | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le], test_k20_equivalent_reason_naming_another_key_covers |
+| coverage/re@KEY_RE.28:star | r32 | KEY_RE `[0-9]+` star | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le] |
+| coverage/re@KEY_RE.28:opt | r33 | KEY_RE `[0-9]+` opt | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le], test_k16_long_name_two_digit_loc_and_ord, test_k7_unlisted_key_is_unknown |
+| coverage/re@KEY_RE.29:drop | r34 | KEY_RE `[A-Za-z_][A-Za-z0-9_]*` drop | KILLED | 28 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.30:drop | r35 | KEY_RE `[A-Za-z_]` drop | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le] |
+| coverage/re@KEY_RE.30:widen | r36 | KEY_RE `[A-Za-z_]` widen | KILLED | 4 ids, first test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le], test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le] |
+| coverage/re@KEY_RE.31:drop | r37 | KEY_RE `[A-Za-z0-9_]*` drop | KILLED | test_k16_long_name_two_digit_loc_and_ord |
+| coverage/re@KEY_RE.31:widen | r38 | KEY_RE `[A-Za-z0-9_]*` widen | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop] |
+| coverage/re@KEY_RE.31:plus | r39 | KEY_RE `[A-Za-z0-9_]*` plus | KILLED | 27 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.31:opt | r40 | KEY_RE `[A-Za-z0-9_]*` opt | KILLED | test_k16_long_name_two_digit_loc_and_ord |
+| coverage/re@KEY_RE.32:drop | r41 | KEY_RE `\.` drop | KILLED | 30 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.33:drop | r42 | KEY_RE `[1-9]` drop | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le], test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le] |
+| coverage/re@KEY_RE.33:widen | r43 | KEY_RE `[1-9]` widen | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le] |
+| coverage/re@KEY_RE.34:drop | r44 | KEY_RE `[0-9]*` drop | KILLED | test_k16_long_name_two_digit_loc_and_ord, test_k18_three_digit_ord |
+| coverage/re@KEY_RE.34:widen | r45 | KEY_RE `[0-9]*` widen | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le], test_k20_equivalent_reason_naming_another_key_covers |
+| coverage/re@KEY_RE.34:plus | r46 | KEY_RE `[0-9]*` plus | KILLED | 30 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.34:opt | r47 | KEY_RE `[0-9]*` opt | KILLED | test_k18_three_digit_ord |
+| coverage/re@KEY_RE.35:drop | r48 | KEY_RE `:` drop | KILLED | 30 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.36:drop | r49 | KEY_RE `[a-z]` drop | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le], test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:] |
+| coverage/re@KEY_RE.36:widen | r50 | KEY_RE `[a-z]` widen | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le] |
+| coverage/re@KEY_RE.37:drop | r51 | KEY_RE `[a-z-]*` drop | KILLED | 30 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.37:widen | r52 | KEY_RE `[a-z-]*` widen | KILLED | 5 ids, first test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE], test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)] |
+| coverage/re@KEY_RE.37:plus | r53 | KEY_RE `[a-z-]*` plus | KILLED | test_k19_one_letter_op_is_a_key_shape |
+| coverage/re@KEY_RE.37:opt | r54 | KEY_RE `[a-z-]*` opt | KILLED | 30 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
 | ho1 | ho1 | other-call `covered.add(key)` -> `pass` | KILLED | 30 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
 | hs1 | hs1 | subscript/int `_md_lines(text)[0]` -> `[1]` | KILLED | 31 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
 | hs2 | hs2 | subscript/int `m[1]` -> `m[0]` | KILLED | test_k20_equivalent_reason_naming_another_key_covers, test_k4_equivalent_line_covers |
@@ -5676,7 +5676,15 @@ FAILED tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items
 ```
 1550 = 1542 (round 2) + 8 new ids (bt, nt, w2, k21, k23 x2, c7b, q1). The one failure lists the check_pipeline lines above (`I3 FAIL: 122`, `A1 FAIL: 125`, `LOOP LIMIT: 122`, `UNTRACKED CHANGE: ab4effa`): items sent back (item 071) and item 124's commit, not a defect of this build.
 
-Suite: 1 failed, 1550 passed, 1 skipped in 187.30s (0:03:07)
+Final full suite (after this file's mutant, dogfood and Deviations parts were written, from the repo root, at 78ee5ad + this file):
+```
+$ python3 -m pytest -q
+FAILED tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items
+1 failed, 1550 passed, 1 skipped in 185.45s (0:03:05)
+```
+Suite: 1 failed, 1550 passed, 1 skipped in 185.45s (0:03:05)
+
+The final run's one failure lists the same lines plus `INCOMPLETE: 125 (05 Suite line does not equal the last I2 log tests field ...)`, because the round 3 I2 log line is written right after this file (the next command); not a defect of the build.
 
 Step-8 real runs at round 3 (information; check_pipeline.py L1372-L1389 is the same text as at c9be366, `diff` printed nothing):
 ```
@@ -5702,10 +5710,3285 @@ CONJUNCTS 12
 ```
 `python3 scripts/conjuncts.py scripts/check_pipeline.py mutant_rows_problems` exits 0 with `CONJUNCTS 153`, and its whole output equals the frozen copy's (`diff` printed nothing, `SAME_AS_FROZEN`). r-b: `--check tests/conjuncts_fixture_122_05.md` on the frozen copy prints `CHECK 0 of 153 listed covered, 153 missing, 0 unknown`, exit 1 (round 2: 150).
 
-Mutants, Compound checks dogfood and the I2 log line: after the build commit (next part).
+Mutants, round 3, after the build commit `78ee5adf812ecb1d26f4ef8c0f312c9ab6407e34` (78ee5ad: scripts/conjuncts.py, tests/test_conjuncts.py and this file's `### Round 3 build` part, made with commit_step.py, 0 log lines). Runner: `scripts/mutants.py` from that commit (`git diff 78ee5ad -- scripts/mutants.py` is empty). It makes its own detached worktree in a TemporaryDirectory under `/tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs` and its own pyc prefix per run (its `ENV True` lines, RI-015). Rows file `/tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/rows.json` and cell file `/tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/rows_meta.json`, written by `/tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/gen_rows.py` (round 1's I2 generator, copied read-only and extended: KEY_RE anchor with `|test`, row c22 for the new body key, I3's p01-p08 as in round 2, and the round 3 rows mt1-mt19, mt12b, a1-dup-unknown, q1). It asserts that each anchor occurs exactly once, and builds each KEY_RE row by editing the pattern at the atom offsets the tokenizer gives, so the KEY_RE rows follow the renumbered keys (`.22`/`.23` are the new `test` atoms, the old `.22`-`.35` are `.24`-`.37`). Every round 2 row is re-run here at the new sha, not only the new and renamed ones. Selection: tests/test_conjuncts.py only (`--paths`). The table's Outcome and Failed cells are copied by `/tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/mktable.py` (round 2's, copied read-only) from the runner lines below.
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/pyc-po4v3yf4 python3 -c 'import sys; print(sys.dont_write_bytecode, sys.pycache_prefix)'
+True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/pyc-po4v3yf4
+```
+Command: `python3 scripts/mutants.py --ref 78ee5adf812ecb1d26f4ef8c0f312c9ab6407e34 --rows /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/rows.json --paths tests/test_conjuncts.py --scratch /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs` (exit 0; 04:11:34 to 04:16:09 UTC).
+
+Mutant base: 71 ids at 78ee5adf812e
+Mutant rows: 161
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| coverage/cmp@+5.1:eq | c01 | `state != "out"` -> `==` | KILLED | 33 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/call@+7.1:to-match | c02 | EQUIV_RE `.fullmatch` -> `.match` | SURVIVED | none |
+| coverage/call@+7.1:to-search | c03 | EQUIV_RE `.fullmatch` -> `.search` (= mh2) | KILLED | test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r] |
+| coverage/call@+8.1:drop | c04 | first cell `.strip()` dropped | KILLED | 33 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/call@+8.2:lstrip | c05 | `line.startswith("\|")` -> `line.lstrip().startswith("\|")` | KILLED | test_k13_indented_row_does_not_cover |
+| coverage/call@+9.1:to-match | c06 | KEY_RE `.fullmatch` -> `.match` | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE], test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)], test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x] |
+| coverage/call@+9.1:to-search | c07 | KEY_RE `.fullmatch` -> `.search` (= mh5) | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE], test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)], test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x] |
+| coverage/or@+10.1:swap | c08 | `or` -> `and` | KILLED | 34 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/opnd@+10.1:drop | c09 | operand `not k` dropped | KILLED | 34 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/not@+10.1:drop | c10 | `not k` -> `k` | KILLED | 34 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/opnd@+10.2:drop | c11 | operand `k[1] != func_name` dropped (= mh6) | KILLED | test_k11_other_function_prefix_neither_covers_nor_is_unknown[a], test_k11_other_function_prefix_neither_covers_nor_is_unknown[g] |
+| coverage/cmp@+10.1:eq | c12 | `!=` -> `==` | KILLED | 33 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/cmp@+10.1:lt | c13 | `!=` -> `<` | KILLED | test_k11_other_function_prefix_neither_covers_nor_is_unknown[g] |
+| coverage/cmp@+10.1:gt | c14 | `!=` -> `>` | KILLED | test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/cmp@+12.1:not-in | c15 | `in` -> `not in` | KILLED | 33 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/cmp@+14.1:in | c16 | `not in` -> `in` | KILLED | 4 ids, first test_k19_one_letter_op_is_a_key_shape, test_k23_duplicate_unknown_is_reported_once[one-md] |
+| coverage/cmp@+16.1:in | c17 | `not in` -> `in` | KILLED | 34 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/test@+8.1:negate | c22 | IfExp test `m` -> `not m` | KILLED | 34 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/np@EQUIV_RE.1:hand | c18 | EQUIV_RE reason `(.*\S.*)` -> `(.*)` (= mh3) | KILLED | test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ] |
+| coverage/re@+8.1:drop | c19 | lookbehind `(?<!\\)` dropped | SURVIVED | none |
+| coverage/re@+8.2:drop | c20 | lookbehind body `\\` dropped | KILLED | 34 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@+8.3:drop | c21 | `\\|` dropped | KILLED | 33 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.1:drop | r01 | KEY_RE `([A-Za-z_][A-Za-z0-9_]*)` drop | KILLED | 33 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.2:drop | r02 | KEY_RE `[A-Za-z_]` drop | SURVIVED | none |
+| coverage/re@KEY_RE.2:widen | r03 | KEY_RE `[A-Za-z_]` widen | SURVIVED | none |
+| coverage/re@KEY_RE.3:drop | r04 | KEY_RE `[A-Za-z0-9_]*` drop | KILLED | 31 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.3:widen | r05 | KEY_RE `[A-Za-z0-9_]*` widen | KILLED | test_k20_equivalent_reason_naming_another_key_covers |
+| coverage/re@KEY_RE.3:plus | r06 | KEY_RE `[A-Za-z0-9_]*` plus | KILLED | test_k15_one_letter_function, test_k18_three_digit_ord |
+| coverage/re@KEY_RE.3:opt | r07 | KEY_RE `[A-Za-z0-9_]*` opt | KILLED | test_k16_long_name_two_digit_loc_and_ord |
+| coverage/re@KEY_RE.4:drop | r08 | KEY_RE `/` drop | KILLED | 33 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.5:drop | r09 | KEY_RE `(opnd\|and\|or\|not\|cmp\|call\|re\|np\|test)` drop | KILLED | 33 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.6:drop | r10 | KEY_RE `opnd` drop | KILLED | 31 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.7:drop | r11 | KEY_RE `opnd` drop | KILLED | 31 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.8:drop | r12 | KEY_RE `and` drop | KILLED | 29 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.9:drop | r13 | KEY_RE `and` drop | KILLED | 29 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.10:drop | r14 | KEY_RE `or` drop | KILLED | 31 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.11:drop | r15 | KEY_RE `or` drop | KILLED | 31 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.12:drop | r16 | KEY_RE `not` drop | KILLED | 30 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.13:drop | r17 | KEY_RE `not` drop | KILLED | 30 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.14:drop | r18 | KEY_RE `cmp` drop | KILLED | 29 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.15:drop | r19 | KEY_RE `cmp` drop | KILLED | 29 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.16:drop | r20 | KEY_RE `call` drop | KILLED | 30 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.17:drop | r21 | KEY_RE `call` drop | KILLED | 30 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.18:drop | r22 | KEY_RE `re` drop | KILLED | 30 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.19:drop | r23 | KEY_RE `re` drop | KILLED | 30 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.20:drop | r24 | KEY_RE `np` drop | KILLED | 29 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.21:drop | r25 | KEY_RE `np` drop | KILLED | 29 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.22:drop | r26 | KEY_RE `test` drop | KILLED | test_k21_test_keys_are_key_shapes |
+| coverage/re@KEY_RE.23:drop | r27 | KEY_RE `test` drop | KILLED | test_k21_test_keys_are_key_shapes |
+| coverage/re@KEY_RE.24:drop | r28 | KEY_RE `@` drop | KILLED | 33 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.25:drop | r29 | KEY_RE `(\+[0-9]+\|[A-Za-z_][A-Za-z0-9_]*)` drop | KILLED | 33 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.26:drop | r30 | KEY_RE `\+[0-9]+` drop | KILLED | 33 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.27:drop | r31 | KEY_RE `\+` drop | KILLED | 33 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.28:drop | r32 | KEY_RE `[0-9]+` drop | KILLED | 33 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.28:widen | r33 | KEY_RE `[0-9]+` widen | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le], test_k20_equivalent_reason_naming_another_key_covers |
+| coverage/re@KEY_RE.28:star | r34 | KEY_RE `[0-9]+` star | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le] |
+| coverage/re@KEY_RE.28:opt | r35 | KEY_RE `[0-9]+` opt | KILLED | 6 ids, first test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le], test_k16_long_name_two_digit_loc_and_ord |
+| coverage/re@KEY_RE.29:drop | r36 | KEY_RE `[A-Za-z_][A-Za-z0-9_]*` drop | KILLED | 30 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.30:drop | r37 | KEY_RE `[A-Za-z_]` drop | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le] |
+| coverage/re@KEY_RE.30:widen | r38 | KEY_RE `[A-Za-z_]` widen | KILLED | 4 ids, first test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le], test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le] |
+| coverage/re@KEY_RE.31:drop | r39 | KEY_RE `[A-Za-z0-9_]*` drop | KILLED | test_k16_long_name_two_digit_loc_and_ord |
+| coverage/re@KEY_RE.31:widen | r40 | KEY_RE `[A-Za-z0-9_]*` widen | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop] |
+| coverage/re@KEY_RE.31:plus | r41 | KEY_RE `[A-Za-z0-9_]*` plus | KILLED | 29 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.31:opt | r42 | KEY_RE `[A-Za-z0-9_]*` opt | KILLED | test_k16_long_name_two_digit_loc_and_ord |
+| coverage/re@KEY_RE.32:drop | r43 | KEY_RE `\.` drop | KILLED | 33 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.33:drop | r44 | KEY_RE `[1-9]` drop | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le], test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le] |
+| coverage/re@KEY_RE.33:widen | r45 | KEY_RE `[1-9]` widen | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le] |
+| coverage/re@KEY_RE.34:drop | r46 | KEY_RE `[0-9]*` drop | KILLED | test_k16_long_name_two_digit_loc_and_ord, test_k18_three_digit_ord |
+| coverage/re@KEY_RE.34:widen | r47 | KEY_RE `[0-9]*` widen | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le], test_k20_equivalent_reason_naming_another_key_covers |
+| coverage/re@KEY_RE.34:plus | r48 | KEY_RE `[0-9]*` plus | KILLED | 33 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.34:opt | r49 | KEY_RE `[0-9]*` opt | KILLED | test_k18_three_digit_ord |
+| coverage/re@KEY_RE.35:drop | r50 | KEY_RE `:` drop | KILLED | 33 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.36:drop | r51 | KEY_RE `[a-z]` drop | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le], test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:] |
+| coverage/re@KEY_RE.36:widen | r52 | KEY_RE `[a-z]` widen | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le] |
+| coverage/re@KEY_RE.37:drop | r53 | KEY_RE `[a-z-]*` drop | KILLED | 33 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| coverage/re@KEY_RE.37:widen | r54 | KEY_RE `[a-z-]*` widen | KILLED | 5 ids, first test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE], test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)] |
+| coverage/re@KEY_RE.37:plus | r55 | KEY_RE `[a-z-]*` plus | KILLED | test_k19_one_letter_op_is_a_key_shape |
+| coverage/re@KEY_RE.37:opt | r56 | KEY_RE `[a-z-]*` opt | KILLED | 33 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| ho1 | ho1 | other-call `covered.add(key)` -> `pass` | KILLED | 33 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| hs1 | hs1 | subscript/int `_md_lines(text)[0]` -> `[1]` | KILLED | 34 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| hs2 | hs2 | subscript/int `m[1]` -> `m[0]` | KILLED | test_k20_equivalent_reason_naming_another_key_covers, test_k4_equivalent_line_covers |
+| hs3 | hs3 | subscript/int first cell `[1]` -> `[2]` | KILLED | 33 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| hs4 | hs4 | subscript/int `k[1]` -> `k[2]` | KILLED | 33 ids, first test_k10_two_mds_are_pooled, test_k11_other_function_prefix_neither_covers_nor_is_unknown[a] |
+| ma1 | ma1 | lookup walks nested defs | KILLED | test_e3b_nested_def_is_not_top_level |
+| ma2 | ma2 | ambiguous `> 1` -> `> 2` | KILLED | test_e4_ambiguous |
+| ma3 | ma3 | SyntaxError not caught | KILLED | test_e10_nul_byte_syntax_line_na, test_e2_syntax_error |
+| ma4 | ma4 | decode detail -> class name | KILLED | test_e1b_not_utf8, test_k9_md_not_utf8 |
+| mb1 | mb1 | window `<= B` -> `< B` | KILLED | test_w1_window_lines_13_14, test_w2_window_applies_to_the_test_node |
+| mb2 | mb2 | window `>= A` -> `> A` | KILLED | test_w1_window_lines_13_14, test_w2_window_applies_to_the_test_node |
+| mb3 | mb3 | empty-window check removed | KILLED | 4 ids, first test_e5_empty_window[1-6], test_e5_empty_window[12-12] |
+| mb4 | mb4 | A <= B check removed | KILLED | test_e7_bad_lines[9-3] |
+| mb5 | mb5 | body walk over the whole FunctionDef (decorators, defaults) | KILLED | test_h1_decorators_and_defaults_are_not_body, test_k15_one_letter_function |
+| mc1 | mc1 | no opnd keys | KILLED | 35 ids, first test_cli_smoke, test_g1_multiline_segment_is_one_line |
+| mc2 | mc2 | no and/or swap keys | KILLED | 34 ids, first test_cli_smoke, test_g1_multiline_segment_is_one_line |
+| mc3 | mc3 | no not keys | KILLED | 34 ids, first test_cli_smoke, test_h1_decorators_and_defaults_are_not_body |
+| mc4 | mc4 | strip zero-argument check removed | KILLED | test_p2_other_kinds |
+| mc5 | mc5 | conversion one-positional check removed | KILLED | test_p2_other_kinds |
+| mc6 | mc6 | regex-method ops include the current one | KILLED | 39 ids, first test_cli_smoke, test_k10_two_mds_are_pooled |
+| mc7 | mc7 | startswith/endswith ops swapped | KILLED | 34 ids, first test_cli_smoke, test_k10_two_mds_are_pooled |
+| mc8 | mc8 | T1 str-Constant guard removed | KILLED | test_p2_other_kinds |
+| mc9 | mc9 | T1 `<` and `>` op pairs swapped | KILLED | 32 ids, first test_cli_smoke, test_k10_two_mds_are_pooled |
+| mc10 | mc10 | one cmp item per Compare | KILLED | 31 ids, first test_cli_smoke, test_k10_two_mds_are_pooled |
+| mc11 | mc11 | bool counted as int-constant | KILLED | test_p2_other_kinds |
+| mc12 | mc12 | NOT LISTED printed only when n > 0 | KILLED | 47 ids, first test_bt_every_test_source, test_c7b_second_comprehension_if_and_unary_test |
+| md1 | md1 | multiple-assignment check removed | KILLED | test_p3_np_cases |
+| md2 | md2 | d1 (re.compile) flags check off | KILLED | test_p3_np_cases |
+| md3 | md3 | `split` missing from the d2 set | KILLED | 31 ids, first test_cli_smoke, test_k10_two_mds_are_pooled |
+| md4 | md4 | d2 positional limit off by one | KILLED | 38 ids, first test_cli_smoke, test_k10_two_mds_are_pooled |
+| md5 | md5 | d2 non-literal arg parsed | KILLED | 36 ids, first test_cli_smoke, test_e6_no_source_segment |
+| me1 | me1 | literal runs split per char | KILLED | 33 ids, first test_cli_smoke, test_k10_two_mds_are_pooled |
+| me2 | me2 | QC includes the current quantifier | KILLED | 32 ids, first test_cli_smoke, test_k10_two_mds_are_pooled |
+| me3 | me3 | widen removed | KILLED | 33 ids, first test_cli_smoke, test_k10_two_mds_are_pooled |
+| me4 | me4 | np pattern still emits atoms | KILLED | 36 ids, first test_cli_smoke, test_k10_two_mds_are_pooled |
+| me5 | me5 | lookbehind contents not listed | KILLED | 31 ids, first test_cli_smoke, test_k10_two_mds_are_pooled |
+| me6 | me6 | branch drop removed | KILLED | 33 ids, first test_cli_smoke, test_k10_two_mds_are_pooled |
+| me7 | me7 | lazy quantifier accepted | KILLED | test_p3_np_cases |
+| mf1 | mf1 | KEY_RE ord `[1-9][0-9]*` -> `[0-9]+` | KILLED | test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le] |
+| mf2 | mf2 | C3 kind tie-break removed | SURVIVED | none |
+| mf3 | mf3 | `-end` tie-breaks removed | KILLED | 33 ids, first test_cli_smoke, test_g1_multiline_segment_is_one_line |
+| mf4 | mf4 | ord counted per kind over the function, not per loc | KILLED | 39 ids, first test_bt_every_test_source, test_c7b_second_comprehension_if_and_unary_test |
+| mf5 | mf5 | atom sort `-length` -> `length` | KILLED | 32 ids, first test_cli_smoke, test_k10_two_mds_are_pooled |
+| mf6 | mf6 | C1 prefix dropped | KILLED | 50 ids, first test_bt_every_test_source, test_c7b_second_comprehension_if_and_unary_test |
+| mg1 | mg1 | C2 collapse removed | KILLED | test_g1_multiline_segment_is_one_line |
+| mg2 | mg2 | None-segment check removed | KILLED | test_e6_no_source_segment |
+| mg3 | mg3 | keys printed before an ERROR | KILLED | 51 ids, first test_bt_every_test_source, test_c7b_second_comprehension_if_and_unary_test |
+| mh1 | mh1 | fence state ignored | KILLED | test_k3_row_inside_a_fence |
+| mh4 | mh4 | UNKNOWN not reported (other-call `unknown.append`) | KILLED | 4 ids, first test_k19_one_letter_op_is_a_key_shape, test_k23_duplicate_unknown_is_reported_once[one-md] |
+| mh7 | mh7 | other-prefix key covers by suffix | KILLED | test_k11_other_function_prefix_neither_covers_nor_is_unknown[a], test_k11_other_function_prefix_neither_covers_nor_is_unknown[g] |
+| mh8 | mh8 | only the first --check md read | KILLED | test_k10_two_mds_are_pooled |
+| mh9 | mh9 | exit 1 on `m > 0` only | KILLED | 4 ids, first test_k19_one_letter_op_is_a_key_shape, test_k23_duplicate_unknown_is_reported_once[one-md] |
+| mh10 | mh10 | unreadable md read as empty | KILLED | test_e8_missing_md, test_k9_md_not_utf8 |
+| p01 | p01 | `if not pairs:` -> `if not pairs and window is not None:` (I3 probe, F-2) | KILLED | test_e9_no_key_and_no_lines_is_empty_window, test_q1_starred_conversion_is_an_other_call |
+| p02 | p02 | no-window bounds `(func.lineno, func.end_lineno)` -> `(0, 0)` (I3 probe, F-2) | KILLED | test_e9_no_key_and_no_lines_is_empty_window, test_q1_starred_conversion_is_an_other_call |
+| p03 | p03 | `except (SyntaxError, ValueError)` -> `except SyntaxError` (I3 probe, F-3) | KILLED | test_e10b_value_error_syntax_line_na |
+| p04 | p04 | syntax line `'n/a' if line is None else line` -> `line` (I3 probe, F-3) | KILLED | test_e10_nul_byte_syntax_line_na, test_e10b_value_error_syntax_line_na |
+| p05 | p05 | starred argument no longer a flags argument (I3 probe, F-3) | KILLED | test_p4_flags_args_and_np_constructs[starred] |
+| p06 | p06 | `**` keyword no longer a flags argument (I3 probe, F-3) | KILLED | test_p4_flags_args_and_np_constructs[kwargs] |
+| p07 | p07 | `}` and `]` outside a class no longer np (I3 probe, F-3) | KILLED | test_p4_flags_args_and_np_constructs[brace], test_p4_flags_args_and_np_constructs[bracket] |
+| p08 | p08 | empty last branch construct `end` -> `` (I3 probe, F-3) | KILLED | test_p4_flags_args_and_np_constructs[end] |
+| mt1 | mt1 | If test skipped | KILLED | 4 ids, first test_bt_every_test_source, test_c7b_second_comprehension_if_and_unary_test |
+| mt2 | mt2 | While test skipped | KILLED | test_bt_every_test_source, test_k21_test_keys_are_key_shapes, test_w2_window_applies_to_the_test_node |
+| mt3 | mt3 | comprehension `ifs` skipped | KILLED | 4 ids, first test_bt_every_test_source, test_c7b_second_comprehension_if_and_unary_test |
+| mt4 | mt4 | IfExp skipped | KILLED | test_bt_every_test_source, test_k21_test_keys_are_key_shapes |
+| mt5 | mt5 | Assert skipped | KILLED | test_bt_every_test_source, test_k21_test_keys_are_key_shapes |
+| mt6 | mt6 | match guard skipped | KILLED | test_bt_every_test_source, test_k21_test_keys_are_key_shapes |
+| mt7 | mt7 | guard `is not None` check removed | KILLED | test_bt_every_test_source, test_k21_test_keys_are_key_shapes, test_w2_window_applies_to_the_test_node |
+| mt8 | mt8 | `_keyed` always False | KILLED | 34 ids, first test_cli_smoke, test_k10_two_mds_are_pooled |
+| mt9 | mt9 | Not clause removed from `_keyed` | KILLED | test_nt_keyed_tests_get_no_test_key, test_replay_ra_122_parts_have_keys |
+| mt10 | mt10 | Compare clause removed from `_keyed` | KILLED | 33 ids, first test_cli_smoke, test_k10_two_mds_are_pooled |
+| mt11 | mt11 | BoolOp clause removed from `_keyed` | KILLED | 32 ids, first test_cli_smoke, test_k10_two_mds_are_pooled |
+| mt12 | mt12 | listed-Call clause `_call_ops(t) is not None` -> `True` | KILLED | test_bt_every_test_source, test_k21_test_keys_are_key_shapes |
+| mt12b | mt12b | listed-Call clause removed from `_keyed` | KILLED | 32 ids, first test_cli_smoke, test_k10_two_mds_are_pooled |
+| mt13 | mt13 | `_in(t, window)` check removed | KILLED | test_w2_window_applies_to_the_test_node |
+| mt14 | mt14 | `test` dropped from KINDS | KILLED | 6 ids, first test_bt_every_test_source, test_c7b_second_comprehension_if_and_unary_test |
+| mt15 | mt15 | `\|test` removed from KEY_RE | KILLED | test_k21_test_keys_are_key_shapes |
+| mt16 | mt16 | only the first comprehension `if` (I2 probe) | KILLED | test_c7b_second_comprehension_if_and_unary_test |
+| mt17 | mt17 | any UnaryOp counted as keyed (I2 probe) | KILLED | test_c7b_second_comprehension_if_and_unary_test |
+| mt18 | mt18 | window tested on the parent node, not the test (I2 probe) | KILLED | test_w2_window_applies_to_the_test_node |
+| mt19 | mt19 | op `negate` -> `drop` (I2 probe) | KILLED | 5 ids, first test_bt_every_test_source, test_c7b_second_comprehension_if_and_unary_test |
+| a1-dup-unknown | a1-dup-unknown | `elif key not in unknown:` -> `else:` (A1 probe, F-B) | KILLED | test_k23_duplicate_unknown_is_reported_once[one-md], test_k23_duplicate_unknown_is_reported_once[two-mds] |
+| q1 | q1 | Starred check removed from the conversion clause (06 r2 / A1 probe q1) | KILLED | test_q1_starred_conversion_is_an_other_call |
+
+Runner output, whole:
+```
+REF 78ee5adf812ecb1d26f4ef8c0f312c9ab6407e34 = 78ee5adf812ecb1d26f4ef8c0f312c9ab6407e34
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == 78ee5adf812e:pyproject.toml
+FILE scripts/conjuncts.py sha256 53c33127d33053d6f26b0c684068de767d6b5fe8bf5966cd1c4b4e40d2b22494 == 78ee5adf812e:scripts/conjuncts.py
+FILE tests/conftest.py sha256 21f0bde283423d05c6c907ad2edca973f46c3fab3aa153f38f81915aad646f49 == 78ee5adf812e:tests/conftest.py
+FILE tests/test_conjuncts.py sha256 6b878db30e93471c8592d0a243dc3b09513bf406fd31ad9f44aa578fa9784cb2 == 78ee5adf812e:tests/test_conjuncts.py
+CLEAN 0 lines
+SELECT tests/test_conjuncts.py
+ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-base-999e6vrr
+BASE exit 0 | 71 ids | 78ee5adf812e | 71 passed, 0 skipped
+c01 KILLED | 33 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-0-eig3j9_m
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k15_one_letter_function
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k18_three_digit_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+c02 SURVIVED | 0 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-1-7lryqqt5
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+c03 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-2-dr9s6grh
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+c04 KILLED | 33 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-3-388i92o_
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k15_one_letter_function
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k18_three_digit_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+c05 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-4-np7lubtn
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+c06 KILLED | 3 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-5-lnth2ca3
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+c07 KILLED | 3 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-6-k0w4z5tt
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+c08 KILLED | 34 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-7-1kyk89k0
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k15_one_letter_function
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k18_three_digit_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+    FAILED tests.test_conjuncts::test_replay_rb_122_table_is_flagged
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+c09 KILLED | 34 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-8-mtjef6ri
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k15_one_letter_function
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k18_three_digit_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+    FAILED tests.test_conjuncts::test_replay_rb_122_table_is_flagged
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+c10 KILLED | 34 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-9-d2r82eyv
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k15_one_letter_function
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k18_three_digit_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+    FAILED tests.test_conjuncts::test_replay_rb_122_table_is_flagged
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+c11 KILLED | 2 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-10-jw5zloji
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+c12 KILLED | 33 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-11-bf3l020b
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k15_one_letter_function
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k18_three_digit_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+c13 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-12-lez2x_26
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+c14 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-13-buemcc2t
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+c15 KILLED | 33 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-14-35gew6n0
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k15_one_letter_function
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k18_three_digit_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+c16 KILLED | 4 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-15-9f2pz30s
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+c17 KILLED | 34 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-16-zw0obmwm
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k15_one_letter_function
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k18_three_digit_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+    FAILED tests.test_conjuncts::test_replay_rb_122_table_is_flagged
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+c22 KILLED | 34 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-17-m1cd5nry
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k15_one_letter_function
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k18_three_digit_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+    FAILED tests.test_conjuncts::test_replay_rb_122_table_is_flagged
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+c18 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-18-8kd35y4_
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+c19 SURVIVED | 0 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-19-53bi2x4e
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+c20 KILLED | 34 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-20-i9dhmhe5
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k15_one_letter_function
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k18_three_digit_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+    FAILED tests.test_conjuncts::test_replay_rb_122_table_is_flagged
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+c21 KILLED | 33 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-21-i3y9rwzf
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k15_one_letter_function
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k18_three_digit_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r01 KILLED | 33 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-22-ujw6n3un
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k15_one_letter_function
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k18_three_digit_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r02 SURVIVED | 0 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-23-hxqr8k4j
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r03 SURVIVED | 0 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-24-7jks8mua
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r04 KILLED | 31 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-25-hlflwtym
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r05 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-26-vo6qwtue
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r06 KILLED | 2 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-27-myuy0bl6
+    FAILED tests.test_conjuncts::test_k15_one_letter_function
+    FAILED tests.test_conjuncts::test_k18_three_digit_ord
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r07 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-28-1plq5txs
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r08 KILLED | 33 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-29-0x2j311l
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k15_one_letter_function
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k18_three_digit_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r09 KILLED | 33 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-30-jzzvelj0
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k15_one_letter_function
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k18_three_digit_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r10 KILLED | 31 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-31-se5eqtz5
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k18_three_digit_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r11 KILLED | 31 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-32-9ry9b47y
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k18_three_digit_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r12 KILLED | 29 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-33-2v2rz_vb
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r13 KILLED | 29 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-34-sd2rhwdu
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r14 KILLED | 31 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-35-m5e3onzm
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k18_three_digit_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r15 KILLED | 31 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-36-v84yx3ai
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k18_three_digit_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r16 KILLED | 30 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-37-zvtew8ak
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k15_one_letter_function
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r17 KILLED | 30 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-38-m19dj7f8
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k15_one_letter_function
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r18 KILLED | 29 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-39-z4b3uk32
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r19 KILLED | 29 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-40-f5wkxoxe
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r20 KILLED | 30 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-41-ut9fb3k2
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r21 KILLED | 30 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-42-u7nmdc18
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r22 KILLED | 30 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-43-na0af0tv
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r23 KILLED | 30 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-44-3gpd02po
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r24 KILLED | 29 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-45-3f3hpjma
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r25 KILLED | 29 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-46-zkqe121p
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r26 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-47-y0gwxgev
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r27 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-48-iipext_m
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r28 KILLED | 33 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-49-q45fem2i
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k15_one_letter_function
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k18_three_digit_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r29 KILLED | 33 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-50-whqdz00m
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k15_one_letter_function
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k18_three_digit_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r30 KILLED | 33 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-51-rxcs2azx
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k15_one_letter_function
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k18_three_digit_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r31 KILLED | 33 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-52-rnokbc6t
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k15_one_letter_function
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k18_three_digit_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r32 KILLED | 33 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-53-8wnylz9h
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k15_one_letter_function
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k18_three_digit_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r33 KILLED | 2 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-54-v0mjqjw8
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r34 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-55-p19taiu_
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r35 KILLED | 6 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-56-r59woijs
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r36 KILLED | 30 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-57-snaeq4bz
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r37 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-58-4_pk9620
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r38 KILLED | 4 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-59-owog26yv
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r39 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-60-su5o8nhw
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r40 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-61-lf1zgdkr
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r41 KILLED | 29 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-62-mps0hoe4
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r42 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-63-4gb_5rih
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r43 KILLED | 33 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-64-d_17obu9
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k15_one_letter_function
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k18_three_digit_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r44 KILLED | 2 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-65-axi2upp0
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r45 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-66-4b51liy8
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r46 KILLED | 2 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-67-y623ouf1
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k18_three_digit_ord
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r47 KILLED | 2 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-68-ot27jico
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r48 KILLED | 33 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-69-f6b8kc_m
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k15_one_letter_function
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k18_three_digit_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r49 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-70-e52kysmf
+    FAILED tests.test_conjuncts::test_k18_three_digit_ord
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r50 KILLED | 33 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-71-w_1emofd
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k15_one_letter_function
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k18_three_digit_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r51 KILLED | 2 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-72-flkv4gt6
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r52 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-73-8gvr0nnx
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r53 KILLED | 33 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-74-5fgsag2j
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k15_one_letter_function
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k18_three_digit_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r54 KILLED | 5 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-75-t72_u_ok
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r55 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-76-9g6qsaiq
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+r56 KILLED | 33 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-77-yk4puwnw
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k15_one_letter_function
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k18_three_digit_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+ho1 KILLED | 33 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-78-s7zyh_aa
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k15_one_letter_function
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k18_three_digit_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+hs1 KILLED | 34 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-79-aa2qwvwb
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k15_one_letter_function
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k18_three_digit_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+    FAILED tests.test_conjuncts::test_replay_rb_122_table_is_flagged
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+hs2 KILLED | 2 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-80-_8mt1vw8
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+hs3 KILLED | 33 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-81-v3731x90
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k15_one_letter_function
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k18_three_digit_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+hs4 KILLED | 33 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-82-8h4xau1k
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k15_one_letter_function
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k18_three_digit_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+ma1 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-83-feh5yq13
+    FAILED tests.test_conjuncts::test_e3b_nested_def_is_not_top_level
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+ma2 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-84-vsu0y7xg
+    FAILED tests.test_conjuncts::test_e4_ambiguous
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+ma3 KILLED | 2 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-85-mdf263yo
+    FAILED tests.test_conjuncts::test_e10_nul_byte_syntax_line_na
+    FAILED tests.test_conjuncts::test_e2_syntax_error
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+ma4 KILLED | 2 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-86-drmx2w5s
+    FAILED tests.test_conjuncts::test_e1b_not_utf8
+    FAILED tests.test_conjuncts::test_k9_md_not_utf8
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mb1 KILLED | 2 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-87-rjve07__
+    FAILED tests.test_conjuncts::test_w1_window_lines_13_14
+    FAILED tests.test_conjuncts::test_w2_window_applies_to_the_test_node
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mb2 KILLED | 2 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-88-y7liy5i_
+    FAILED tests.test_conjuncts::test_w1_window_lines_13_14
+    FAILED tests.test_conjuncts::test_w2_window_applies_to_the_test_node
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mb3 KILLED | 4 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-89-6epx0ait
+    FAILED tests.test_conjuncts::test_e5_empty_window[1-6]
+    FAILED tests.test_conjuncts::test_e5_empty_window[12-12]
+    FAILED tests.test_conjuncts::test_e9_no_key_and_no_lines_is_empty_window
+    FAILED tests.test_conjuncts::test_q1_starred_conversion_is_an_other_call
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mb4 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-90-4eu8gxhh
+    FAILED tests.test_conjuncts::test_e7_bad_lines[9-3]
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mb5 KILLED | 2 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-91-3t1xidoa
+    FAILED tests.test_conjuncts::test_h1_decorators_and_defaults_are_not_body
+    FAILED tests.test_conjuncts::test_k15_one_letter_function
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mc1 KILLED | 35 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-92-zeqrofx2
+    FAILED tests.test_conjuncts::test_cli_smoke
+    FAILED tests.test_conjuncts::test_g1_multiline_segment_is_one_line
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k18_three_digit_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+    FAILED tests.test_conjuncts::test_p1_step2_pin
+    FAILED tests.test_conjuncts::test_replay_ra_122_parts_have_keys
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mc2 KILLED | 34 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-93-7l2fpqb2
+    FAILED tests.test_conjuncts::test_cli_smoke
+    FAILED tests.test_conjuncts::test_g1_multiline_segment_is_one_line
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k18_three_digit_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+    FAILED tests.test_conjuncts::test_p1_step2_pin
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mc3 KILLED | 34 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-94-t62n81t4
+    FAILED tests.test_conjuncts::test_cli_smoke
+    FAILED tests.test_conjuncts::test_h1_decorators_and_defaults_are_not_body
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k15_one_letter_function
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+    FAILED tests.test_conjuncts::test_nt_keyed_tests_get_no_test_key
+    FAILED tests.test_conjuncts::test_p1_step2_pin
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mc4 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-95-5lht1nvy
+    FAILED tests.test_conjuncts::test_p2_other_kinds
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mc5 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-96-92gya571
+    FAILED tests.test_conjuncts::test_p2_other_kinds
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mc6 KILLED | 39 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-97-y1lpbnv9
+    FAILED tests.test_conjuncts::test_cli_smoke
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+    FAILED tests.test_conjuncts::test_p1_step2_pin
+    FAILED tests.test_conjuncts::test_p3_np_cases
+    FAILED tests.test_conjuncts::test_p4_flags_args_and_np_constructs[brace]
+    FAILED tests.test_conjuncts::test_p4_flags_args_and_np_constructs[bracket]
+    FAILED tests.test_conjuncts::test_p4_flags_args_and_np_constructs[end]
+    FAILED tests.test_conjuncts::test_p4_flags_args_and_np_constructs[kwargs]
+    FAILED tests.test_conjuncts::test_p4_flags_args_and_np_constructs[starred]
+    FAILED tests.test_conjuncts::test_w1_window_lines_13_14
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mc7 KILLED | 34 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-98-fb3w1zfs
+    FAILED tests.test_conjuncts::test_cli_smoke
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+    FAILED tests.test_conjuncts::test_p1_step2_pin
+    FAILED tests.test_conjuncts::test_p2_other_kinds
+    FAILED tests.test_conjuncts::test_replay_ra_122_parts_have_keys
+    FAILED tests.test_conjuncts::test_w1_window_lines_13_14
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mc8 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-99-q4qf_s35
+    FAILED tests.test_conjuncts::test_p2_other_kinds
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mc9 KILLED | 32 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-100-9f85343g
+    FAILED tests.test_conjuncts::test_cli_smoke
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+    FAILED tests.test_conjuncts::test_nt_keyed_tests_get_no_test_key
+    FAILED tests.test_conjuncts::test_p1_step2_pin
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mc10 KILLED | 31 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-101-y_pc3_xu
+    FAILED tests.test_conjuncts::test_cli_smoke
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+    FAILED tests.test_conjuncts::test_p1_step2_pin
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mc11 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-102-dkw9rc_z
+    FAILED tests.test_conjuncts::test_p2_other_kinds
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mc12 KILLED | 47 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-103-usjtlce3
+    FAILED tests.test_conjuncts::test_bt_every_test_source
+    FAILED tests.test_conjuncts::test_c7b_second_comprehension_if_and_unary_test
+    FAILED tests.test_conjuncts::test_cli_smoke
+    FAILED tests.test_conjuncts::test_g1_multiline_segment_is_one_line
+    FAILED tests.test_conjuncts::test_h1_decorators_and_defaults_are_not_body
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k15_one_letter_function
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+    FAILED tests.test_conjuncts::test_nt_keyed_tests_get_no_test_key
+    FAILED tests.test_conjuncts::test_p1_step2_pin
+    FAILED tests.test_conjuncts::test_p2_other_kinds
+    FAILED tests.test_conjuncts::test_p3_np_cases
+    FAILED tests.test_conjuncts::test_p4_flags_args_and_np_constructs[brace]
+    FAILED tests.test_conjuncts::test_p4_flags_args_and_np_constructs[bracket]
+    FAILED tests.test_conjuncts::test_p4_flags_args_and_np_constructs[end]
+    FAILED tests.test_conjuncts::test_p4_flags_args_and_np_constructs[kwargs]
+    FAILED tests.test_conjuncts::test_p4_flags_args_and_np_constructs[starred]
+    FAILED tests.test_conjuncts::test_w1_window_lines_13_14
+    FAILED tests.test_conjuncts::test_w2_window_applies_to_the_test_node
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+md1 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-104-hhrkttby
+    FAILED tests.test_conjuncts::test_p3_np_cases
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+md2 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-105-85_muloj
+    FAILED tests.test_conjuncts::test_p3_np_cases
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+md3 KILLED | 31 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-106-0ip9n5uf
+    FAILED tests.test_conjuncts::test_cli_smoke
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+    FAILED tests.test_conjuncts::test_p1_step2_pin
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+md4 KILLED | 38 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-107-s485sh34
+    FAILED tests.test_conjuncts::test_cli_smoke
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+    FAILED tests.test_conjuncts::test_p1_step2_pin
+    FAILED tests.test_conjuncts::test_p3_np_cases
+    FAILED tests.test_conjuncts::test_p4_flags_args_and_np_constructs[brace]
+    FAILED tests.test_conjuncts::test_p4_flags_args_and_np_constructs[bracket]
+    FAILED tests.test_conjuncts::test_p4_flags_args_and_np_constructs[end]
+    FAILED tests.test_conjuncts::test_replay_ra_122_parts_have_keys
+    FAILED tests.test_conjuncts::test_w1_window_lines_13_14
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+md5 KILLED | 36 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-108-e76xab8_
+    FAILED tests.test_conjuncts::test_cli_smoke
+    FAILED tests.test_conjuncts::test_e6_no_source_segment
+    FAILED tests.test_conjuncts::test_e8_missing_md
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+    FAILED tests.test_conjuncts::test_k9_md_not_utf8
+    FAILED tests.test_conjuncts::test_p1_step2_pin
+    FAILED tests.test_conjuncts::test_p3_np_cases
+    FAILED tests.test_conjuncts::test_w1_window_lines_13_14
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+me1 KILLED | 33 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-109-ot_6hzr4
+    FAILED tests.test_conjuncts::test_cli_smoke
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+    FAILED tests.test_conjuncts::test_p1_step2_pin
+    FAILED tests.test_conjuncts::test_replay_ra_122_parts_have_keys
+    FAILED tests.test_conjuncts::test_w1_window_lines_13_14
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+me2 KILLED | 32 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-110-oejyz1_5
+    FAILED tests.test_conjuncts::test_cli_smoke
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+    FAILED tests.test_conjuncts::test_p1_step2_pin
+    FAILED tests.test_conjuncts::test_w1_window_lines_13_14
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+me3 KILLED | 33 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-111-fvxuub6a
+    FAILED tests.test_conjuncts::test_cli_smoke
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+    FAILED tests.test_conjuncts::test_p1_step2_pin
+    FAILED tests.test_conjuncts::test_replay_ra_122_parts_have_keys
+    FAILED tests.test_conjuncts::test_w1_window_lines_13_14
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+me4 KILLED | 36 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-112-ah_1k621
+    FAILED tests.test_conjuncts::test_cli_smoke
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+    FAILED tests.test_conjuncts::test_p1_step2_pin
+    FAILED tests.test_conjuncts::test_p3_np_cases
+    FAILED tests.test_conjuncts::test_p4_flags_args_and_np_constructs[brace]
+    FAILED tests.test_conjuncts::test_p4_flags_args_and_np_constructs[bracket]
+    FAILED tests.test_conjuncts::test_p4_flags_args_and_np_constructs[end]
+    FAILED tests.test_conjuncts::test_w1_window_lines_13_14
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+me5 KILLED | 31 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-113-fs9v9dvk
+    FAILED tests.test_conjuncts::test_cli_smoke
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+    FAILED tests.test_conjuncts::test_p1_step2_pin
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+me6 KILLED | 33 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-114-4fh8tqk9
+    FAILED tests.test_conjuncts::test_cli_smoke
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+    FAILED tests.test_conjuncts::test_p1_step2_pin
+    FAILED tests.test_conjuncts::test_replay_ra_122_parts_have_keys
+    FAILED tests.test_conjuncts::test_w1_window_lines_13_14
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+me7 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-115-ng1ohq43
+    FAILED tests.test_conjuncts::test_p3_np_cases
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mf1 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-116-ion8eo5l
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mf2 SURVIVED | 0 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-117-6vh3__zl
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mf3 KILLED | 33 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-118-g5qn5lq5
+    FAILED tests.test_conjuncts::test_cli_smoke
+    FAILED tests.test_conjuncts::test_g1_multiline_segment_is_one_line
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+    FAILED tests.test_conjuncts::test_p1_step2_pin
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mf4 KILLED | 39 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-119-s4jxo4j3
+    FAILED tests.test_conjuncts::test_bt_every_test_source
+    FAILED tests.test_conjuncts::test_c7b_second_comprehension_if_and_unary_test
+    FAILED tests.test_conjuncts::test_cli_smoke
+    FAILED tests.test_conjuncts::test_g1_multiline_segment_is_one_line
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+    FAILED tests.test_conjuncts::test_p1_step2_pin
+    FAILED tests.test_conjuncts::test_p3_np_cases
+    FAILED tests.test_conjuncts::test_replay_ra_122_parts_have_keys
+    FAILED tests.test_conjuncts::test_w1_window_lines_13_14
+    FAILED tests.test_conjuncts::test_w2_window_applies_to_the_test_node
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mf5 KILLED | 32 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-120-hk0ixi1n
+    FAILED tests.test_conjuncts::test_cli_smoke
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+    FAILED tests.test_conjuncts::test_p1_step2_pin
+    FAILED tests.test_conjuncts::test_w1_window_lines_13_14
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mf6 KILLED | 50 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-121-scpu2ex1
+    FAILED tests.test_conjuncts::test_bt_every_test_source
+    FAILED tests.test_conjuncts::test_c7b_second_comprehension_if_and_unary_test
+    FAILED tests.test_conjuncts::test_cli_smoke
+    FAILED tests.test_conjuncts::test_g1_multiline_segment_is_one_line
+    FAILED tests.test_conjuncts::test_h1_decorators_and_defaults_are_not_body
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k15_one_letter_function
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k18_three_digit_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+    FAILED tests.test_conjuncts::test_nt_keyed_tests_get_no_test_key
+    FAILED tests.test_conjuncts::test_p1_step2_pin
+    FAILED tests.test_conjuncts::test_p2_other_kinds
+    FAILED tests.test_conjuncts::test_p3_np_cases
+    FAILED tests.test_conjuncts::test_p4_flags_args_and_np_constructs[brace]
+    FAILED tests.test_conjuncts::test_p4_flags_args_and_np_constructs[bracket]
+    FAILED tests.test_conjuncts::test_p4_flags_args_and_np_constructs[end]
+    FAILED tests.test_conjuncts::test_p4_flags_args_and_np_constructs[kwargs]
+    FAILED tests.test_conjuncts::test_p4_flags_args_and_np_constructs[starred]
+    FAILED tests.test_conjuncts::test_replay_ra_122_parts_have_keys
+    FAILED tests.test_conjuncts::test_w1_window_lines_13_14
+    FAILED tests.test_conjuncts::test_w2_window_applies_to_the_test_node
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mg1 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-122-maoviy4p
+    FAILED tests.test_conjuncts::test_g1_multiline_segment_is_one_line
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mg2 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-123-v7kzo374
+    FAILED tests.test_conjuncts::test_e6_no_source_segment
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mg3 KILLED | 51 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-124-23n_mle_
+    FAILED tests.test_conjuncts::test_bt_every_test_source
+    FAILED tests.test_conjuncts::test_c7b_second_comprehension_if_and_unary_test
+    FAILED tests.test_conjuncts::test_cli_smoke
+    FAILED tests.test_conjuncts::test_e8_missing_md
+    FAILED tests.test_conjuncts::test_g1_multiline_segment_is_one_line
+    FAILED tests.test_conjuncts::test_h1_decorators_and_defaults_are_not_body
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k15_one_letter_function
+    FAILED tests.test_conjuncts::test_k16_long_name_two_digit_loc_and_ord
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+    FAILED tests.test_conjuncts::test_k9_md_not_utf8
+    FAILED tests.test_conjuncts::test_nt_keyed_tests_get_no_test_key
+    FAILED tests.test_conjuncts::test_p1_step2_pin
+    FAILED tests.test_conjuncts::test_p2_other_kinds
+    FAILED tests.test_conjuncts::test_p3_np_cases
+    FAILED tests.test_conjuncts::test_p4_flags_args_and_np_constructs[brace]
+    FAILED tests.test_conjuncts::test_p4_flags_args_and_np_constructs[bracket]
+    FAILED tests.test_conjuncts::test_p4_flags_args_and_np_constructs[end]
+    FAILED tests.test_conjuncts::test_p4_flags_args_and_np_constructs[kwargs]
+    FAILED tests.test_conjuncts::test_p4_flags_args_and_np_constructs[starred]
+    FAILED tests.test_conjuncts::test_replay_ra_122_parts_have_keys
+    FAILED tests.test_conjuncts::test_w1_window_lines_13_14
+    FAILED tests.test_conjuncts::test_w2_window_applies_to_the_test_node
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mh1 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-125-m6w60ric
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mh4 KILLED | 4 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-126-2_t7hojv
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mh7 KILLED | 2 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-127-g4ok7q2f
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mh8 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-128-ds2v4ptq
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mh9 KILLED | 4 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-129-sp_bkhc2
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mh10 KILLED | 2 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-130-bcp7r0t2
+    FAILED tests.test_conjuncts::test_e8_missing_md
+    FAILED tests.test_conjuncts::test_k9_md_not_utf8
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+p01 KILLED | 2 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-131-oi4xdilj
+    FAILED tests.test_conjuncts::test_e9_no_key_and_no_lines_is_empty_window
+    FAILED tests.test_conjuncts::test_q1_starred_conversion_is_an_other_call
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+p02 KILLED | 2 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-132-wizf23zn
+    FAILED tests.test_conjuncts::test_e9_no_key_and_no_lines_is_empty_window
+    FAILED tests.test_conjuncts::test_q1_starred_conversion_is_an_other_call
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+p03 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-133-w2eje8ku
+    FAILED tests.test_conjuncts::test_e10b_value_error_syntax_line_na
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+p04 KILLED | 2 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-134-inip936a
+    FAILED tests.test_conjuncts::test_e10_nul_byte_syntax_line_na
+    FAILED tests.test_conjuncts::test_e10b_value_error_syntax_line_na
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+p05 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-135-5ak_wqq0
+    FAILED tests.test_conjuncts::test_p4_flags_args_and_np_constructs[starred]
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+p06 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-136-psaqe3xp
+    FAILED tests.test_conjuncts::test_p4_flags_args_and_np_constructs[kwargs]
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+p07 KILLED | 2 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-137-08jmhv6y
+    FAILED tests.test_conjuncts::test_p4_flags_args_and_np_constructs[brace]
+    FAILED tests.test_conjuncts::test_p4_flags_args_and_np_constructs[bracket]
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+p08 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-138-eebyrgih
+    FAILED tests.test_conjuncts::test_p4_flags_args_and_np_constructs[end]
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mt1 KILLED | 4 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-139-eyhzqjdd
+    FAILED tests.test_conjuncts::test_bt_every_test_source
+    FAILED tests.test_conjuncts::test_c7b_second_comprehension_if_and_unary_test
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+    FAILED tests.test_conjuncts::test_replay_ra_122_parts_have_keys
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mt2 KILLED | 3 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-140-qyvcwo52
+    FAILED tests.test_conjuncts::test_bt_every_test_source
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+    FAILED tests.test_conjuncts::test_w2_window_applies_to_the_test_node
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mt3 KILLED | 4 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-141-dwztvapr
+    FAILED tests.test_conjuncts::test_bt_every_test_source
+    FAILED tests.test_conjuncts::test_c7b_second_comprehension_if_and_unary_test
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+    FAILED tests.test_conjuncts::test_w2_window_applies_to_the_test_node
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mt4 KILLED | 2 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-142-vqft68zs
+    FAILED tests.test_conjuncts::test_bt_every_test_source
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mt5 KILLED | 2 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-143-xxkf43po
+    FAILED tests.test_conjuncts::test_bt_every_test_source
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mt6 KILLED | 2 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-144-qw_hqrxz
+    FAILED tests.test_conjuncts::test_bt_every_test_source
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mt7 KILLED | 3 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-145-s3ndvzn6
+    FAILED tests.test_conjuncts::test_bt_every_test_source
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+    FAILED tests.test_conjuncts::test_w2_window_applies_to_the_test_node
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mt8 KILLED | 34 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-146-53hgvoz6
+    FAILED tests.test_conjuncts::test_cli_smoke
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+    FAILED tests.test_conjuncts::test_nt_keyed_tests_get_no_test_key
+    FAILED tests.test_conjuncts::test_p1_step2_pin
+    FAILED tests.test_conjuncts::test_replay_ra_122_parts_have_keys
+    FAILED tests.test_conjuncts::test_w1_window_lines_13_14
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mt9 KILLED | 2 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-147-_lbh_9lm
+    FAILED tests.test_conjuncts::test_nt_keyed_tests_get_no_test_key
+    FAILED tests.test_conjuncts::test_replay_ra_122_parts_have_keys
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mt10 KILLED | 33 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-148-oa3t3lfe
+    FAILED tests.test_conjuncts::test_cli_smoke
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+    FAILED tests.test_conjuncts::test_nt_keyed_tests_get_no_test_key
+    FAILED tests.test_conjuncts::test_p1_step2_pin
+    FAILED tests.test_conjuncts::test_replay_ra_122_parts_have_keys
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mt11 KILLED | 32 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-149-glfckq7c
+    FAILED tests.test_conjuncts::test_cli_smoke
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+    FAILED tests.test_conjuncts::test_p1_step2_pin
+    FAILED tests.test_conjuncts::test_replay_ra_122_parts_have_keys
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mt12 KILLED | 2 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-150-96tp7zmm
+    FAILED tests.test_conjuncts::test_bt_every_test_source
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mt12b KILLED | 32 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-151-isz91gb8
+    FAILED tests.test_conjuncts::test_cli_smoke
+    FAILED tests.test_conjuncts::test_k10_two_mds_are_pooled
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[a]
+    FAILED tests.test_conjuncts::test_k11_other_function_prefix_neither_covers_nor_is_unknown[g]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.0:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:-le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:lE]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le (dup)]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1:le_x]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.1x:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+1.:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@+x.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@-1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/cmp@1.1:le]
+    FAILED tests.test_conjuncts::test_k12_k17_not_a_key_shape_is_ignored[fx/re@P-1.1:drop]
+    FAILED tests.test_conjuncts::test_k13_indented_row_does_not_cover
+    FAILED tests.test_conjuncts::test_k19_one_letter_op_is_a_key_shape
+    FAILED tests.test_conjuncts::test_k1_every_key_has_a_row
+    FAILED tests.test_conjuncts::test_k20_equivalent_reason_naming_another_key_covers
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+    FAILED tests.test_conjuncts::test_k2_row_removed
+    FAILED tests.test_conjuncts::test_k3_row_inside_a_fence
+    FAILED tests.test_conjuncts::test_k4_equivalent_line_covers
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[  equivalent: {} r]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[equivalent: {} ]
+    FAILED tests.test_conjuncts::test_k5_k6_k8_blank_reason_indent_prose_do_not_cover[see {} here]
+    FAILED tests.test_conjuncts::test_k7_unlisted_key_is_unknown
+    FAILED tests.test_conjuncts::test_p1_step2_pin
+    FAILED tests.test_conjuncts::test_w1_window_lines_13_14
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mt13 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-152-c7dbick9
+    FAILED tests.test_conjuncts::test_w2_window_applies_to_the_test_node
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mt14 KILLED | 6 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-153-iilizyms
+    FAILED tests.test_conjuncts::test_bt_every_test_source
+    FAILED tests.test_conjuncts::test_c7b_second_comprehension_if_and_unary_test
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+    FAILED tests.test_conjuncts::test_replay_ra_122_parts_have_keys
+    FAILED tests.test_conjuncts::test_replay_rb_122_table_is_flagged
+    FAILED tests.test_conjuncts::test_w2_window_applies_to_the_test_node
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mt15 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-154-ym8hp07f
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mt16 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-155-x71nm9hp
+    FAILED tests.test_conjuncts::test_c7b_second_comprehension_if_and_unary_test
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mt17 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-156-v4re_0fb
+    FAILED tests.test_conjuncts::test_c7b_second_comprehension_if_and_unary_test
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mt18 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-157-rhjjso6p
+    FAILED tests.test_conjuncts::test_w2_window_applies_to_the_test_node
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+mt19 KILLED | 5 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-158-qwcc165l
+    FAILED tests.test_conjuncts::test_bt_every_test_source
+    FAILED tests.test_conjuncts::test_c7b_second_comprehension_if_and_unary_test
+    FAILED tests.test_conjuncts::test_k21_test_keys_are_key_shapes
+    FAILED tests.test_conjuncts::test_replay_ra_122_parts_have_keys
+    FAILED tests.test_conjuncts::test_w2_window_applies_to_the_test_node
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+a1-dup-unknown KILLED | 2 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-159-l72cvo25
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[one-md]
+    FAILED tests.test_conjuncts::test_k23_duplicate_unknown_is_reported_once[two-mds]
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+q1 KILLED | 1 failed of 71 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw/runs/tmp0x4yoc83/pyc-160-czg4nb_e
+    FAILED tests.test_conjuncts::test_q1_starred_conversion_is_an_other_call
+RESTORED scripts/conjuncts.py sha256 53c33127d330
+ROWS 161
+```
+
+Round 3 result: 156 KILLED, 5 SURVIVED, 0 ERROR of 161 (`grep -c ' KILLED |'` = 156, `grep -c ' SURVIVED |'` = 5, `grep -c ' ERROR |'` = 0 on the runner output). Every round 3 row (c22, r26, r27, mt1-mt19, mt12b, a1-dup-unknown, q1) is KILLED. The 5 survivors are the 5 of round 2 (c02, c19, r02, r03, mf2). Their mutations and keys did not change in round 3, so round 1's column-0 `equivalent:` lines still apply: `coverage/call@+7.1:to-match` (c02), `coverage/re@+8.1:drop` (c19), `coverage/re@KEY_RE.2:drop` (r02) and `coverage/re@KEY_RE.2:widen` (r03), all before the `test` group, so the renumbering does not touch them. mf2 (the C3 tie-break removed) is a hand id, not a key. Round 1's reason holds with `test` in KINDS. A `test` item is never at the same position as another item, because `_keyed` drops every test that has keys of its own (BoolOp, Compare, `not`, listed Call), and a test is never a BoolOp value. So the rank can only order items that the stable sort already puts in C3 order. Measured: it survives all 71 ids.
+
+Renamed keys in the round 1 and round 2 tables (04 round 2: "05's rows for them get the new keys"). In those two tables, the first cells `coverage/re@KEY_RE.22` to `.35` named the round 1/2 atoms. After R2-1, those key texts name other atoms (`.22` is now `test` and `.24` is now `@`), and `--check` pools every row in this file. My first `--check` run, before the rename, printed `CHECK 78 of 78 listed covered, 0 missing, 12 unknown` and exit 1. The 12 UNKNOWN keys were old `.26`/`.29`/`.32`/`.35` widen/star/plus/opt keys that the renumbering left with no atom. So in those two tables only, each first cell `coverage/re@KEY_RE.<N>:<op>` with 22 <= N <= 35 is now `.<N+2>`, by a fullmatch script over the lines before `## Test output (round 3, pasted)`. It renamed 58 cells (29 per table). Runner ids, Mutation cells, outcomes and every fenced output are unchanged, so each old row now names the key of the same atom it mutated (for example, round 2's r26 `@` drop is `KEY_RE.24:drop`). This table has one row per printed key, run at 78ee5ad with the current atoms.
+
+NOT LISTED kinds of `coverage` (from the listing below; the same as rounds 1 and 2, since `coverage` itself did not change): other-call 7, with hand rows ho1 and mh4, KILLED; subscript 4 and int-constant 4, with hand rows hs1-hs4, KILLED; binop 0 and augassign 0: none, n is 0.
+
+Compound checks target `scripts/conjuncts.py::coverage` (S-I2), round 3, at 78ee5ad. Listing, whole:
+```
+$ python3 scripts/conjuncts.py scripts/conjuncts.py coverage; echo "list exit $?"
+coverage/cmp@+5.1:eq state != "out"
+coverage/call@+7.1:to-match EQUIV_RE.fullmatch(line)
+coverage/call@+7.1:to-search EQUIV_RE.fullmatch(line)
+coverage/test@+8.1:negate m
+coverage/call@+8.1:drop re.split(r"(?<!\\)\|", line)[1].strip()
+coverage/call@+8.2:lstrip line.startswith("|")
+coverage/call@+9.1:to-match KEY_RE.fullmatch(key)
+coverage/call@+9.1:to-search KEY_RE.fullmatch(key)
+coverage/or@+10.1:swap not k or k[1] != func_name
+coverage/opnd@+10.1:drop not k
+coverage/not@+10.1:drop not k
+coverage/opnd@+10.2:drop k[1] != func_name
+coverage/cmp@+10.1:eq k[1] != func_name
+coverage/cmp@+10.1:lt k[1] != func_name
+coverage/cmp@+10.1:gt k[1] != func_name
+coverage/cmp@+12.1:not-in key in listed
+coverage/cmp@+14.1:in key not in unknown
+coverage/cmp@+16.1:in k not in covered
+coverage/np@EQUIV_RE.1:hand re.compile argument is not a str literal
+coverage/re@+8.1:drop (?<!\\)
+coverage/re@+8.2:drop \\
+coverage/re@+8.3:drop \|
+coverage/re@KEY_RE.1:drop ([A-Za-z_][A-Za-z0-9_]*)
+coverage/re@KEY_RE.2:drop [A-Za-z_]
+coverage/re@KEY_RE.2:widen [A-Za-z_]
+coverage/re@KEY_RE.3:drop [A-Za-z0-9_]*
+coverage/re@KEY_RE.3:widen [A-Za-z0-9_]*
+coverage/re@KEY_RE.3:plus [A-Za-z0-9_]*
+coverage/re@KEY_RE.3:opt [A-Za-z0-9_]*
+coverage/re@KEY_RE.4:drop /
+coverage/re@KEY_RE.5:drop (opnd|and|or|not|cmp|call|re|np|test)
+coverage/re@KEY_RE.6:drop opnd
+coverage/re@KEY_RE.7:drop opnd
+coverage/re@KEY_RE.8:drop and
+coverage/re@KEY_RE.9:drop and
+coverage/re@KEY_RE.10:drop or
+coverage/re@KEY_RE.11:drop or
+coverage/re@KEY_RE.12:drop not
+coverage/re@KEY_RE.13:drop not
+coverage/re@KEY_RE.14:drop cmp
+coverage/re@KEY_RE.15:drop cmp
+coverage/re@KEY_RE.16:drop call
+coverage/re@KEY_RE.17:drop call
+coverage/re@KEY_RE.18:drop re
+coverage/re@KEY_RE.19:drop re
+coverage/re@KEY_RE.20:drop np
+coverage/re@KEY_RE.21:drop np
+coverage/re@KEY_RE.22:drop test
+coverage/re@KEY_RE.23:drop test
+coverage/re@KEY_RE.24:drop @
+coverage/re@KEY_RE.25:drop (\+[0-9]+|[A-Za-z_][A-Za-z0-9_]*)
+coverage/re@KEY_RE.26:drop \+[0-9]+
+coverage/re@KEY_RE.27:drop \+
+coverage/re@KEY_RE.28:drop [0-9]+
+coverage/re@KEY_RE.28:widen [0-9]+
+coverage/re@KEY_RE.28:star [0-9]+
+coverage/re@KEY_RE.28:opt [0-9]+
+coverage/re@KEY_RE.29:drop [A-Za-z_][A-Za-z0-9_]*
+coverage/re@KEY_RE.30:drop [A-Za-z_]
+coverage/re@KEY_RE.30:widen [A-Za-z_]
+coverage/re@KEY_RE.31:drop [A-Za-z0-9_]*
+coverage/re@KEY_RE.31:widen [A-Za-z0-9_]*
+coverage/re@KEY_RE.31:plus [A-Za-z0-9_]*
+coverage/re@KEY_RE.31:opt [A-Za-z0-9_]*
+coverage/re@KEY_RE.32:drop \.
+coverage/re@KEY_RE.33:drop [1-9]
+coverage/re@KEY_RE.33:widen [1-9]
+coverage/re@KEY_RE.34:drop [0-9]*
+coverage/re@KEY_RE.34:widen [0-9]*
+coverage/re@KEY_RE.34:plus [0-9]*
+coverage/re@KEY_RE.34:opt [0-9]*
+coverage/re@KEY_RE.35:drop :
+coverage/re@KEY_RE.36:drop [a-z]
+coverage/re@KEY_RE.36:widen [a-z]
+coverage/re@KEY_RE.37:drop [a-z-]*
+coverage/re@KEY_RE.37:widen [a-z-]*
+coverage/re@KEY_RE.37:plus [a-z-]*
+coverage/re@KEY_RE.37:opt [a-z-]*
+NOT LISTED other-call 7
+NOT LISTED subscript 4
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 4
+CONJUNCTS 78
+list exit 0
+```
+`CONJUNCTS 78`, the same as 04 round 2's hand-derived 78 (75 + `coverage/test@+8.1:negate m` + `coverage/re@KEY_RE.22:drop test` + `coverage/re@KEY_RE.23:drop test`). Against round 2's listing (`diff`), the only changes are those 3 new lines, the `KEY_RE.5` segment that gains `|test`, and `KEY_RE.22`-`.35` renamed to `.24`-`.37` with the same segments and ops.
+
+With `--check` on this file, whole:
+```
+$ python3 scripts/conjuncts.py scripts/conjuncts.py coverage --check work/125/05-build-report.md; echo "check exit $?"
+coverage/cmp@+5.1:eq state != "out"
+coverage/call@+7.1:to-match EQUIV_RE.fullmatch(line)
+coverage/call@+7.1:to-search EQUIV_RE.fullmatch(line)
+coverage/test@+8.1:negate m
+coverage/call@+8.1:drop re.split(r"(?<!\\)\|", line)[1].strip()
+coverage/call@+8.2:lstrip line.startswith("|")
+coverage/call@+9.1:to-match KEY_RE.fullmatch(key)
+coverage/call@+9.1:to-search KEY_RE.fullmatch(key)
+coverage/or@+10.1:swap not k or k[1] != func_name
+coverage/opnd@+10.1:drop not k
+coverage/not@+10.1:drop not k
+coverage/opnd@+10.2:drop k[1] != func_name
+coverage/cmp@+10.1:eq k[1] != func_name
+coverage/cmp@+10.1:lt k[1] != func_name
+coverage/cmp@+10.1:gt k[1] != func_name
+coverage/cmp@+12.1:not-in key in listed
+coverage/cmp@+14.1:in key not in unknown
+coverage/cmp@+16.1:in k not in covered
+coverage/np@EQUIV_RE.1:hand re.compile argument is not a str literal
+coverage/re@+8.1:drop (?<!\\)
+coverage/re@+8.2:drop \\
+coverage/re@+8.3:drop \|
+coverage/re@KEY_RE.1:drop ([A-Za-z_][A-Za-z0-9_]*)
+coverage/re@KEY_RE.2:drop [A-Za-z_]
+coverage/re@KEY_RE.2:widen [A-Za-z_]
+coverage/re@KEY_RE.3:drop [A-Za-z0-9_]*
+coverage/re@KEY_RE.3:widen [A-Za-z0-9_]*
+coverage/re@KEY_RE.3:plus [A-Za-z0-9_]*
+coverage/re@KEY_RE.3:opt [A-Za-z0-9_]*
+coverage/re@KEY_RE.4:drop /
+coverage/re@KEY_RE.5:drop (opnd|and|or|not|cmp|call|re|np|test)
+coverage/re@KEY_RE.6:drop opnd
+coverage/re@KEY_RE.7:drop opnd
+coverage/re@KEY_RE.8:drop and
+coverage/re@KEY_RE.9:drop and
+coverage/re@KEY_RE.10:drop or
+coverage/re@KEY_RE.11:drop or
+coverage/re@KEY_RE.12:drop not
+coverage/re@KEY_RE.13:drop not
+coverage/re@KEY_RE.14:drop cmp
+coverage/re@KEY_RE.15:drop cmp
+coverage/re@KEY_RE.16:drop call
+coverage/re@KEY_RE.17:drop call
+coverage/re@KEY_RE.18:drop re
+coverage/re@KEY_RE.19:drop re
+coverage/re@KEY_RE.20:drop np
+coverage/re@KEY_RE.21:drop np
+coverage/re@KEY_RE.22:drop test
+coverage/re@KEY_RE.23:drop test
+coverage/re@KEY_RE.24:drop @
+coverage/re@KEY_RE.25:drop (\+[0-9]+|[A-Za-z_][A-Za-z0-9_]*)
+coverage/re@KEY_RE.26:drop \+[0-9]+
+coverage/re@KEY_RE.27:drop \+
+coverage/re@KEY_RE.28:drop [0-9]+
+coverage/re@KEY_RE.28:widen [0-9]+
+coverage/re@KEY_RE.28:star [0-9]+
+coverage/re@KEY_RE.28:opt [0-9]+
+coverage/re@KEY_RE.29:drop [A-Za-z_][A-Za-z0-9_]*
+coverage/re@KEY_RE.30:drop [A-Za-z_]
+coverage/re@KEY_RE.30:widen [A-Za-z_]
+coverage/re@KEY_RE.31:drop [A-Za-z0-9_]*
+coverage/re@KEY_RE.31:widen [A-Za-z0-9_]*
+coverage/re@KEY_RE.31:plus [A-Za-z0-9_]*
+coverage/re@KEY_RE.31:opt [A-Za-z0-9_]*
+coverage/re@KEY_RE.32:drop \.
+coverage/re@KEY_RE.33:drop [1-9]
+coverage/re@KEY_RE.33:widen [1-9]
+coverage/re@KEY_RE.34:drop [0-9]*
+coverage/re@KEY_RE.34:widen [0-9]*
+coverage/re@KEY_RE.34:plus [0-9]*
+coverage/re@KEY_RE.34:opt [0-9]*
+coverage/re@KEY_RE.35:drop :
+coverage/re@KEY_RE.36:drop [a-z]
+coverage/re@KEY_RE.36:widen [a-z]
+coverage/re@KEY_RE.37:drop [a-z-]*
+coverage/re@KEY_RE.37:widen [a-z-]*
+coverage/re@KEY_RE.37:plus [a-z-]*
+coverage/re@KEY_RE.37:opt [a-z-]*
+NOT LISTED other-call 7
+NOT LISTED subscript 4
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 4
+CONJUNCTS 78
+CHECK 78 of 78 listed covered, 0 missing, 0 unknown
+check exit 0
+```
 
 ## Real-data effect (diff_reports output, pasted)
-not required (`git diff --stat` lists scripts/conjuncts.py, tests/test_conjuncts.py, tests/conjuncts_fixture_122.py, tests/conjuncts_fixture_122_05.md, templates/build-plan.md, .claude/agents/i2-builder.md, .claude/agents/i3-verifier.md; none is in TRIGGER or TRIGGER_DIRS)
+not required (`git diff --stat` lists scripts/conjuncts.py, tests/test_conjuncts.py, tests/conjuncts_fixture_122.py, tests/conjuncts_fixture_122_05.md, templates/build-plan.md, .claude/agents/i2-builder.md, .claude/agents/i3-verifier.md; none is in TRIGGER or TRIGGER_DIRS). Round 3: `git diff --stat 390679d` lists scripts/conjuncts.py and tests/test_conjuncts.py only; not required.
 
 ## Deviations from plan
 `RULES BRANCH:` prints `none`, and the orchestrator named this branch. `git diff --stat origin/main...HEAD -- .claude templates scripts/check_pipeline.py scripts/check_handoff.py` was not needed to choose a base; this build is on daily-fixes/2026-11-29 as told.
@@ -5723,19 +9006,31 @@ Round 2 (06 r1 F-1 to F-4):
 9. Round 1's `equivalent:` line for r05 is replaced in place by a bracketed note (not a column-0 `equivalent:` line), so the round 1 text still reads in order. Its survivor-list heading now says the r05 claim was withdrawn.
 10. Deviations 3 and 4 above ("Not pinned by a test", "not pinned"): round 2 pins them (e9, e10, e10b, P4). The `ords count per (kind, loc)` choice was already pinned by P1 (`fx/re@+8.1` to `.3`) and P3.
 
-Recurring issues checked (logs/recurring-issues.md read first; each open or ESCALATED entry, plus the GUARDED ones this item touches):
-- RI-001 (ESCALATED): w1's 25 and the step-8 window's 9 are printed by the script; the 9 equals R3's Read on identical block text.
-- RI-014 (OPEN): the lister has no git call (reads files only).
-- RI-016 (OPEN): the mutants ran with 124's scripts/mutants.py at the committed build sha e0cc72c. Its FILE lines show sha256 equal to the blob for every probed file, `CLEAN 0 lines`, and `BASE exit 0`.
+Round 3 (A1 F-A, F-B and q1; 04 `## Round 2`):
+11. I2's extra probes mt16 to mt19 and test c7b. These four probes of the new code are not in 04's list: mt16 (`node.ifs[:1]`), mt17 (any `UnaryOp` counts as keyed), mt18 (`_in(node, window)` instead of `_in(t, window)`) and mt19 (op `negate` -> `drop`). In the pre-probe, mt16 and mt17 survived every 04 test, because BT has one `if` per comprehension and no `UnaryOp` test. I added `test_c7b_second_comprehension_if_and_unary_test` (04 Guardrail tests: "a survivor gets ... a new test"). Its fixture is `def u(xs, a):` with `[x for x in xs if x if -x]` and `if -a:`. The expected output, derived by hand from c7, is `u/test@+1.1:negate x`, `u/test@+1.2:negate -x`, `u/test@+2.1:negate -a`, five `NOT LISTED ... 0` lines and `CONJUNCTS 3`. Both probes are KILLED at 78ee5ad. c7b is the 8th new id, after 04's 7 (bt, nt, w2, k21, k23 x2, q1).
+12. Printed counts against 04 round 2's expectations. These are printed numbers, and none was adjusted:
+    - Dogfood `CONJUNCTS 78` = 04's 78.
+    - Frozen-122 and HEAD `mutant_rows_problems` `CONJUNCTS 153` = 150 + 3.
+    - r-b `CHECK 0 of 153 listed covered, 153 missing, 0 unknown`.
+    - The step-8 `incomplete()` window (L1372-L1389, text unchanged since 03's read) prints `CONJUNCTS 12`, where round 1 printed 9 (R3's Self-check 9). The 3 extra keys are all c7 keys: `incomplete/test@+189.1:negate why`, `@+193.1:negate problems` and `@+197.1:negate unsure(step)`. 04 round 2 says the step-8 numbers "also change" and are information. R3's 9 was measured under 03's rule c (before c7), so this is not a Deviation back to R3.
+    - Feasibility, c7 over check_pipeline.py at HEAD (information): the lister prints 201 `/test@` keys in 46 of 68 top-level functions. Restricted to Name/Attribute/Subscript tests, the count is 147 in 43, A1's number. c7 also keys 53 other-call tests and 1 IfExp test, which A1's bare-probe did not count.
+13. 05 rows for the renumbered KEY_RE keys: 58 first cells of the round 1 and round 2 tables were renamed `.N` -> `.N+2` (N 22-35). Details are under the round 3 mutant results. The 04 text "05's rows for them get the new keys" does not say which tables; I renamed the old tables' cells because `--check` pools the whole file, and with the old names it printed 12 UNKNOWN and exit 1. The round 3 table is a full re-run: all 161 rows (every round 2 row plus the new ones), more than 04's "R2 rows plus every new or renamed key row".
+14. Rows file: I copied round 1's gen_rows.py and round 2's mktable.py (other I2 rounds' dirs, read only) into my own scratch dir and extended them there. Nothing was written into another agent's dir.
 
-RI-001: held (w1 25 and window 9 printed by the script; 9 equals R3's Read)
-RI-002: held (every missing input is a named ERROR, an np key or MISSING; C1 cross-prefix fail-open closed, k11/k11b; mutant mh7 KILLED; round 2: the no-key no-window fail-open shape (I3 p01/p02, `CONJUNCTS 0` exit 0) is pinned by test_e9, p01/p02 KILLED)
-RI-006: held (CONJUNCTS, CHECK, ROWS and BASE printed by code; table columns copied by a script from the runner output; the r-a 22 vs 21 count error found, Deviation 1; round 2: file count from the item 123/128 listing with `git exit 0` and `grep -c .` = 1, F-4; 131/5 counted from the runner lines)
-RI-008: held for 3.11 (py_compile exit 0; lister output identical on 3.11 and 3.13); python3.10 not installed, not run; round 2: NUL byte measured SyntaxError with lineno None on 3.11.18 and 3.13.18, the 3.10 ValueError path covered by test_e10b's patch only
-RI-010: partly held (the list comes from the script and the dogfood `--check` exits as printed; running it is still a text duty, follow-up F-1; round 2: the i2 step 4 listing I skipped in round 1 is pasted (F-4); `--check` still does not read a row's outcome, so a non-equivalent SURVIVED row with an `equivalent:` line passes it (06 r1 note))
-RI-012: held (KEY_RE, EQUIV_RE and WINDOW_RE fullmatch only; k8, k12, k14 cell `(dup)`, k17 negative tests; c03/c06/c07 .search/.match mutants KILLED)
+Recurring issues checked (logs/recurring-issues.md read first; each open or ESCALATED entry, plus the GUARDED ones this item touches):
+- RI-001 (ESCALATED): w1's 25 and the step-8 window's 9 are printed by the script; the 9 equals R3's Read on identical block text. Round 3: rule c7's filter counts are measured, not typed: 3 in the frozen 122 function (r-a2), 1 in `coverage` (dogfood), 201 in 46 functions of check_pipeline.py (147 in 43 of them Name/Attribute/Subscript, A1's count); window on test nodes pinned by w2; the step-8 window is 12 (Deviation 12).
+- RI-014 (OPEN): the lister has no git call (reads files only); unchanged in round 3.
+- RI-016 (OPEN): the mutants ran with 124's scripts/mutants.py at the committed build sha e0cc72c. Its FILE lines show sha256 equal to the blob for every probed file, `CLEAN 0 lines`, and `BASE exit 0`. Round 3: run only at the commit holding code and 05 (78ee5ad): FILE sha256 == blob for the 4 probed files, `CLEAN 0 lines`, `BASE exit 0 | 71 ids`.
+- Checked against my output as well (GUARDED ones this round touches): RI-002, RI-006, RI-008, RI-010, RI-012, RI-015, listed below.
+
+RI-001: held (w1 25 and window 9 printed by the script; 9 equals R3's Read; round 3: c7 counts 3 / 1 / 201 printed and pinned by r-a2, the dogfood and BT/w2)
+RI-002: held (every missing input is a named ERROR, an np key or MISSING; C1 cross-prefix fail-open closed, k11/k11b; mutant mh7 KILLED; round 2: the no-key no-window fail-open shape (I3 p01/p02, `CONJUNCTS 0` exit 0) is pinned by test_e9, p01/p02 KILLED; round 3: F-A's fail-open (a bare if/while test with no key and no count) closed by rule c7, BT/c7b pin every test source and both absent cases (`case _:`, empty `ifs`), mt1-mt19 KILLED)
+RI-006: held (CONJUNCTS, CHECK, ROWS and BASE printed by code; table columns copied by a script from the runner output; the r-a 22 vs 21 count error found, Deviation 1; round 2: file count from the item 123/128 listing with `git exit 0` and `grep -c .` = 1, F-4; 131/5 counted from the runner lines; round 3: listing `grep -c .` = 2, 156/5/0 counted by grep on the runner output, CONJUNCTS 78/153/12 printed, none adjusted)
+RI-008: held for 3.11 (py_compile exit 0; lister output identical on 3.11 and 3.13); python3.10 not installed, not run; round 2: NUL byte measured SyntaxError with lineno None on 3.11.18 and 3.13.18, the 3.10 ValueError path covered by test_e10b's patch only; round 3: py_compile 3.11 exit 0; `ast.match_case` is 3.10+, the declared minimum
+RI-010: partly held (the list comes from the script and the dogfood `--check` exits as printed; running it is still a text duty, follow-up F-1; round 2: the i2 step 4 listing I skipped in round 1 is pasted (F-4); `--check` still does not read a row's outcome, so a non-equivalent SURVIVED row with an `equivalent:` line passes it (06 r1 note); round 3: the request's kinds are traced (04 round 2 Rule trace) and the `test` kind closes the "if/while test" gap A1 found)
+RI-012: held (KEY_RE, EQUIV_RE and WINDOW_RE fullmatch only; k8, k12, k14 cell `(dup)`, k17 negative tests; c03/c06/c07 .search/.match mutants KILLED; round 3: KEY_RE still fullmatch only, mt15/r26/r27 KILLED by k21, k23 negative)
 RI-014: not touched (no git call in the lister)
-RI-015: held (each runner row line shows `ENV True <fresh prefix>`, rounds 1 and 2)
-RI-016: held for both runs (runner FILE/CLEAN/BASE lines above; round 2 at c9be366: FILE sha256 == blob for the 4 probed files, CLEAN 0 lines, BASE exit 0, 63 ids)
+RI-015: held (each runner row line shows `ENV True <fresh prefix>`, rounds 1, 2 and 3; round 3 env line pasted above the command)
+RI-016: held for all three runs (round 3 at 78ee5ad: FILE sha256 == blob for the 4 probed files, CLEAN 0 lines, BASE exit 0, 71 ids; runner FILE/CLEAN/BASE lines above; round 2 at c9be366: FILE sha256 == blob for the 4 probed files, CLEAN 0 lines, BASE exit 0, 63 ids)
 RI-004/RI-005: held (every expected output was derived from the rules; my k16 slip was fixed by C3, Deviation 2)
-RI-007: held (05 written after 04; I3 next)
+RI-007: held (05 written after 04; round 3 after 04 `## Round 2`; I3 next)
