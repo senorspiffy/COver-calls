@@ -1,7 +1,8 @@
 """scripts/mutants.py (item 124; RI-016, RI-012, RI-015, RI-009).
 
 Every runner case runs main() in process on a small committed fixture repo (the test_probe_guardrails
-pattern: no pyproject, no .gitignore, on purpose). Each case asserts its exact lines and the exit code.
+pattern: no pyproject (except case d2, which adds one through monkeypatch.setitem), no .gitignore, on purpose).
+Each case asserts its exact lines and the exit code.
 Runner ids are junit keys `<classname>::<name>` (04 C2)."""
 import hashlib
 import importlib.util
@@ -223,6 +224,25 @@ def test_d_stale_test_file_stops_before_base(tmp_path, capsys, monkeypatch):
 
 
 @NO_GIT
+def test_d2_stale_pyproject_stops_before_base(tmp_path, capsys, monkeypatch):
+    """a tracked pyproject.toml (probed by name, mutants.py L120) made stale by a post-checkout hook stops before
+    BASE (A1 row a5, item 132)"""
+    monkeypatch.setitem(FILES, "pyproject.toml", '[project]\nname = "fx132"\n')
+    _isolate(tmp_path, monkeypatch)
+    root = _fixture(tmp_path)
+    _hook(root, 'echo "# stale" >> pyproject.toml\n')
+    code, lines = _main(root, tmp_path, capsys, [_row("k1", "return 1", "return 2")])
+    s = _sha(root)[:12]
+    head = _head(root, ("pkg/mod.py", "pyproject.toml", "tests/test_mod.py", "tests/test_tab.py"))
+    head[2] = (rf"STALE: pyproject\.toml sha256 {HEX}{{12}} != {s}:pyproject\.toml {HEX}{{12}} "
+               r"\(check core\.autocrlf and filter config\)")
+    _expect(lines, head[:-1])
+    assert code == 2
+    assert sum(ln.startswith("STALE: pyproject.toml ") for ln in lines) == 1, lines
+    assert not any(ln.startswith(("DIRTY", "BASE", "CLEAN")) for ln in lines), lines
+
+
+@NO_GIT
 @pytest.mark.skipif(shutil.which("sed") is None, reason="sed not on PATH")
 def test_e_smudge_filter_is_stale(tmp_path, capsys, monkeypatch):
     _isolate(tmp_path, monkeypatch)
@@ -266,6 +286,19 @@ def test_g_changed_id_set_is_never_killed(tmp_path, capsys):
     _expect(lines, _head(root) + [SELECT] + _base(root) + [
         rf"g IDS CHANGED \(-1 \+0\) \| 0 failed of 5 ids \| ENV True {P}",
         re.escape("MISSING tests.test_tab::test_t[2]"), RESTORED, "ROWS 1"])
+    assert code == 1
+
+
+@NO_GIT
+def test_g2_same_count_other_ids_is_ids_changed(tmp_path, capsys):
+    """same count, other ids: the set compare, not the count, gives IDS CHANGED (A1 row a1, item 132)"""
+    root = _fixture(tmp_path)
+    code, lines = _main(root, tmp_path, capsys, [_row("g2", "def test_g():", "def test_g2():",
+                                                      file="tests/test_mod.py")])
+    _expect(lines, _head(root, ("tests/test_mod.py", "tests/test_tab.py")) + [SELECT] + _base(root) + [
+        rf"g2 IDS CHANGED \(-1 \+1\) \| 0 failed of 6 ids \| ENV True {P}",
+        re.escape("MISSING tests.test_mod::test_g"), re.escape("EXTRA tests.test_mod::test_g2"),
+        f"RESTORED tests/test_mod\\.py sha256 {HEX}{{12}}", "ROWS 1"])
     assert code == 1
 
 
