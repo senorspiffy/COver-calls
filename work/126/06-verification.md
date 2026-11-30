@@ -1,8 +1,9 @@
 # 06 Verification - 126
-Verdict: FAIL (round 2; earlier rounds: r1 PASS, then A1 FAIL r1)
-Sent back to: I2
+Verdict: PASS (round 3; earlier rounds: r1 PASS, then A1 FAIL r1; r2 FAIL)
+Sent back to: none
 Scratch dir: /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i3-126-r1-n9m945jw
 Scratch dir: /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i3-126-r2-pfon_4go
+Scratch dir: /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i3-126-r3-8v96jwwg
 
 Head verified: 63f4dc1 (I2's build commit, branch HEAD). Worktrees, both made with `git worktree add --detach` at 63f4dc1 inside the scratch dir: `wt` (full suite only) and `wtm` (probe target, step checks, C-OO, mutants). `sha256sum tests/test_agent_tools.py` in `wtm` = `git show 63f4dc1:tests/test_agent_tools.py | sha256sum` = 4c0704e3c1b5659d431347440fe8523318240a6bd0804c883e90efe0429004ad, the same as 05's build sha. Own PyYAML 6.0.1 venv (`venv601`, no system site packages, `PYYAML_FORCE_LIBYAML=0 ... pip install --no-binary PyYAML "PyYAML==6.0.1" pytest`, the 04 route) inside the scratch dir. Every run set PYTHONDONTWRITEBYTECODE=1 (or `-I -B -X pycache_prefix=`) and its own fresh mkdtemp pyc dir in the scratch dir (RI-015). No git stash. Nothing run or edited in the main checkout except this file, 07 and the --log line. The main checkout holds item 130's uncommitted scripts/check_pipeline.py edit (I2's build of 130); I did not touch it.
 
@@ -239,8 +240,176 @@ ROWS 4
 ```
 The guard still catches the original error (O1). The W rows survive, as 05 r2 said: no test pins clause wording, only ids and the "not checked" phrase. 05 r2's own runner line reads `ROWS 3`.
 
+## I1 audit (round 3)
+- Round 3 is my r2 send-back (F-r2-1, F-r2-2), docstring only. No 04 change was made or needed: the fix text for both findings is in 06 r2 `## Sent back / sent to Audit (round 2)`, and I2 r3 follows it. No unsourced addition from I1 in this round.
+
+## I2 audit (round 3)
+- `git show --stat 8aee35f`: tests/test_agent_tools.py (27 lines), work/126/05-build-report.md, logs/implementation/2026-11-30.md. The test-file diff has two hunks, both inside the module docstring (end of the Item 096 paragraph; kf2 clause and the kf disclaimer in the Item 119 paragraph). No CASES, test, parser or regex line changed. `sha256sum` at the head (main checkout and my worktree) = 5342f0eb...ab2b, equal to 05 r3's `build sha256`. Docstring lines 77 columns or less except line 1 (83, as at the base); `LC_ALL=C grep -cP '[^\x00-\x7f]'` -> 0. `not checked` does not occur in the docstring (test passes; O1/O2 below put it back and fail).
+- F-r2-1 (kf2 regression): closed. The clause now lists four line kinds, each with the columns measured KF. My rows K1-c1..c4 (plain line col 1-4 after a plain item), K2-c3/c4 (plain line col 3/4 after a compact-map item), K3 (compact-map key line at the node column), K4 (`- |` content at the node column) are KF on 6.0.1 and 6.0.3. To test that each sub-clause is true as a shape class and not only for its one example, I added variants with other keys, other words, two continuation lines, a later item, a key before `hooks:`, and `- >`: V1-V11, all KF. The left-out rows agree (E-c2, E-c1, A-c3, A-c4), so the clause names none of them.
+- F-r2-2 (096 sentence): closed. The sentence now claims only "at least one measured shape for each of these roots". Root by root against my rows: form feed R-FF-kp5 and R-FF-ends (kp5); VT/FS/GS/RS R-VT/R-FS/R-GS/R-RS (kp5 "(also ...)"); U+0085 R-NEL-dq (kf3); U+2028/U+2029 R-LS-dq/R-PS-dq (kf3 "(also ...)"); column-0 item after an indented line, K1-K4 (kf2). All are KP or KF as named. The two "not named" examples hold: EX-VT-ends (`name: x`, VT) passes and every loader raises (KP), and EX-NEL-sq (U+0085 in a single-quoted value) is rejected and every loader loads (KF). Neither is named in the 119 paragraph: kp5 names VT only onto an indented continuation line, and kf3 names only a double-quoted value. "Other shapes of the same roots can disagree too, and not all of them are named" also covers my r2 rows Y4, Z5, Z6 (FS/GS/RS ending a line), Y7, Z8 (FF/VT into a column-0 key) and Y5, Z7 (LS/PS in a single-quoted value). The new kf disclaimer matches the kp one.
+- The 096 paragraph's agree sentences (ag1, ag2) still hold: AG-ff-col0 and AG-nel-cont agree, and so do the CASES rows ag1-ag6 and nk16.
+- Deviations, judged:
+  1. r3-1 (kf2 not restored to round-1 scope): accepted. My r2 fix text suggested "an indented plain line under an earlier column-0 item" for plain lines. It is false for a plain line at column 1 or 2 after a compact-map item: E-c1 and E-c2 are rejected by the test and raise in every loader (agree), on both versions. I2's narrower clause is the correct one. "Columns past 4 were not probed, so they are not claimed" is true: the clause says "column 1 to 4" and "column 3 or 4".
+  2. r3-2 (I2's mutants not run with scripts/mutants.py): accepted. Item 124 (which adds the rule) is unverified, and check_pipeline gates `Mutant base:` from MUTANT_BASE_FROM = 131. I2's runner has the same checks (sha256 restore, equal id sets, kills only by ids passing in BUILD). My own agent file (from ab4effa) now says to use `scripts/mutants.py --ref <build sha>`, so I ran my mutants with it at 8aee35f (below). Its rows M1/W1/W2 match I2's M1/W1/W2 results.
+  3. r3-3 (bare kp5/kf3/kf2 in the 096 paragraph): accepted. KNOWN_RE needs `_\w+`, so the bare words add no id. `test_known_disagreements_named` passes at the head (id set 14 = CASES), and M1 below shows it still reads the 119 ids. Each bare word names exactly one full id that appears in the 119 paragraph, so a reader can resolve it.
+- Connectivity: unchanged since round 1 (no new id, function or test). The guards still fail closed under -OO (pasted below).
+
+## Tests re-run (round 3)
+Own scratch dir (mkdtemp `i3-126-r3-`); worktree `wt` = `git worktree add --detach` at 8aee35f inside it. Every run set `PYTHONDONTWRITEBYTECODE=1` and its own fresh `pyc-` dir in the scratch dir (`-X pycache_prefix=` under `-I`, else `PYTHONPYCACHEPREFIX`). `wt` had 0 `.pyc` before my runs. The full suite wrote one, `scripts/__pycache__/check_pipeline.cpython-313.pyc` (its child processes ran check_pipeline with no prefix set). I deleted it before the targeted re-run, and the count was 0 after that. The mutant run used mutants.py's own fresh worktree. No git stash. Nothing was edited in the main checkout except this file, 07 and the --log line.
+
+Probe: my own script `tools/probe.py`, 57 rows: every ag/kp/kf/nk16 id from wt's `CASES` (20), each root shape the 096 sentence cites (R-*), the two 096 examples (EX-*), each kf2 sub-clause (K1-K4) with variants (V1-V11), the left-out edges (E-c1, E-c2, A-c3, A-c4), and the 096 agree forms (AG-*). It imports `agent_tools` and `_fm` from wt's test file and loads the frontmatter with SafeLoader, plus CSafeLoader where `__with_libyaml__` is True. Class: KP (the test passes, every loader raises), KF (the test rejects, every loader loads), agree, or MIXED (the loaders differ). 6.0.1: `PYTHONDONTWRITEBYTECODE=1 python3 -I -B -X pycache_prefix=<pyc> tools/probe.py wt`. 6.0.3: `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=<pyc> python3 -B tools/probe.py wt`. 6.0.1 header:
+```
+yaml 6.0.1 False /usr/lib/python3/dist-packages/yaml/__init__.py dontwrite True prefix /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i3-126-r3-8v96jwwg/pyc-p1-hQFr isolated 1
+```
+`diff` of the name, test and class columns, 6.0.1 against 6.0.3: `SAME`. `grep -c MIXED` -> 0 in both. Full 6.0.1 output: /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i3-126-r3-8v96jwwg/probe601.txt. 6.0.3 output, whole:
+```
+yaml 6.0.3 True /root/.local/lib/python3.13/site-packages/yaml/__init__.py dontwrite True prefix /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i3-126-r3-8v96jwwg/pyc-p2-KKBo isolated 0
+ag1_ff_split_to_col0 | '---\ndescription: a\x0cb\ntools: Read, Write\n---\nbody\n' | test no key on frontmatter line 3 (item 096) | Safe: ReaderError | CSafe: ReaderError | agree
+ag2_nel_continuation | '---\ndescription: a\x85  b\ntools: Read, Write\n---\nbody\n' | test pass | Safe: loads | CSafe: loads | agree
+ag3_text_after_quote_quoted_parent | '---\ndescription: "x"\n  "a" b\ntools: Read, Write\n---\nbody\n' | test text after closing quote on frontmatter line 3 (item 080) | Safe: ParserError | CSafe: ParserError | agree
+ag4_dash_continuation | '---\ndescription: x\n  - y\ntools: Read, Write\n---\nbody\n' | test pass | Safe: loads | CSafe: loads | agree
+ag5_at_on_continuation | '---\ndescription: x\n  @y\ntools: Read, Write\n---\nbody\n' | test pass | Safe: loads | CSafe: loads | agree
+ag6_at_inside_value | '---\ndescription: a@b\ntools: Read, Write\n---\nbody\n' | test pass | Safe: loads | CSafe: loads | agree
+kf1_block_item_one_col | '---\nhooks:\n- |\n x\ntools: Read, Write\n---\nbody\n' | test indent matches no open level on frontmatter line 4 (item 106) | Safe: loads | CSafe: loads | KF
+kf2_col0_item_after_plain | '---\nhooks:\n- a\n  b\n- c\ntools: Read, Write\n---\nbody\n' | test no key on frontmatter line 5 (item 096) | Safe: loads | CSafe: loads | KF
+kf3_nel_in_double_quote | '---\ndescription: "a\x85b"\ntools: Read, Write\n---\nbody\n' | test unclosed quoted value on frontmatter line 2 (item 080) | Safe: loads | CSafe: loads | KF
+kf4_text_after_quote_on_cont | '---\ndescription: x\n  "a" b\ntools: Read, Write\n---\nbody\n' | test text after closing quote on frontmatter line 3 (item 080) | Safe: loads | CSafe: loads | KF
+kf5_text_after_flow_on_cont | '---\ndescription: x\n  [a] b\ntools: Read, Write\n---\nbody\n' | test text after closing bracket on frontmatter line 3 (item 087) | Safe: loads | CSafe: loads | KF
+kp1_plain_then_key_on_open_item | '---\nhooks:\n-\n b\n c: d\ntools: Read, Write\n---\nbody\n' | test pass | Safe: ScannerError | CSafe: ScannerError | KP
+kp2_plain_at_block_header_col | '---\na:\n  |\n    t\n  m\ntools: Read, Write\n---\nbody\n' | test pass | Safe: ParserError | CSafe: ParserError | KP
+kp3_block_dedent_inside | '---\ndescription: |\n    a\n  b\ntools: Read, Write\n---\nbody\n' | test pass | Safe: ParserError | CSafe: ParserError | KP
+kp4_block_blank_wider | '---\na: |\n    \n  x\ntools: Read, Write\n---\nbody\n' | test pass | Safe: ParserError | CSafe: ParserError | KP
+kp5_c0_split_continuation | '---\ndescription: a\x0c  b\ntools: Read, Write\n---\nbody\n' | test pass | Safe: ReaderError | CSafe: ReaderError | KP
+kp6_c0_inline | '---\ndescription: a\x01b\ntools: Read, Write\n---\nbody\n' | test pass | Safe: ReaderError | CSafe: ReaderError | KP
+kp7_at_value | '---\ndescription: @x\ntools: Read, Write\n---\nbody\n' | test pass | Safe: ScannerError | CSafe: ScannerError | KP
+kp8_percent_value | '---\ndescription: %x\ntools: Read, Write\n---\nbody\n' | test pass | Safe: ScannerError | CSafe: ScannerError | KP
+kp9_grave_value | '---\ndescription: `x`\ntools: Read, Write\n---\nbody\n' | test pass | Safe: ScannerError | CSafe: ScannerError | KP
+nk16_tab_hash_empty_key_then_item | '---\na\t#b:\n- x\ntools: Read, Write\n---\nbody\n' | test no key on frontmatter line 2 (item 096) | Safe: ScannerError | CSafe: ParserError | agree
+R-FF-kp5 | '---\ndescription: a\x0c  b\ntools: Read, Write\n---\nbody\n' | test pass | Safe: ReaderError | CSafe: ReaderError | KP
+R-VT | '---\ndescription: a\x0b  b\ntools: Read, Write\n---\nbody\n' | test pass | Safe: ReaderError | CSafe: ReaderError | KP
+R-FS | '---\ndescription: a\x1c  b\ntools: Read, Write\n---\nbody\n' | test pass | Safe: ReaderError | CSafe: ReaderError | KP
+R-GS | '---\ndescription: a\x1d  b\ntools: Read, Write\n---\nbody\n' | test pass | Safe: ReaderError | CSafe: ReaderError | KP
+R-RS | '---\ndescription: a\x1e  b\ntools: Read, Write\n---\nbody\n' | test pass | Safe: ReaderError | CSafe: ReaderError | KP
+R-FF-ends | '---\nname: x\x0c\ntools: Read, Write\n---\nbody\n' | test pass | Safe: ReaderError | CSafe: ReaderError | KP
+R-NEL-dq | '---\ndescription: "a\x85b"\ntools: Read, Write\n---\nbody\n' | test unclosed quoted value on frontmatter line 2 (item 080) | Safe: loads | CSafe: loads | KF
+R-LS-dq | '---\ndescription: "a\u2028b"\ntools: Read, Write\n---\nbody\n' | test unclosed quoted value on frontmatter line 2 (item 080) | Safe: loads | CSafe: loads | KF
+R-PS-dq | '---\ndescription: "a\u2029b"\ntools: Read, Write\n---\nbody\n' | test unclosed quoted value on frontmatter line 2 (item 080) | Safe: loads | CSafe: loads | KF
+EX-VT-ends | '---\nname: x\x0b\ntools: Read, Write\n---\nbody\n' | test pass | Safe: ReaderError | CSafe: ReaderError | KP
+EX-NEL-sq | "---\ndescription: 'a\x85b'\ntools: Read, Write\n---\nbody\n" | test unclosed quoted value on frontmatter line 2 (item 080) | Safe: loads | CSafe: loads | KF
+K1-c1 | '---\nhooks:\n- a\n b\n- c\ntools: Read, Write\n---\nbody\n' | test no key on frontmatter line 5 (item 096) | Safe: loads | CSafe: loads | KF
+K1-c2 | '---\nhooks:\n- a\n  b\n- c\ntools: Read, Write\n---\nbody\n' | test no key on frontmatter line 5 (item 096) | Safe: loads | CSafe: loads | KF
+K1-c3 | '---\nhooks:\n- a\n   b\n- c\ntools: Read, Write\n---\nbody\n' | test no key on frontmatter line 5 (item 096) | Safe: loads | CSafe: loads | KF
+K1-c4 | '---\nhooks:\n- a\n    b\n- c\ntools: Read, Write\n---\nbody\n' | test no key on frontmatter line 5 (item 096) | Safe: loads | CSafe: loads | KF
+V1-otherkey | '---\nskills:\n- foo bar\n  baz qux\n- zz\ntools: Read, Write\n---\nbody\n' | test no key on frontmatter line 5 (item 096) | Safe: loads | CSafe: loads | KF
+V2-two-cont | '---\nhooks:\n- a\n  b\n  c\n- d\ntools: Read, Write\n---\nbody\n' | test no key on frontmatter line 6 (item 096) | Safe: loads | CSafe: loads | KF
+V3-second-item | '---\nhooks:\n- z\n- a\n  b\n- c\ntools: Read, Write\n---\nbody\n' | test no key on frontmatter line 6 (item 096) | Safe: loads | CSafe: loads | KF
+V4-c2-after-name | '---\nname: x\nhooks:\n- a\n  b\n- c\ntools: Read, Write\n---\nbody\n' | test no key on frontmatter line 6 (item 096) | Safe: loads | CSafe: loads | KF
+V5-c3-words | '---\nhooks:\n- one two\n   three\n- four\ntools: Read, Write\n---\nbody\n' | test no key on frontmatter line 5 (item 096) | Safe: loads | CSafe: loads | KF
+K2-c3 | '---\nhooks:\n- a: x\n   b\n- c\ntools: Read, Write\n---\nbody\n' | test no key on frontmatter line 5 (item 096) | Safe: loads | CSafe: loads | KF
+K2-c4 | '---\nhooks:\n- a: x\n    b\n- c\ntools: Read, Write\n---\nbody\n' | test no key on frontmatter line 5 (item 096) | Safe: loads | CSafe: loads | KF
+V6-c3-words | '---\nskills:\n- k: v w\n   more\n- z\ntools: Read, Write\n---\nbody\n' | test no key on frontmatter line 5 (item 096) | Safe: loads | CSafe: loads | KF
+V7-c4-words | '---\nskills:\n- k: v w\n    more\n- z\ntools: Read, Write\n---\nbody\n' | test no key on frontmatter line 5 (item 096) | Safe: loads | CSafe: loads | KF
+E-c2 | '---\nhooks:\n- a: x\n  b\n- c\ntools: Read, Write\n---\nbody\n' | test no key on frontmatter line 4 (item 096) | Safe: ScannerError | CSafe: ScannerError | agree
+E-c1 | '---\nhooks:\n- a: x\n b\n- c\ntools: Read, Write\n---\nbody\n' | test indent matches no open level on frontmatter line 4 (item 106) | Safe: ParserError | CSafe: ParserError | agree
+K3 | '---\nhooks:\n- a: x\n  b: y\n- c\ntools: Read, Write\n---\nbody\n' | test no key on frontmatter line 5 (item 096) | Safe: loads | CSafe: loads | KF
+V8-k3-words | '---\nskills:\n- name: q\n  kind: r\n- z\ntools: Read, Write\n---\nbody\n' | test no key on frontmatter line 5 (item 096) | Safe: loads | CSafe: loads | KF
+V9-k3-two | '---\nhooks:\n- a: x\n  b: y\n  c: z\n- d\ntools: Read, Write\n---\nbody\n' | test no key on frontmatter line 6 (item 096) | Safe: loads | CSafe: loads | KF
+K4 | '---\nhooks:\n- |\n  x\n- c\ntools: Read, Write\n---\nbody\n' | test no key on frontmatter line 5 (item 096) | Safe: loads | CSafe: loads | KF
+V10-k4-two | '---\nhooks:\n- |\n  x\n  y\n- c\ntools: Read, Write\n---\nbody\n' | test no key on frontmatter line 6 (item 096) | Safe: loads | CSafe: loads | KF
+V11-k4-gt | '---\nhooks:\n- >\n  x\n- c\ntools: Read, Write\n---\nbody\n' | test no key on frontmatter line 5 (item 096) | Safe: loads | CSafe: loads | KF
+A-c3 | '---\nhooks:\n- |\n   x\n- c\ntools: Read, Write\n---\nbody\n' | test pass | Safe: loads | CSafe: loads | agree
+A-c4 | '---\nhooks:\n- |\n    x\n- c\ntools: Read, Write\n---\nbody\n' | test pass | Safe: loads | CSafe: loads | agree
+AG-ff-col0 | '---\ndescription: a\x0cb\ntools: Read, Write\n---\nbody\n' | test no key on frontmatter line 3 (item 096) | Safe: ReaderError | CSafe: ReaderError | agree
+AG-nel-cont | '---\ndescription: a\x85  b\ntools: Read, Write\n---\nbody\n' | test pass | Safe: loads | CSafe: loads | agree
+rows 57
+```
+
+tests/test_agent_tools.py in wt: 6.0.1 (`python3 -I -B -X pycache_prefix=<pyc> -m pytest -q -p no:cacheprovider`) `222 passed in 0.14s`; 6.0.3 `222 passed in 0.17s`.
+
+-OO on the two guards (`python3 -OO -B -m pytest -q -p no:cacheprovider tests/test_agent_tools.py -k "known_disagreements_named or no_unprobed_label"`):
+```
+E       AssertionError: module docstring missing (run without -OO)
+E       assert None is not None
+E       AssertionError: module docstring missing (run without -OO)
+E       assert None is not None
+FAILED tests/test_agent_tools.py::test_known_disagreements_named - AssertionE...
+FAILED tests/test_agent_tools.py::test_no_unprobed_label - AssertionError: mo...
+2 failed, 220 deselected, 1 warning in 0.07s
+```
+`python3.11 -m py_compile tests/test_agent_tools.py` -> exit 0. python3.10 is not on PATH, so the 3.10 half of `test_every_py_compiles_on_oldest_python` is skipped here (the suite's 1 skip).
+
+Full suite in wt at 8aee35f (`env -u PYTEST_ADDOPTS PY_COLORS=0 PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=<pyc> python3 -m pytest -q -p no:cacheprovider`), last lines:
+```
+tests/test_pipeline_check.py:247: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items
+1 failed, 1472 passed, 1 skipped in 269.26s (0:04:29)
+```
+Same counts as 05 r3's `Suite:` line. I re-ran the failing test alone and its red lines are the known ones only:
+```
+E             122: I3 FAIL (FULL; sent back to I2, needs a later PASS round in 06 (item 071))
+E             126: I3 FAIL (FULL; sent back to I2, needs a later PASS round in 06 (item 071))
+E             I3 FAIL: 122, 126
+E             A1 FAIL: none
+E             LOOP LIMIT: 122 (round 4: I2, I3; no `Loop limit: round <N> allowed (person, <YYYY-MM-DD>)` line in request.md for round(s) 4; item 130)
+E             INCOMPLETE: none
+E             UNTRACKED CHANGE: ab4effa .claude/agents/a1-auditor.md .claude/agents/i2-builder.md .claude/agents/i3-verifier.md scripts/check_pipeline.py scripts/mutants.py templates/build-report.md templates/verification.md tests/test_mutants.py tests/test_pipeline_check.py (item 053: code, config, tests or rules changed with no step file of an open work item; a follow-up to a completed item is a new item)
+```
+
+check_handoff (`python3 scripts/check_handoff.py 126`, in wt):
+```
+sources count (unique URLs in 01-research.md): 6
+fact-check rows: 75
+totals line: 75 rows -> 56 as-is, 15 fixed, 4 removed
+PASS
+```
+
+Mutants: `scripts/mutants.py` at the committed build sha, run from the main checkout with `--scratch` set to my scratch dir. Rows file: `rows.json` in my scratch dir. O1 and O2 are the original error (the base 95f44fe 096 and 104 paragraphs, with their "(YAML's reading not checked)" labels, put back). M1 renames the kf2 id in the docstring. W1 closes the 096 sentence again, and W2 removes the new kf disclaimer. Env check (`PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=<pyc dir> python3 -c 'import sys; print(sys.dont_write_bytecode, sys.pycache_prefix)'`):
+```
+True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i3-126-r3-8v96jwwg/pyc-chew8mmj
+```
+Command: `PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/mutants.py --ref 8aee35f --rows <scratch>/rows.json --paths tests/test_agent_tools.py --scratch <scratch>` -> exit 0.
+
+Mutant base: 222 ids at 8aee35f6071c
+Mutant rows: 5
+
+| Row | Edit (before → after) | Failed id(s) | Message | pytest line | Result |
+|---|---|---|---|---|---|
+| O1 | built 096 paragraph → base 096 paragraph (95f44fe) | test_no_unprobed_label | a 'not checked' label is in the module docstring (item 126) | 1 failed of 222 ids | KILLED |
+| O2 | built 104 paragraph → base 104 paragraph (95f44fe) | test_no_unprobed_label | a 'not checked' label is in the module docstring (item 126) | 1 failed of 222 ids | KILLED |
+| M1 | ``kf2_col0_item_after_plain`),`` → ``kf2_col0_item_after_plainX`),`` | test_known_disagreements_named | docstring ids != CASES ids: ['kf2_col0_item_after_plain', 'kf2_col0_item_after_plainX'] | 1 failed of 222 ids | KILLED |
+| W1 | `at least one measured shape for` → `all of them, for` | none | none | 0 failed of 222 ids | SURVIVED |
+| W2 | ` That does not show that no other file PyYAML loads is\nrejected.` → (removed) | none | none | 0 failed of 222 ids | SURVIVED |
+
+Runner output, whole:
+```
+REF 8aee35f = 8aee35f6071cdb7ca91495e16370a9cf1d594b0e
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == 8aee35f6071c:pyproject.toml
+FILE tests/conftest.py sha256 21f0bde283423d05c6c907ad2edca973f46c3fab3aa153f38f81915aad646f49 == 8aee35f6071c:tests/conftest.py
+FILE tests/test_agent_tools.py sha256 5342f0ebc7bfc8ae78f1a95a11e086f473a7588789a1b60bc8d5ccbca850ab2b == 8aee35f6071c:tests/test_agent_tools.py
+CLEAN 0 lines
+SELECT tests/test_agent_tools.py
+ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i3-126-r3-8v96jwwg/tmp3heu82m2/pyc-base-0piilbmx
+BASE exit 0 | 222 ids | 8aee35f6071c | 222 passed, 0 skipped
+O1 KILLED | 1 failed of 222 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i3-126-r3-8v96jwwg/tmp3heu82m2/pyc-0-tafs9ehz
+    FAILED tests.test_agent_tools::test_no_unprobed_label
+RESTORED tests/test_agent_tools.py sha256 5342f0ebc7bf
+O2 KILLED | 1 failed of 222 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i3-126-r3-8v96jwwg/tmp3heu82m2/pyc-1-q57tg_3h
+    FAILED tests.test_agent_tools::test_no_unprobed_label
+RESTORED tests/test_agent_tools.py sha256 5342f0ebc7bf
+M1 KILLED | 1 failed of 222 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i3-126-r3-8v96jwwg/tmp3heu82m2/pyc-2-o6aou64w
+    FAILED tests.test_agent_tools::test_known_disagreements_named
+RESTORED tests/test_agent_tools.py sha256 5342f0ebc7bf
+W1 SURVIVED | 0 failed of 222 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i3-126-r3-8v96jwwg/tmp3heu82m2/pyc-3-xeyev76h
+RESTORED tests/test_agent_tools.py sha256 5342f0ebc7bf
+W2 SURVIVED | 0 failed of 222 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i3-126-r3-8v96jwwg/tmp3heu82m2/pyc-4-g9zbz60s
+RESTORED tests/test_agent_tools.py sha256 5342f0ebc7bf
+ROWS 5
+```
+The Message column for M1 comes from my hand runner. Before mutants.py I ran the same five rows with my r2 runner (copied into this round's dir), on wt against my copies of the built and base files. It gave the same KILLED and SURVIVED result for each row, and printed this message for M1. mutants.py prints failed ids only. The guard catches the original error for both labels (O1 and O2; the bug's guardrail is in place). The W rows survive as in rounds 1 and 2: no test pins the wording of a clause, so a closed-sounding claim is caught only by review. This is a note for A1, not a defect of this build (no plan step asked for a wording guard).
+
 ## Real-data effect (diff_reports output, pasted)
-not required (round 1 `git show --stat 63f4dc1` and round 2 `git show --stat 6e4ab23`: tests/test_agent_tools.py, work/126/05-build-report.md, logs/implementation/2026-11-30.md; no TRIGGER file or TRIGGER_DIRS path)
+not required (round 1 `git show --stat 63f4dc1`, round 2 `git show --stat 6e4ab23` and round 3 `git show --stat 8aee35f`: tests/test_agent_tools.py, work/126/05-build-report.md, logs/implementation/2026-11-30.md; no TRIGGER file or TRIGGER_DIRS path)
 
 ## Recurring issues checked (step 0)
 Recurring issues checked: RI-001, RI-014, RI-016, RI-002, RI-004, RI-005, RI-006, RI-008, RI-009, RI-010, RI-012, RI-015
@@ -268,13 +437,33 @@ Recurring issues checked: RI-001, RI-014, RI-016, RI-002, RI-004, RI-005, RI-006
   - RI-014: not applicable (no git or clone path touched).
   - RI-015: `PYTHONDONTWRITEBYTECODE=1` and `-B` on every run; 2 pyc written by the suite and py_compile were deleted before the mutant runner; 0 before and after it.
   - RI-016: BUILD row exit 0 with 222 ids; ids equal per row; sha256 restored per row; final sha equals the head file's.
+- Round 3 (same entries, re-checked on 8aee35f):
+  - RI-001 (ESCALATED): I re-measured every count cited: probe 57 rows, 0 MIXED, classes equal on 6.0.1 and 6.0.3; kp/kf ids 14 = CASES; 222 tests; suite 1472/1/1; `ROWS 5`, `BASE ... 222 ids`. Each r3 claim has a measured row: every root in the 096 sentence (R-*), both "not named" examples (EX-*), each kf2 sub-clause plus variants (K1-K4, V1-V11 KF), and the left-out edges (E-*, A-* agree).
+  - RI-002 (GUARDED; near miss for 126, not counted): this diff removes no default, so I used O1/O2 (the original unprobed labels put back) as the RI-002 probe: both KILLED by `test_no_unprobed_label`. The 096 sentence no longer claims a closed set, so the fail-open rows of r2 (Y3, Y4, Z5, Z6, Y7, Z8) are covered by a true statement and one of them is named as an example.
+  - RI-004/RI-005: each r3 clause was checked against its own rows (I2 audit round 3). All hold.
+  - RI-006: `Mutant rows: 5` and `Mutant base: 222 ids at 8aee35f6071c` are copied from mutants.py's fenced `ROWS 5` and `BASE exit 0 | 222 ids | 8aee35f6071c`. 05 r3's `ROWS 4` is quoted in prose only. My hand runner's own ROWS line is not pasted.
+  - RI-008: python3.11 py_compile exit 0; python3.10 is not on PATH.
+  - RI-009: I used my own r3 scratch dir and worktree only, and ran no git stash. mutants.py made and removed its own worktree under my scratch dir.
+  - RI-010: log line via `check_pipeline.py --log`, commit via `commit_step.py`.
+  - RI-012: no new text classifier; the guards are unchanged since round 1.
+  - RI-014: not applicable (no git or clone path touched).
+  - RI-015: every run set `PYTHONDONTWRITEBYTECODE=1` and a fresh prefix, and the env line is pasted. The one pyc the suite wrote was deleted before my next run (0 after). mutants.py printed `ENV True <prefix>` per row.
+  - RI-016 (OPEN): mutants.py BASE exit 0 with 222 ids; FILE sha256 equal to the blob at 8aee35f; CLEAN 0 lines; RESTORED sha per row; kills only by ids passing in BASE. Held.
 
 ## Pipeline line (step 2)
-check_pipeline line: `126: I3 FAIL (FULL; sent back to I2, needs a later PASS round in 06 (item 071))`
+check_pipeline line: `126: A1 FAIL (FULL; sent back, needs a later A1 PASS line (item 042))`
+
+Round 3: run in the main checkout at 8aee35f plus this file, 07 and the --log line (`02:07 | I3 | 126 | PASS | sent to audit: yes`), after all three were written; exit 1. The 126 line is A1 FAIL, not I3 FAIL: this PASS round clears the item-071 state, and the last `A1 result:` line in 07 is still A1's round-1 FAIL until A1 adds its round-3 result (the same as item 096 07 point 5). Not SKIPPED or INCOMPLETE. The other red lines are the known ones: `I3 FAIL: 122`, `A1 FAIL: 126`, `LOOP LIMIT: 122`, `UNTRACKED CHANGE: ab4effa` (item 124). STUCK, INCOMPLETE, UNCOMMITTED STEP and SKIPPED are all `none`. Round 2's line was `126: I3 FAIL (FULL; sent back to I2, needs a later PASS round in 06 (item 071))`.
 
 Round 2: run in the main checkout (whose scripts/check_pipeline.py holds another item's uncommitted edit) and again with the committed script (`git show HEAD:scripts/check_pipeline.py` copied into my scratch dir, run from the repo root); both print the line above. Both ran after this file and the --log line (`01:14 | I3 | 126 | FAIL | sent to audit: no`) were written; exit 1, with `I3 FAIL: 122, 126` (this FAIL round is expected, item 071), STUCK, A1 FAIL, INCOMPLETE, UNTRACKED CHANGE, UNCOMMITTED STEP and SKIPPED all `none`. Round 1's line was `126: awaiting A1 (FULL)`.
 
 Run in the main checkout after this file and the --log line were written, with the committed script (`git show HEAD:scripts/check_pipeline.py` copied into the scratch dir and run from the repo root) and with the working copy that holds 130's uncommitted edit; both print the line above. Both exit 1, only because of `I3 FAIL: 122` (item 071).
+
+## Sent back / sent to Audit (round 3)
+PASS, round 3. Sent back: none. Sent to Audit: yes (work/126/07-audit-task.md `## Audit task (round 3)`). Judged against the request: no "(YAML's reading not checked)" label is left (O1, O2 KILLED; the test passes at the head), and every claim in the 096 and 119 paragraphs that r1-r3 touched is true on PyYAML 6.0.1 (`python3 -I`) and 6.0.3 (Safe and CSafe) by the 57-row probe. F-r2-1 and F-r2-2 are closed. Deviations r3-1, r3-2 and r3-3 are accepted. Notes for A1, none blocking:
+1. Clause wording is still not pinned by any test (W1, W2 SURVIVED; r1/r2 W rows too).
+2. Measured disagreements that are still unnamed but covered by "not all of them are named" or the kp/kf disclaimers: Y4, Z5, Z6, Y7, Z8 (KP) and Y5, Z7 (KF) from 06 r2; H-2b and H-3 from 05 r1.
+3. The full suite's child processes wrote `scripts/__pycache__/check_pipeline.cpython-313.pyc` into the worktree even though the outer pytest had a prefix set (see Tests re-run (round 3)). It did not affect a mutant run here, but it is relevant to RI-015.
 
 ## Sent back / sent to Audit (round 2)
 FAIL, round 2. Sent back to: I2 (docstring only; no plan change needed, A1 already allowed both fix routes). Sent to Audit: no. No new 07 is written; the round-1 07 stays as committed and is stale until a later PASS round.
