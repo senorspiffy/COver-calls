@@ -483,11 +483,291 @@ $ python3 -m pytest -q
 FAILED tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items
 1 failed, 1533 passed, 1 skipped in 185.25s (0:03:05)
 ```
-Suite: 1 failed, 1533 passed, 1 skipped in 185.25s (0:03:05)
+Final full suite (after this file was written, from the repo root, at 5c81348 + this file):
+```
+$ python3 -m pytest -q
+FAILED tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items
+1 failed, 1533 passed, 1 skipped in 188.03s (0:03:08)
+```
+Suite: 1 failed, 1533 passed, 1 skipped in 188.03s (0:03:08)
 
-The one failure lists `I3 FAIL: 122, 124` and `LOOP LIMIT: 122` (items sent back, expected, item 071) and `UNTRACKED CHANGE: ab4effa ...` (round 1, present before this round). 1533 = 1526 (7caaa6c's I2 125 line) + 7 new runner ids (2 m2, 2 m2r, 2 b2, 1 b2r), as 04 R2 Self-check says.
+The one failure lists (in the run before the build commit) `I3 FAIL: 122, 124` and `LOOP LIMIT: 122` (items sent back, expected, item 071) and `UNTRACKED CHANGE: ab4effa ...` (round 1, present before this round). 1533 = 1526 (7caaa6c's I2 125 line) + 7 new runner ids (2 m2, 2 m2r, 2 b2, 1 b2r), as 04 R2 Self-check says.
 
-Mutant runs: pending (added after the build commit).
+Mutants, round 2 (04 R2-4), after the build commit `8634ca67766076475da71d376d4b7dc55be39cb5` (8634ca6: the 5 files and this file's `### Round 2 build` part, made with commit_step.py, 0 log lines). Both runs use `scripts/mutants.py` from that commit (unchanged since ab4effa) with `--ref 8634ca67766076475da71d376d4b7dc55be39cb5 --scratch /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/runs`; the runner makes its own detached worktree in a TemporaryDirectory there and its own pyc prefix per run (its `ENV True` lines). Rows files: `/tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/rows/A.json` (round 1's 17 rows copied from i2-124-r1-hcungi8u/rows/A.json, read only, plus u30 and u31 from 04 R2-2 / R2-3; the build script asserted each of the 19 anchors occurs once in scripts/mutants.py) and `/tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/rows/B.json` (round 1's B.json, copied unchanged). Tables made from the runner output by `/tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/mktable.py` (verdict and kill cell from the row and FAILED lines; first 3 ids, then `and N more`). Run A ran 02:54:05-03:11:02 UTC, run B 03:11:02-03:12:04 UTC. The env line for my own commands:
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/pyc-evd6ssal python3 -c 'import sys; print(sys.dont_write_bytecode, sys.pycache_prefix)'
+True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/pyc-evd6ssal
+```
+
+Run A, round 2:
+Mutant base: 63 ids at 8634ca677660
+Mutant rows: 19
+
+| Id | Mutation (scripts/mutants.py) | Kill case planned (04) | Runner verdict |
+|---|---|---|---|
+| u1 | R3 `if wt_hex == blob_hex` → `if True` | (d) | KILLED (d, e) |
+| u2 | `--untracked-files=all` dropped | (f) | KILLED (f) |
+| u3 | BASE `rc != 0 or` dropped from the counts test | (b2) | KILLED (b2 exit, b2 hook) |
+| u4 | BASE `passed < 1` test → `if False` | (c2) | KILLED (c2) |
+| u5 | row id-set compare → `if False` | (g) | KILLED (g) |
+| u6 | K = any failed id (BASE-passed test dropped) | (h) | KILLED (h) |
+| u7 | row `rc not in (0, 1)` → `if False` | (i) | KILLED (i) |
+| u8 | BASE env `got != expected` → `got not in expected` | (m2) | KILLED (m2 empty, m2 true-only) |
+| u9 | `_restore_check` re-hash → `if False` | (l) | KILLED (l) |
+| u10 | child env keeps PYTEST_ADDOPTS | (m) | KILLED (m) |
+| u23 | `-p no:cacheprovider` dropped | (a) | KILLED (r) |
+| u24 | `--porcelain` dropped | (a) | KILLED (a, b2 exit, b2 hook and 24 more) |
+| u25 | `--rootdir` dropped | measured | KILLED (r) |
+| u26 | row error-count test → `if False` | (p) | KILLED (p) |
+| u27 | `-rfE` dropped | measured | KILLED (r) |
+| u28 | status re-run after restore removed | (w) | KILLED (w) |
+| u29 | one prefix for every run (row mkdtemp removed) | (m) | KILLED (m) |
+| u30 | row env `got != expected` → `got not in expected` | (m2r) | KILLED (m2r empty, m2r true-only) |
+| u31 | row `if rc == 1:` (exit 1 with 0 failed) → `if False:` | (b2r) | KILLED (b2r) |
+
+```
+$ PYTHONDONTWRITEBYTECODE=1 python3 scripts/mutants.py --ref 8634ca67766076475da71d376d4b7dc55be39cb5 --rows /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/rows/A.json --paths tests/test_mutants.py --scratch /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/runs
+REF 8634ca67766076475da71d376d4b7dc55be39cb5 = 8634ca67766076475da71d376d4b7dc55be39cb5
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == 8634ca677660:pyproject.toml
+FILE scripts/mutants.py sha256 80df09b6c7b9e338b4e1f7bb53912005763737589ee55e6dca86a6266b71df94 == 8634ca677660:scripts/mutants.py
+FILE tests/conftest.py sha256 21f0bde283423d05c6c907ad2edca973f46c3fab3aa153f38f81915aad646f49 == 8634ca677660:tests/conftest.py
+FILE tests/test_mutants.py sha256 734fb068fb2fab6c9e293d9d6f50538dc32fc297b32c9c4effcb0e05036c0156 == 8634ca677660:tests/test_mutants.py
+CLEAN 0 lines
+SELECT tests/test_mutants.py
+ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/runs/tmpelm4d5ug/pyc-base-4j220jig
+BASE exit 0 | 63 ids | 8634ca677660 | 63 passed, 0 skipped
+u1 KILLED | 2 failed of 63 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/runs/tmpelm4d5ug/pyc-0-xmb_tf0y
+    FAILED tests.test_mutants::test_d_stale_test_file_stops_before_base
+    FAILED tests.test_mutants::test_e_smudge_filter_is_stale
+RESTORED scripts/mutants.py sha256 80df09b6c7b9
+u2 KILLED | 1 failed of 63 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/runs/tmpelm4d5ug/pyc-1-u4dj2wec
+    FAILED tests.test_mutants::test_f_untracked_file_is_dirty
+RESTORED scripts/mutants.py sha256 80df09b6c7b9
+u3 KILLED | 2 failed of 63 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/runs/tmpelm4d5ug/pyc-2-tugpkmxy
+    FAILED tests.test_mutants::test_b2_base_exit_1_with_0_failed_stops[exit]
+    FAILED tests.test_mutants::test_b2_base_exit_1_with_0_failed_stops[hook]
+RESTORED scripts/mutants.py sha256 80df09b6c7b9
+u4 KILLED | 1 failed of 63 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/runs/tmpelm4d5ug/pyc-3-rk7bzfy8
+    FAILED tests.test_mutants::test_c_base_selects_nothing_passing[c2]
+RESTORED scripts/mutants.py sha256 80df09b6c7b9
+u5 KILLED | 1 failed of 63 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/runs/tmpelm4d5ug/pyc-4-701i4esh
+    FAILED tests.test_mutants::test_g_changed_id_set_is_never_killed
+RESTORED scripts/mutants.py sha256 80df09b6c7b9
+u6 KILLED | 1 failed of 63 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/runs/tmpelm4d5ug/pyc-5-ydtnjpe9
+    FAILED tests.test_mutants::test_h_failed_id_not_passed_in_base_is_not_a_kill
+RESTORED scripts/mutants.py sha256 80df09b6c7b9
+u7 KILLED | 1 failed of 63 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/runs/tmpelm4d5ug/pyc-6-gn7ondae
+    FAILED tests.test_mutants::test_i_p_row_errors[i]
+RESTORED scripts/mutants.py sha256 80df09b6c7b9
+u8 KILLED | 2 failed of 63 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/runs/tmpelm4d5ug/pyc-7-fkta2bdm
+    FAILED tests.test_mutants::test_m2_env_line_part_of_expected_stops_before_base[empty]
+    FAILED tests.test_mutants::test_m2_env_line_part_of_expected_stops_before_base[true-only]
+RESTORED scripts/mutants.py sha256 80df09b6c7b9
+u9 KILLED | 1 failed of 63 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/runs/tmpelm4d5ug/pyc-8-ysptt3w1
+    FAILED tests.test_mutants::test_l_not_restored_stops_the_run
+RESTORED scripts/mutants.py sha256 80df09b6c7b9
+u10 KILLED | 1 failed of 63 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/runs/tmpelm4d5ug/pyc-9-chektmje
+    FAILED tests.test_mutants::test_m_env_per_run
+RESTORED scripts/mutants.py sha256 80df09b6c7b9
+u23 KILLED | 1 failed of 63 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/runs/tmpelm4d5ug/pyc-10-liypnyz8
+    FAILED tests.test_mutants::test_r_source_pins
+RESTORED scripts/mutants.py sha256 80df09b6c7b9
+u24 KILLED | 28 failed of 63 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/runs/tmpelm4d5ug/pyc-11-ty7mlqm5
+    FAILED tests.test_mutants::test_a_killed_and_survived_exit_0
+    FAILED tests.test_mutants::test_b2_base_exit_1_with_0_failed_stops[exit]
+    FAILED tests.test_mutants::test_b2_base_exit_1_with_0_failed_stops[hook]
+    FAILED tests.test_mutants::test_b2r_row_exit_1_with_0_failed_is_error
+    FAILED tests.test_mutants::test_b_red_base_stops_before_rows
+    FAILED tests.test_mutants::test_c_base_selects_nothing_passing[c2]
+    FAILED tests.test_mutants::test_c_base_selects_nothing_passing[c]
+    FAILED tests.test_mutants::test_f_untracked_file_is_dirty
+    FAILED tests.test_mutants::test_g_changed_id_set_is_never_killed
+    FAILED tests.test_mutants::test_h_failed_id_not_passed_in_base_is_not_a_kill
+    FAILED tests.test_mutants::test_i_p_row_errors[i]
+    FAILED tests.test_mutants::test_i_p_row_errors[p]
+    FAILED tests.test_mutants::test_j_k_rows_that_never_run_pytest
+    FAILED tests.test_mutants::test_l_not_restored_stops_the_run
+    FAILED tests.test_mutants::test_m2_env_line_part_of_expected_stops_before_base[empty]
+    FAILED tests.test_mutants::test_m2_env_line_part_of_expected_stops_before_base[true-only]
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[empty]
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[true-only]
+    FAILED tests.test_mutants::test_m_env_line_mismatch_stops_before_base
+    FAILED tests.test_mutants::test_m_env_per_run
+    FAILED tests.test_mutants::test_n2_base_timeout
+    FAILED tests.test_mutants::test_n_row_timeout
+    FAILED tests.test_mutants::test_q_module_check
+    FAILED tests.test_mutants::test_s_contract_with_check_pipeline
+    FAILED tests.test_mutants::test_u_junit_unreadable[u2]
+    FAILED tests.test_mutants::test_u_junit_unreadable[u]
+    FAILED tests.test_mutants::test_v_deselect
+    FAILED tests.test_mutants::test_w_untracked_write_is_not_restored
+RESTORED scripts/mutants.py sha256 80df09b6c7b9
+u25 KILLED | 1 failed of 63 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/runs/tmpelm4d5ug/pyc-12-k957jvvv
+    FAILED tests.test_mutants::test_r_source_pins
+RESTORED scripts/mutants.py sha256 80df09b6c7b9
+u26 KILLED | 1 failed of 63 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/runs/tmpelm4d5ug/pyc-13-az22sjbr
+    FAILED tests.test_mutants::test_i_p_row_errors[p]
+RESTORED scripts/mutants.py sha256 80df09b6c7b9
+u27 KILLED | 1 failed of 63 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/runs/tmpelm4d5ug/pyc-14-cf8dxltk
+    FAILED tests.test_mutants::test_r_source_pins
+RESTORED scripts/mutants.py sha256 80df09b6c7b9
+u28 KILLED | 1 failed of 63 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/runs/tmpelm4d5ug/pyc-15-74jp6_7u
+    FAILED tests.test_mutants::test_w_untracked_write_is_not_restored
+RESTORED scripts/mutants.py sha256 80df09b6c7b9
+u29 KILLED | 1 failed of 63 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/runs/tmpelm4d5ug/pyc-16-j5eqab3f
+    FAILED tests.test_mutants::test_m_env_per_run
+RESTORED scripts/mutants.py sha256 80df09b6c7b9
+u30 KILLED | 2 failed of 63 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/runs/tmpelm4d5ug/pyc-17-xfpn1xtq
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[empty]
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[true-only]
+RESTORED scripts/mutants.py sha256 80df09b6c7b9
+u31 KILLED | 1 failed of 63 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/runs/tmpelm4d5ug/pyc-18-4yw0f01f
+    FAILED tests.test_mutants::test_b2r_row_exit_1_with_0_failed_is_error
+RESTORED scripts/mutants.py sha256 80df09b6c7b9
+ROWS 19
+(exit 0)
+```
+
+Run B, round 2:
+Mutant base: 38 ids at 8634ca677660
+Mutant rows: 12
+
+| Id | Mutation (scripts/check_pipeline.py) | Kill case planned (04) | Runner verdict |
+|---|---|---|---|
+| u11 | `BASE_LINE.fullmatch` → `.search` | b9 | KILLED (b9) |
+| u12 | cutoff `>= MUTANT_BASE_FROM` → `>` | 131 boundary | KILLED (boundary FROM) |
+| u13 | B1 marker without the "out" state test | b17 | KILLED (b17) |
+| u14 | B3 `k_r >= 1 and` dropped | b11 | KILLED (b11) |
+| u15 | B4 `k_r == 0 and` dropped | b1 | KILLED (b13-swapped, b13, b15-a and 7 more) |
+| u16 | B4 `and k_b >= 1` dropped | b10 | KILLED (boundary FROM, b10, b14 and 4 more) |
+| u17 | B5 `nb >= 1 and` dropped | b1 | KILLED (b13-swapped, b13, b15-a and 4 more) |
+| u18 | B5 `and b >= 1` dropped | b10 | KILLED (boundary FROM, b10, b12 and 4 more) |
+| u19 | B5 `.strip()` dropped | b16 | KILLED (b16) |
+| u20 | B6 compares n only | b6 | KILLED (b6) |
+| u21 | B6 compares sha only | b5 | KILLED (b5) |
+| u22 | B1 early return removed (bad markers dropped, B1 entries kept, B2-B6 run) | b19 | KILLED (b19, b3) |
+
+```
+$ PYTHONDONTWRITEBYTECODE=1 python3 scripts/mutants.py --ref 8634ca67766076475da71d376d4b7dc55be39cb5 --rows /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/rows/B.json --paths tests/test_pipeline_check.py -k mutant_base --scratch /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/runs
+REF 8634ca67766076475da71d376d4b7dc55be39cb5 = 8634ca67766076475da71d376d4b7dc55be39cb5
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == 8634ca677660:pyproject.toml
+FILE scripts/check_pipeline.py sha256 0c17846e06b07a2937d80caf939c5a8fb7a27d1e807987bca4b9f85e5e66ad82 == 8634ca677660:scripts/check_pipeline.py
+FILE tests/conftest.py sha256 21f0bde283423d05c6c907ad2edca973f46c3fab3aa153f38f81915aad646f49 == 8634ca677660:tests/conftest.py
+FILE tests/test_pipeline_check.py sha256 9a71a42fc20c4448af0ce26e7574b06f572fe58a606df5b98a3f77d4ab870ad2 == 8634ca677660:tests/test_pipeline_check.py
+CLEAN 0 lines
+SELECT tests/test_pipeline_check.py -k mutant_base
+ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/runs/tmp2kdwmbqn/pyc-base-rye_qs8t
+BASE exit 0 | 38 ids | 8634ca677660 | 38 passed, 0 skipped
+u11 KILLED | 1 failed of 38 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/runs/tmp2kdwmbqn/pyc-0-z8e6gjhf
+    FAILED tests.test_pipeline_check::test_mutant_base_fixtures[b9]
+RESTORED scripts/check_pipeline.py sha256 0c17846e06b0
+u12 KILLED | 1 failed of 38 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/runs/tmp2kdwmbqn/pyc-1-gr3rcns2
+    FAILED tests.test_pipeline_check::test_mutant_base_cutoff_boundary[FROM]
+RESTORED scripts/check_pipeline.py sha256 0c17846e06b0
+u13 KILLED | 1 failed of 38 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/runs/tmp2kdwmbqn/pyc-2-icvo1fzn
+    FAILED tests.test_pipeline_check::test_mutant_base_fixtures[b17]
+RESTORED scripts/check_pipeline.py sha256 0c17846e06b0
+u14 KILLED | 1 failed of 38 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/runs/tmp2kdwmbqn/pyc-3-bce725e6
+    FAILED tests.test_pipeline_check::test_mutant_base_fixtures[b11]
+RESTORED scripts/check_pipeline.py sha256 0c17846e06b0
+u15 KILLED | 10 failed of 38 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/runs/tmp2kdwmbqn/pyc-4-18z684e0
+    FAILED tests.test_pipeline_check::test_mutant_base_fixtures[b13-swapped]
+    FAILED tests.test_pipeline_check::test_mutant_base_fixtures[b13]
+    FAILED tests.test_pipeline_check::test_mutant_base_fixtures[b15-a]
+    FAILED tests.test_pipeline_check::test_mutant_base_fixtures[b16]
+    FAILED tests.test_pipeline_check::test_mutant_base_fixtures[b1]
+    FAILED tests.test_pipeline_check::test_mutant_base_fixtures[b5]
+    FAILED tests.test_pipeline_check::test_mutant_base_fixtures[b6]
+    FAILED tests.test_pipeline_check::test_mutant_base_fixtures[b7]
+    FAILED tests.test_pipeline_check::test_mutant_base_fixtures[b8]
+    FAILED tests.test_pipeline_check::test_mutant_base_fixtures[b9]
+RESTORED scripts/check_pipeline.py sha256 0c17846e06b0
+u16 KILLED | 7 failed of 38 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/runs/tmp2kdwmbqn/pyc-5-gb3c8nzs
+    FAILED tests.test_pipeline_check::test_mutant_base_cutoff_boundary[FROM]
+    FAILED tests.test_pipeline_check::test_mutant_base_fixtures[b10]
+    FAILED tests.test_pipeline_check::test_mutant_base_fixtures[b14]
+    FAILED tests.test_pipeline_check::test_mutant_base_gate_follows_rule_file_of_05_commit[G-not-seen]
+    FAILED tests.test_pipeline_check::test_mutant_base_gate_follows_rule_file_of_05_commit[G-seen]
+    FAILED tests.test_pipeline_check::test_mutant_base_incomplete_05_06[05]
+    FAILED tests.test_pipeline_check::test_mutant_base_incomplete_05_06[06]
+RESTORED scripts/check_pipeline.py sha256 0c17846e06b0
+u17 KILLED | 7 failed of 38 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/runs/tmp2kdwmbqn/pyc-6-30i9qqal
+    FAILED tests.test_pipeline_check::test_mutant_base_fixtures[b13-swapped]
+    FAILED tests.test_pipeline_check::test_mutant_base_fixtures[b13]
+    FAILED tests.test_pipeline_check::test_mutant_base_fixtures[b15-a]
+    FAILED tests.test_pipeline_check::test_mutant_base_fixtures[b16]
+    FAILED tests.test_pipeline_check::test_mutant_base_fixtures[b1]
+    FAILED tests.test_pipeline_check::test_mutant_base_fixtures[b5]
+    FAILED tests.test_pipeline_check::test_mutant_base_fixtures[b6]
+RESTORED scripts/check_pipeline.py sha256 0c17846e06b0
+u18 KILLED | 7 failed of 38 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/runs/tmp2kdwmbqn/pyc-7-oo0gne7u
+    FAILED tests.test_pipeline_check::test_mutant_base_cutoff_boundary[FROM]
+    FAILED tests.test_pipeline_check::test_mutant_base_fixtures[b10]
+    FAILED tests.test_pipeline_check::test_mutant_base_fixtures[b12]
+    FAILED tests.test_pipeline_check::test_mutant_base_gate_follows_rule_file_of_05_commit[G-not-seen]
+    FAILED tests.test_pipeline_check::test_mutant_base_gate_follows_rule_file_of_05_commit[G-seen]
+    FAILED tests.test_pipeline_check::test_mutant_base_incomplete_05_06[05]
+    FAILED tests.test_pipeline_check::test_mutant_base_incomplete_05_06[06]
+RESTORED scripts/check_pipeline.py sha256 0c17846e06b0
+u19 KILLED | 1 failed of 38 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/runs/tmp2kdwmbqn/pyc-8-5vpkwy6o
+    FAILED tests.test_pipeline_check::test_mutant_base_fixtures[b16]
+RESTORED scripts/check_pipeline.py sha256 0c17846e06b0
+u20 KILLED | 1 failed of 38 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/runs/tmp2kdwmbqn/pyc-9-w8o8tjue
+    FAILED tests.test_pipeline_check::test_mutant_base_fixtures[b6]
+RESTORED scripts/check_pipeline.py sha256 0c17846e06b0
+u21 KILLED | 1 failed of 38 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/runs/tmp2kdwmbqn/pyc-10-wsyvgrrf
+    FAILED tests.test_pipeline_check::test_mutant_base_fixtures[b5]
+RESTORED scripts/check_pipeline.py sha256 0c17846e06b0
+u22 KILLED | 2 failed of 38 ids | ENV True /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/runs/tmp2kdwmbqn/pyc-11-jcyvjxaf
+    FAILED tests.test_pipeline_check::test_mutant_base_fixtures[b19]
+    FAILED tests.test_pipeline_check::test_mutant_base_fixtures[b3]
+RESTORED scripts/check_pipeline.py sha256 0c17846e06b0
+ROWS 12
+(exit 0)
+```
+Run B's verdicts and FAILED ids are identical, row for row, to round 1's run B (`diff` of the row and FAILED lines without the ENV paths: no output). Run A differs from round 1 only by the 7 new ids in each `of N ids` count, by u3 and u8 (SURVIVED in round 1, KILLED now), by the new ids in u24's list and by the new rows u30 and u31. After both runs `git worktree list | grep -c i2-124` prints 0 and `/tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/runs` is empty.
+
+u3 (06 F-3, F-4): killed by both (b2) shapes, so it is not EQUIVALENT. Round 1's Deviation 3 reasoning (pytest exits 1 only when a test failed) is withdrawn (Deviations 3 now points here). RI-016: (b2) also fails on the build with R7's rc check removed (u3), besides (d) and (b).
+
+Real repo after the mutant runs (04 R2-1 step 8; `git fetch origin`, then `python3 scripts/check_pipeline.py`, lines other than `NNN: complete` / `LEGACY`; exit 1), before this step's `--log` line and commit:
+```
+122: I3 FAIL (FULL; sent back to I2, needs a later PASS round in 06 (item 071))
+124: I3 FAIL (FULL; sent back to I1 I2, needs a later PASS round in 06 (item 071))
+125: I3 FAIL (FULL; sent back to I2, needs a later PASS round in 06 (item 071))
+STUCK: none
+AWAITING A1: none
+IN PR: none
+OPEN BRANCHES (not merged into HEAD):
+  origin/claude/project-thread-f64g3k: items none; merges cleanly; last commit 2026-11-29 (1 days)
+  origin/daily-fixes/2026-11-26: items none; merges cleanly; last commit 2026-11-29 (1 days)
+RULES BRANCH: none
+ID CLASH: none
+I3 FAIL: 122, 124, 125
+A1 FAIL: none
+LOOP LIMIT: 122 (round 4: I2, I3; no `Loop limit: round <N> allowed (person, <YYYY-MM-DD>)` line in request.md for round(s) 4; item 130)
+INCOMPLETE: 124 (05 Suite line does not equal the last I2 log tests field (item 082): '1 failed, 1533 passed, 1 skipped in 185.25s (0:03:05)' vs '1 failed, 1472 passed, 1 skipped in 184.39s (0:03:04)')
+RULE NOT SEEN: 083 (05 added in cfc0634 without TESTS_FORMAT_FROM (076): judged by I2_BEFORE; 06 added in cfc0634 without VERDICT_FROM (071): judged by no Sent-back check; item 084)
+LOG TIME: none (not checked: 048: built before 045's --log rule reached main; times typed by hand, not recoverable (item 049))
+LOG BATCH: none (not checked: 083: six lines written in one batch at 10:15 after the build (commit cfc0634 10:15:48); real times not recoverable (item 086)); not computable: 048: no pytest time in 05/06/I2 line; 054: no pytest time in 05/06/I2 line; 055: no pytest time in 05/06/I2 line; 056: no pytest time in 05/06/I2 line; 058: no pytest time in 05/06/I2 line; 059: no pytest time in 05/06/I2 line; 060: no pytest time in 05/06/I2 line
+UNTRACKED CHANGE: ab4effa .claude/agents/a1-auditor.md .claude/agents/i2-builder.md .claude/agents/i3-verifier.md scripts/check_pipeline.py scripts/mutants.py templates/build-report.md templates/verification.md tests/test_mutants.py tests/test_pipeline_check.py (item 053: code, config, tests or rules changed with no step file of an open work item; a follow-up to a completed item is a new item)
+RESEARCH CODE: none
+REAL-DATA FIELD: none
+UNCOMMITTED STEP: none
+STASH: none
+ORPHAN LOG: none
+UNREADABLE: none
+INBOX: none
+SKIPPED: none
+```
+Compared with the baseline: `I3 FAIL:` gains 125 (5c81348, another item) and `INCOMPLETE: 124 (05 Suite line does not equal the last I2 log tests field ...)` is this step in progress (the round 2 `--log` line is written after this file). `UNTRACKED CHANGE:` lists only ab4effa, as before; the build commit 8634ca6 is not listed (it changes work/124/05-build-report.md, a step file of an item open at its parent). The final suite's one failure lists the same lines (`I3 FAIL: 122, 124, 125`, `LOOP LIMIT: 122`, this `INCOMPLETE: 124`, `UNTRACKED CHANGE: ab4effa ...`): items sent back (expected, item 071), this step in progress, and round 1's entry left for the person; none is a defect of this build.
+
+Connectivity (round 2): each new case is collected in run A's BASE (63 ids = 56 + 7) and is the kill of a planned row (u3 by b2, u8 by m2, u30 by m2r, u31 by b2r); `MB_AGENT_OLD` is read by `test_mutant_base_agent_texts`; the new agent sentence is the text that test pins (3 ids, 38 in run B unchanged). Every new branch ends in a defined result: an env line that is part of the expected text is `ENV ERROR (got '<v>')`, exit 2 (BASE) or `<id> ERROR (ENV ERROR (got '<v>')) | pytest not run`, exit 1 (row); exit 1 with 0 failed is `BASE ERROR (exit 1, 0 failed, ...)`, exit 2, or `<id> ERROR (exit 1 with 0 failed)`, exit 1. No TODO, no new file. The text after 124's sentence is unchanged: in i2-builder.md it is item 125's `For each Compound checks target in 04, ...`; in i3-verifier.md it is item 122's `In 06 the marker counts I3's own runner only; ...`, which 125's sentence follows as before (`git diff e0cc72c 8634ca6` of both files changes only the one line holding the 124 sentence, and only that sentence). Compound checks (item 125's conjuncts.py): not applicable in round 2; 124's Compound checks are 04's hand list (125 was built after 124's plan) and round 2 changes no compound check in code.
+
+Missing-data grep (round 2): `grep -rnE "fillna|nan_to_num|or 0|else 0|pd\.notna\(.*\) and|is not None and|max\(1,|min\(1,|\.get\([^)]*, 0\)" ccbot/ | wc -l` prints 38, the same as round 1; `git diff --stat HEAD -- ccbot/` is empty, so no hit is new or changed. No dataclass and no `>`/`<` test was added (round 2 changes only tests and agent text).
+
+Recurring issues checked (round 2, logs/recurring-issues.md read first): RI-001 (ESCALATED: no new filter; 63 ids / 19 rows and 38 / 12 copied from the fenced BASE/ROWS lines; `MUTANT_BASE_FROM = 131` unchanged, `ls -d work/13*` prints only work/130), RI-014 (OPEN: no new git path), RI-016 (OPEN, this item: (b2), (b2r) close the exit-1-with-0-failed hole; u3, u31 KILLED), RI-002 (empty env value is an error at BASE and per row: (m2), (m2r); u8, u30 KILLED; see Deviations R2-a for a nameless junit testcase counted as passed), RI-007 (the build commit 8634ca6 holds 05; check_pipeline after it lists only the old `UNTRACKED CHANGE: ab4effa ...`), RI-010 (agent sentence pinned once / old text 0 times), RI-012 ((m2)/(m2r) are the part-of-text negatives), RI-006 (counts from commands and runner lines), RI-015 (ENV lines on every run, my own line above), RI-009 (own mkdtemp dir, runner worktree inside it, no stash, nothing run in another agent's dir; round 1's dir read only), RI-008 (python3.11 py_compile of both test files: ok), RI-003, RI-004, RI-005, RI-011, RI-013 (not touched).
+
+RI-016 status for A1 (unchanged line above): guardrail built (124); round 2 adds (b2) and (b2r) for the exit-1-with-0-failed shape.
 
 ## Real-data effect (diff_reports output, pasted)
 not required (`git diff --stat 799332b ab4effa`: .claude/agents/a1-auditor.md, i2-builder.md, i3-verifier.md, scripts/check_pipeline.py, scripts/mutants.py, templates/build-report.md, templates/verification.md, tests/test_mutants.py, tests/test_pipeline_check.py; no TRIGGER file)
@@ -502,3 +782,10 @@ not required (`git diff --stat 799332b ab4effa`: .claude/agents/a1-auditor.md, i
 5. Texts and choices 04 leaves open, each a defined result: `SETUP: rows file <p> unreadable (<err>)`, `... is not a JSON list`, `row <n> is not a JSON object`, `row <n> lacks <keys>`, `row <n> key <k> is not a string`, `row id '<id>' is not [A-Za-z][A-Za-z0-9_.-]*` / `is reserved` / `is used twice`, `SETUP: no --paths`, `SETUP: scratch <dir> is inside the repo`, `SETUP: git ls-tree failed (<rc>)`; a row whose file is not UTF-8 → `ERROR (file is not UTF-8 text) | pytest not run`; a row env mismatch → `ERROR (ENV ERROR (got '<text>')) | pytest not run` (checked before the write, so nothing to restore); `ERROR (exit 1 with 0 failed)` and `ERROR (exit 0 with <f> failed)` for exit/junit combinations pytest should not produce; `counts n/a` in a row line with no junit; a probed file missing from the worktree prints `sha256 none` in STALE / NOT RESTORED. C4's module rule needs at least one package directory: a root-level `.py` gets no module check (`test_q_module_name_rule`). The runner does not print BASE seconds (04's exact BASE line has none); the time is from `--durations` above. B5 is written as "none entry, else count entry", so b14 gives the one none entry 03 lists; B6 runs only when neither B5 entry fires; B6's `line <L>` is the `_md_lines` row number (HTML comments dropped first), as the docstring says. Extra tests beyond 04's list: `test_reserved_tuple_is_the_planned_one`, `test_q_module_name_rule`, and (o) params `notobject` and `pathdot`.
 6. Known gap (follow-up, not built): R3's probed files are the row files, the `--paths` files and tracked conftest.py / pyproject.toml (03 Q4). Modules the selected tests load by path (run A: scripts/probe_guardrails.py, scripts/check_pipeline.py) are not hashed. The worktree is a fresh checkout of the sha, so only a hook or filter could make them stale.
 7. The `-k mutant_base` selection of run B does not include the SE ids `mutantbase05/06` (no underscore); u12's kill comes from the boundary test as 04 plans.
+
+Round 2 deviations (each measured):
+- R2-a. (b2) exit shape: 04 expected `BASE ERROR (exit 1, 0 failed, 1 passed, 0 errors, 0 skipped)`; measured `2 passed` (pytest 9.1.1). The junit holds `<testcase classname="test_exit" name="test_ok" .../>` and a nameless `<testcase time="0.000" />` for the aborted test_zz (measured in `/tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-124-r2-f0c0pqw1/exitprobe`: `rc=1`, `errors="0" failures="0" skipped="0" tests="1"`), and `read_junit` (scripts/probe_guardrails.py) counts that element as a passed id `('', '')`. 04 R2-3 allows the measured line; the assertion uses it, with `exit 1, 0 failed` and no `BASE exit 0` line kept. FINDING for I1/I3 (not built, out of this plan): a nameless testcase read as a passed id is an RI-002 shape in `read_junit`; here it cannot pass because rc is 1, but a follow-up could make `read_junit` refuse a testcase with no name.
+- R2-b. (b2r) head: 04 says "the 4-file head"; measured 3 files (`tests/conftest.py`, `tests/test_mod.py`, `tests/test_tab.py`), because the only row is on tests/conftest.py, so pkg/mod.py is not a probed file (R3: row files, `--paths` files, tracked conftest.py / pyproject.toml). The runner is unchanged; the expectation uses the measured head.
+- R2-c. The build-round heading is `### Round 2 build` inside `## Test output (round 2, pasted)`, not a level-2 `## Round 2 build`: from ROUND_BUILD_FROM (99) a ROUND_BUILD_HEADING outside a read section is an INCOMPLETE entry (item 098), and only a `#{1,2} ` heading closes a read section. check_pipeline after the build commit printed no heading entry.
+- R2-d. HEAD moved during the mutant runs to 5c81348 (125 I3 FAIL, another item); it touches no file of this item.
+- R2-e. 06's leftover `UNTRACKED CHANGE: ab4effa ...` is unchanged by round 2 and stays for the person (an exception or an approved rewrite). No history rewrite and no exception edit were tried.
