@@ -4,7 +4,9 @@ Every expected output here is the text work/125/04-build-plan.md derived by hand
 04's C1-C6 (P1, P2, P3, g1, h1, w1, e1-e8, r-a, r-b, k1-k12), never lister output pasted back (item 119).
 k11b and k13-k19 are I2's additions that kill the dogfood mutants of `coverage` (04 C8); their expected
 keys are also written by hand from the rules. Round 2 (work/125/06 r1 F-1 to F-3) adds k20, e9, e10, e10b
-and P4, also written by hand from the rules and the docstring's stated choices.
+and P4, also written by hand from the rules and the docstring's stated choices. Round 3 (A1 F-A, F-B and q1;
+04 `## Round 2`) adds BT, NT, w2, k21, k23, q1 and the r-a2 assertion, each expected text as 04 derived it by
+hand from rule c7; c7b is I2's addition (it kills probes mt16, mt17), also written by hand from rule c7.
 """
 import importlib.util
 import subprocess
@@ -309,6 +311,86 @@ def test_p4_flags_args_and_np_constructs(tmp_path, capsys, call, ops, np):
     assert _run(capsys, path, "f") == (0, want)
 
 
+# Round 3 (04 `## Round 2`, R2-1 to R2-3): rule c7 `test` keys, duplicate UNKNOWN, Starred conversion.
+BT_SRC = """def bt(a, b, xs, m):
+    if a:
+        pass
+    elif b:
+        pass
+    while b.flag:
+        b = b.next
+    ys = [x for x in xs if x]
+    z = a if xs[0] else b
+    assert m.ok
+    match m:
+        case [y] if y:
+            pass
+        case _ if len(m):
+            pass
+        case _:
+            pass
+    return [x for x in xs]
+"""
+
+BT = """bt/test@+1.1:negate a
+bt/test@+3.1:negate b
+bt/test@+5.1:negate b.flag
+bt/test@+7.1:negate x
+bt/test@+8.1:negate xs[0]
+bt/test@+9.1:negate m.ok
+bt/test@+11.1:negate y
+bt/test@+13.1:negate len(m)
+NOT LISTED other-call 1
+NOT LISTED subscript 1
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 1
+CONJUNCTS 8""".splitlines()
+BT_KEYS = [line.split(" ", 1)[0] for line in BT if line.startswith("bt/")]
+
+
+def test_bt_every_test_source(tmp_path, capsys):
+    assert _run(capsys, _src(tmp_path, BT_SRC), "bt") == (0, BT)
+
+
+def test_nt_keyed_tests_get_no_test_key(tmp_path, capsys):
+    path = _src(tmp_path, "def nt(a, s):\n    if not a:\n        return s\n    while a > 1:\n        a = a.prev\n")
+    want = ["nt/not@+1.1:drop not a", "nt/cmp@+3.1:ge a > 1", "nt/cmp@+3.1:le a > 1", *ZEROS[:4],
+            "NOT LISTED int-constant 1", "CONJUNCTS 3"]
+    assert _run(capsys, path, "nt") == (0, want)
+
+
+def test_w2_window_applies_to_the_test_node(tmp_path, capsys):
+    want = ["bt/test@+5.1:negate b.flag", "bt/test@+7.1:negate x", *ZEROS, "CONJUNCTS 2"]
+    assert _run(capsys, _src(tmp_path, BT_SRC), "bt", "--lines", "6-8") == (0, want)
+
+
+def test_k21_test_keys_are_key_shapes(tmp_path, capsys):
+    src = _src(tmp_path, BT_SRC)
+    assert _run(capsys, src, "bt", "--check", _md(tmp_path, _table(BT_KEYS))) == (0, [*BT, _check_line(8, 0, 0)])
+    md = _md(tmp_path, _table(BT_KEYS[1:]), "less.md")
+    assert _run(capsys, src, "bt", "--check", md) == (
+        1, [*BT, "MISSING bt/test@+1.1:negate", _check_line(8, 1, 0)])
+
+
+@pytest.mark.parametrize("mds", [[_table(P1_KEYS, ["fx/cmp@+99.1:gt", "fx/cmp@+99.1:gt"])],
+                                 [_table(P1_KEYS, ["fx/cmp@+99.1:gt"]), _table([], ["fx/cmp@+99.1:gt"])]],
+                         ids=["one-md", "two-mds"])
+def test_k23_duplicate_unknown_is_reported_once(tmp_path, capsys, mds):
+    assert _check(tmp_path, capsys, *mds) == (1, [*P1, "UNKNOWN fx/cmp@+99.1:gt", _check_line(45, 0, 1)])
+
+
+def test_c7b_second_comprehension_if_and_unary_test(tmp_path, capsys):   # I2: kills probes mt16, mt17
+    path = _src(tmp_path, "def u(xs, a):\n    ys = [x for x in xs if x if -x]\n    if -a:\n        pass\n")
+    want = ["u/test@+1.1:negate x", "u/test@+1.2:negate -x", "u/test@+2.1:negate -a", *ZEROS, "CONJUNCTS 3"]
+    assert _run(capsys, path, "u") == (0, want)
+
+
+def test_q1_starred_conversion_is_an_other_call(tmp_path, capsys):
+    path = _src(tmp_path, "def f(a):\n    return int(*a)\n")
+    assert _run(capsys, path, "f") == (2, ["ERROR empty window: lines 1-2 in f"])
+
+
 # Replay (03 step 4, C7): the frozen copy of item 122's function and 05 table.
 REPLAY = r'''opnd@+24.4:drop found
 opnd@+31.3:drop rows[k][0].startswith("|")
@@ -338,6 +420,10 @@ def test_replay_ra_122_parts_have_keys(capsys):
     assert not [ln for ln in out if "/np@" in ln]
     assert len(REPLAY) == 21
     assert [p for p in REPLAY if f"mutant_rows_problems/{p}" not in out] == []
+    assert [ln for ln in out if "/test@" in ln] == [            # r-a2 (04 round 2): 122's bare tests
+        "mutant_rows_problems/test@+20.1:negate bad",
+        "mutant_rows_problems/test@+34.1:negate table",
+        "mutant_rows_problems/test@+46.1:negate twice"]
 
 
 def test_replay_rb_122_table_is_flagged(capsys):

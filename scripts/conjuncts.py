@@ -21,7 +21,11 @@ c. Body keys, one per (node, op): c1 `opnd` each BoolOp value, `drop`; c2 `and`/
    fullmatch, match, search), .startswith `lstrip`, .endswith `rstrip`; c5 `cmp` one item per Compare
    operator, ops from T1 (== and != get only ne/eq when an adjacent operand is a str Constant). c6 every
    other Call, every Subscript, BinOp, AugAssign and int/float Constant (not bool) is counted on a
-   `NOT LISTED <kind> <n>` line, 0 included.
+   `NOT LISTED <kind> <n>` line, 0 included. c7 (item 125 round 2 plan, A1 F-A) `test` each If/While/
+   IfExp/Assert test, each comprehension `if` and each match_case guard that is not None, `negate` (the
+   mutant `if T:` -> `if not T:`); the window applies to the test node. A test that is already keyed
+   (BoolOp, Compare, not, listed Call) gets no `test` key; its own keys are its mutants. A test's own
+   NOT LISTED count is unchanged (`if xs[0]:` counts one subscript and gets a `test` key).
 d. Regex sources, from calls in the window, in first-use order. d1 `<Name>.<m>(...)`, m in D1_METHODS, Name
    assigned at module level (ast.Assign/AnnAssign target): assigned more than once is np `assigned <n> times
    at module level`; one `re.compile(<str literal>)` is parsed (loc <Name>); a non-literal argument or a
@@ -40,7 +44,7 @@ e. Tokenizer (T2): literal runs (plain chars and `\\X` for non-alphanumeric X; a
    branch at the end of the pattern names `end` as its construct.
 f. Key `<function>/<kind>@<loc>.<ord>:<op>` (C1). Body loc `+<node lineno - def lineno>`. ord is 1-based per
    (kind, loc), so two sources on one line keep counting. Body items sort by (lineno, col_offset,
-   -end_lineno, -end_col_offset, kind rank opnd, and, or, not, cmp, call) (C3); atoms by (offset, -length,
+   -end_lineno, -end_col_offset, kind rank opnd, and, or, not, cmp, call, test) (C3); atoms by (offset, -length,
    outer first). KEY_RE is used with fullmatch only.
 g. Output, built whole before anything is printed (C6): `<key> <segment>` per key (body first, then regex
    sources), segments with each `\\s*\\n\\s*` run replaced by one space (C2); then the five NOT LISTED lines,
@@ -66,12 +70,12 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-KEY_RE = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)/(opnd|and|or|not|cmp|call|re|np)@(\+[0-9]+|[A-Za-z_][A-Za-z0-9_]*)"
+KEY_RE = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)/(opnd|and|or|not|cmp|call|re|np|test)@(\+[0-9]+|[A-Za-z_][A-Za-z0-9_]*)"
                     r"\.[1-9][0-9]*:[a-z][a-z-]*")               # .fullmatch only (RI-012)
 EQUIV_RE = re.compile(r"equivalent: (" + KEY_RE.pattern + r") (.*\S.*)")
 WINDOW_RE = re.compile(r"([1-9][0-9]*)-([1-9][0-9]*)")
 COLLAPSE = re.compile(r"\s*\n\s*")                                # C2: a multi-line segment is one line
-KINDS = ("opnd", "and", "or", "not", "cmp", "call")                # C3 tie-break rank
+KINDS = ("opnd", "and", "or", "not", "cmp", "call", "test")        # C3 tie-break rank
 NOT_LISTED = ("other-call", "subscript", "binop", "augassign", "int-constant")
 STRIPS = ("strip", "lstrip", "rstrip")
 CONVERSIONS = ("int", "str", "float")
@@ -159,6 +163,23 @@ def _call_ops(node):
     return None
 
 
+def _tests(node):
+    """Rule c7: the test expressions `node` holds (If/While/IfExp/Assert test, comprehension ifs, match guard)."""
+    if isinstance(node, (ast.If, ast.While, ast.IfExp, ast.Assert)):
+        return [node.test]
+    if isinstance(node, ast.comprehension):
+        return node.ifs
+    if isinstance(node, ast.match_case) and node.guard is not None:
+        return [node.guard]
+    return []
+
+
+def _keyed(t):
+    """Rule c7: a test that already has keys of its own (BoolOp, Compare, not, listed Call)."""
+    return (isinstance(t, (ast.BoolOp, ast.Compare)) or (isinstance(t, ast.UnaryOp) and isinstance(t.op, ast.Not))
+            or (isinstance(t, ast.Call) and _call_ops(t) is not None))
+
+
 def _is_str(node):
     return isinstance(node, ast.Constant) and isinstance(node.value, str)
 
@@ -174,12 +195,13 @@ def _cmp_ops(node):
 
 
 def body_items(func, window):
-    """Rules b, c: ([(node, kind, ops)], NOT LISTED counts) for the body nodes in the window."""
+    """Rules b, c (c1-c7): ([(node, kind, ops)], NOT LISTED counts) for the body nodes in the window."""
     items, counts = [], Counter({k: 0 for k in NOT_LISTED})
     for stmt in func.body:
         for node in ast.walk(stmt):
             if isinstance(node, ast.BoolOp):
                 items += [(v, "opnd", ("drop",)) for v in node.values if _in(v, window)]
+            items += [(t, "test", ("negate",)) for t in _tests(node) if not _keyed(t) and _in(t, window)]
             if not isinstance(node, (ast.expr, ast.stmt)) or not _in(node, window):
                 continue
             if isinstance(node, ast.BoolOp):

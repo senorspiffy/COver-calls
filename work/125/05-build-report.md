@@ -1,6 +1,7 @@
 # 05 Build report - 125
 Scratch dir: /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r1-k0ucb229
 Scratch dir: /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r2-frdgt72q
+Scratch dir: /tmp/claude-0/-home-claude/321759c3-6a12-5860-9f20-364b8785dce7/scratchpad/i2-125-r3-kml4sipw
 
 ## Changes made (file: what changed)
 File counts, from the item-012 commands before the first commit:
@@ -2823,7 +2824,10 @@ $ python3 -m pytest -q
 FAILED tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items
 1 failed, 1542 passed, 1 skipped in 187.84s (0:03:07)
 ```
+Round 2's `Suite:` line (moved into this fence in round 3, item 082):
+```
 Suite: 1 failed, 1542 passed, 1 skipped in 187.84s (0:03:07)
+```
 
 The final run's one failure lists the same lines plus `INCOMPLETE: 125 (05 Suite line does not equal the last I2 log tests field ...)`, because the round 2 I2 log line is written right after this file (the next command); not a defect of the build.
 
@@ -5609,6 +5613,96 @@ CONJUNCTS 75
 CHECK 75 of 75 listed covered, 0 missing, 0 unknown
 check exit 0
 ```
+
+## Test output (round 3, pasted)
+
+### Round 3 build
+Send-back #2: logs/audit/2026-11-30-125.md (A1 FAIL: F-A error, F-B gap, q1 information) and work/125/04-build-plan.md `## Round 2` (I1, FIT WITH CHANGES, R2-1 to R2-3). Branch daily-fixes/2026-11-29, HEAD at round 3 start `390679d0b5df68e188613f91d3a3c7c4e2713fca` (390679d, the I1 round 2 log commit). Changed outside work/ and logs/: scripts/conjuncts.py and tests/test_conjuncts.py only, the 2 files 04 round 2 plans. Order (orchestrator, 04 round 2 "Commit order"): code, tests and this `### Round 3 build` part in one commit with `scripts/commit_step.py` (0 log lines); then `scripts/mutants.py --ref <that sha>`; then the runner output, the `Mutant rows:` table, the dogfood outputs and the log line in a later commit.
+
+File listing (i2-builder step 4, items 123/128), run from the repo root before the build commit:
+```
+$ env -u GIT_LITERAL_PATHSPECS git status --porcelain --no-renames -uall -- ':/' ':!/work' ':!/logs'; echo "git exit $?"
+ M scripts/conjuncts.py
+ M tests/test_conjuncts.py
+git exit 0
+$ env -u GIT_LITERAL_PATHSPECS git status --porcelain --no-renames -uall -- ':/' ':!/work' ':!/logs' | grep -c .
+2
+$ git status --porcelain -uall -- . ':!work' ':!logs' | grep -c '^??'
+0
+$ git status --porcelain -uall -- . ':!work' ':!logs' | grep -c '^ M'
+2
+$ git diff --stat
+ scripts/conjuncts.py    | 32 +++++++++++++++---
+ tests/test_conjuncts.py | 88 ++++++++++++++++++++++++++++++++++++++++++++++++-
+ 2 files changed, 114 insertions(+), 6 deletions(-)
+```
+2 files changed (0 new, 2 changed), both made by this round; no listed path from another item.
+
+Changes:
+- scripts/conjuncts.py (R2-1, rule c7): `KEY_RE` kind group is `(opnd|and|or|not|cmp|call|re|np|test)` (`test` last, 04 research 6); `KINDS` gains `"test"` (C3 rank); new `_tests(node)` (If/While/IfExp/Assert `test`, `comprehension.ifs`, `match_case.guard` when not None, else `[]`) and `_keyed(t)` (BoolOp, Compare, `UnaryOp(Not)`, or a Call with `_call_ops(t) is not None`); in `body_items`, before the `continue`, `items += [(t, "test", ("negate",)) for t in _tests(node) if not _keyed(t) and _in(t, window)]`. Docstring: rule c gets c7 with the "already keyed" sentence, rule f's rank list gets `test`. No other code changed (R2-2 and R2-3 are tests only).
+- tests/test_conjuncts.py (63 -> 71 ids): `test_bt_every_test_source` (BT, 04's text exact), `test_nt_keyed_tests_get_no_test_key` (NT), `test_w2_window_applies_to_the_test_node` (w2), `test_k21_test_keys_are_key_shapes` (both legs), `test_k23_duplicate_unknown_is_reported_once[one-md|two-mds]` (R2-2), `test_q1_starred_conversion_is_an_other_call` (R2-3), the r-a2 assertion inside `test_replay_ra_122_parts_have_keys` (the 21-pair assert unchanged), and I2's `test_c7b_second_comprehension_if_and_unary_test` (see Deviations, round 3). The module docstring names the round 3 tests.
+
+Measured outputs (each equals 04 round 2's hand-derived text; the tests above assert the texts, these runs are information):
+- BT exit 0 with the 8 `bt/test@...:negate` lines, `NOT LISTED other-call 1`, `subscript 1`, `binop 0`, `augassign 0`, `int-constant 1`, `CONJUNCTS 8`; w2 (`--lines 6-8`) `CONJUNCTS 2`; NT `CONJUNCTS 3`.
+- Frozen 122 function: the `/test@` lines are exactly `mutant_rows_problems/test@+20.1:negate bad`, `.../test@+34.1:negate table`, `.../test@+46.1:negate twice`; `CONJUNCTS 153` (round 2: 150; +3 = 04's 3 dated tests).
+
+Pre-probe (scratch copy `<scratch r3>/pre` = scripts/, tests/ and pyproject.toml copied from the checkout, `test_rule_text_pins` deselected because the copy has no templates/ or .claude/; information only, the evidence is the runner run at the build commit). All 161 rows of the round 3 rows file were applied one at a time by `<scratch r3>/preprobe.py` (PYTHONDONTWRITEBYTECODE=1, a fresh PYTHONPYCACHEPREFIX per row). Before c7b existed, my two extra probes mt16 (`return node.ifs` -> `node.ifs[:1]`) and mt17 (`_keyed`: any `UnaryOp` counts as keyed) printed `69 passed, 1 deselected` (SURVIVED); with c7b each fails 1 test. With c7b the only rows passing were c02, c19, r02, r03 and mf2, the 5 round 2 survivors.
+
+Checks before the build commit (repo root):
+```
+$ python3 -m pytest -q -p no:cacheprovider tests/test_conjuncts.py | tail -1
+71 passed in 0.34s
+$ python3.11 -m py_compile scripts/conjuncts.py tests/test_conjuncts.py; echo "py_compile exit $?"
+py_compile exit 0
+$ grep -rnE "<missing-data pattern>" ccbot/ | wc -l
+38
+$ grep -nE "<missing-data pattern>" scripts/conjuncts.py tests/test_conjuncts.py
+scripts/conjuncts.py:58:   m + u > 0, else 0. An unreadable md is `ERROR unreadable: <md> (<detail>)`.
+scripts/conjuncts.py:351:        ops += tuple(name for ch, name in QC if q is not None and ch != q)
+scripts/conjuncts.py:466:    return out, 1 if missing or unknown else 0
+$ grep -n "TODO\|FIXME\|XXX" scripts/conjuncts.py tests/test_conjuncts.py
+```
+Missing-data grep: ccbot/ 38 hits, as in rounds 1 and 2, none new (no ccbot/ change). The 3 conjuncts.py hits are round 1's (L54, L329, L444 then), moved by the 22 new lines, unchanged and explained in round 1's part above; no new hit. `node.guard is not None` in `_tests` does not match the pattern; it is not a default either: a None guard means "no guard" in the AST grammar (04 research 5) and gives no key (pinned by BT's `case _:`; probe mt7 crashes on it). 014 patterns: no dataclass; no new `<`/`>` test.
+
+Connectivity (round 3): `_tests` and `_keyed` are called only by `body_items`; the new `test` items go through `keys` (sort by `KINDS.index`, which now holds `test`) and `render` like every body item; `--check` accepts `test` keys because KEY_RE has the kind (k21). Every branch of `_tests` ends in a list (the `[]` fallback covers every other node, and a None guard). No new file, TODO or unused name.
+
+`python3 scripts/check_pipeline.py` before the build commit (exit 1): `122: I3 FAIL`, `125: A1 FAIL (FULL; sent back, needs a later A1 PASS line (item 042))`, `I3 FAIL: 122`, `A1 FAIL: 125`, `LOOP LIMIT: 122 (round 4: I2, I3; ...)`, `UNTRACKED CHANGE: ab4effa ...` (item 124's round 1 commit), `INCOMPLETE: none`, every other summary line `none`. `A1 FAIL: 125` names this item, sent back (item 071), not a defect of this build.
+
+Full suite before the build commit (repo root, python3 3.13.18):
+```
+$ python3 -m pytest -q
+FAILED tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items
+1 failed, 1550 passed, 1 skipped in 187.30s (0:03:07)
+```
+1550 = 1542 (round 2) + 8 new ids (bt, nt, w2, k21, k23 x2, c7b, q1). The one failure lists the check_pipeline lines above (`I3 FAIL: 122`, `A1 FAIL: 125`, `LOOP LIMIT: 122`, `UNTRACKED CHANGE: ab4effa`): items sent back (item 071) and item 124's commit, not a defect of this build.
+
+Suite: 1 failed, 1550 passed, 1 skipped in 187.30s (0:03:07)
+
+Step-8 real runs at round 3 (information; check_pipeline.py L1372-L1389 is the same text as at c9be366, `diff` printed nothing):
+```
+$ python3 scripts/conjuncts.py scripts/check_pipeline.py incomplete --lines 1372-1389
+incomplete/cmp@+183.1:gt int(item_dir.name) >= MUTANT_ROWS_FROM
+incomplete/cmp@+183.1:lt int(item_dir.name) >= MUTANT_ROWS_FROM
+incomplete/call@+183.1:drop int(item_dir.name)
+incomplete/not@+186.1:drop not path.exists()
+incomplete/test@+189.1:negate why
+incomplete/test@+193.1:negate problems
+incomplete/cmp@+195.1:is-not seen is False
+incomplete/test@+197.1:negate unsure(step)
+incomplete/and@+200.1:swap seen is None and sha7
+incomplete/opnd@+200.1:drop seen is None
+incomplete/cmp@+200.1:is-not seen is None
+incomplete/opnd@+200.2:drop sha7
+NOT LISTED other-call 7
+NOT LISTED subscript 1
+NOT LISTED binop 2
+NOT LISTED augassign 2
+NOT LISTED int-constant 0
+CONJUNCTS 12
+```
+`python3 scripts/conjuncts.py scripts/check_pipeline.py mutant_rows_problems` exits 0 with `CONJUNCTS 153`, and its whole output equals the frozen copy's (`diff` printed nothing, `SAME_AS_FROZEN`). r-b: `--check tests/conjuncts_fixture_122_05.md` on the frozen copy prints `CHECK 0 of 153 listed covered, 153 missing, 0 unknown`, exit 1 (round 2: 150).
+
+Mutants, Compound checks dogfood and the I2 log line: after the build commit (next part).
 
 ## Real-data effect (diff_reports output, pasted)
 not required (`git diff --stat` lists scripts/conjuncts.py, tests/test_conjuncts.py, tests/conjuncts_fixture_122.py, tests/conjuncts_fixture_122_05.md, templates/build-plan.md, .claude/agents/i2-builder.md, .claude/agents/i3-verifier.md; none is in TRIGGER or TRIGGER_DIRS)
