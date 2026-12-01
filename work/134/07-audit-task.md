@@ -7,3 +7,4 @@ I3 PASS (round 1) at head 15b9a50 (build 4beb8fe + SIX spacing fix 257c9a8, 05 a
 5. **Restart handling (I2).** I2 round 1 was cut off by a container restart after 4beb8fe; the new I2 run made a new scratch dir and re-ran everything. Three helper commands ran without the bytecode variables (05 Deviations; none a mutant/probe run). 06 found no `.pyc` in the main checkout modified in the last 15 minutes and none in I3's worktrees.
 6. **Branch-level red suite (not this item).** `test_repo_pipeline_has_no_skipped_items` fails at head on the pre-existing `I3 FAIL: 122`, `LOOP LIMIT: 122`, `RULE NOT SEEN: 083`, `UNTRACKED CHANGE: ab4effa` lines; head suite 1 failed, 1599 passed, 1 skipped (= base 1591 + 8).
 7. **python3.10** is not on PATH in this container; only python3.11 compiled the file. RI-008 coverage rests on 3.11.
+A1 result: PASS (2026-12-01, logs/audit/2026-12-01-134.md)
