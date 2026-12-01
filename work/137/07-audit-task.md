@@ -7,3 +7,4 @@ I3 PASS (round 1) at build commit 1e7e209 (tests/conftest.py, tests/test_pipelin
 5. **Known limit.** A session- or module-scoped fixture that spawns a child Python would miss the function-scoped fixture (0 of 6 wider fixtures spawn today, 03 step 3). No test pins this.
 6. **Branch-level red suite (not this item).** `test_repo_pipeline_has_no_skipped_items` fails at parent and head with the same pre-existing entries (122 I3 FAIL / LOOP LIMIT, ab4effa UNTRACKED CHANGE).
 7. **Shared file.** tests/test_pipeline_check.py is also changed by 135 and 138 on this branch; BASE id counts for `-k` selections that include `loop` are now 40, re-count from a new BASE line after later items.
+A1 result: PASS (2026-12-01, logs/audit/2026-12-01-137.md)
