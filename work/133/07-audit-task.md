@@ -7,3 +7,4 @@ I3 PASS (round 1) at head 2607768 (build 7d3fdac: scripts/conjuncts.py `_last_ru
 5. **RI-015 near miss.** 05 Deviation 4: one unguarded `python3.11 -m py_compile` in the main checkout wrote two git-ignored cpython-311 files (deleted). I3's listing at 01:50:39 UTC shows none left. Count it or not.
 6. **Branch-level red suite (not this item).** `test_repo_pipeline_has_no_skipped_items` fails at 2607768 with the pre-existing `I3 FAIL: 122`, `LOOP LIMIT: 122`, `RULE NOT SEEN: 083`, `UNTRACKED CHANGE: ab4effa` lines (same as 05's parent baseline); 1 failed, 1591 passed, 1 skipped.
 7. **python3.10** is not installed; 3.11 py_compile and the 3.10/3.11 compile test pass. The walrus segment position on 3.10 is unmeasured (04 Extra research 1 gives the upstream fix, 3.9+).
+A1 result: PASS (2026-12-01, logs/audit/2026-12-01-133.md)
