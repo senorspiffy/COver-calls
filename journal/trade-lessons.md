@@ -3,6 +3,9 @@
 Lessons from the paper bot's real trades, newest first. Each line: date, lesson, evidence. UNCONFIRMED = seen once; CONFIRMED = seen 3+ times.
 Paper only, research, not financial advice. Lessons are notes only: no setting is tuned from paper results; any change waits for the Sunday review.
 
+## 2026-11-30
+- **Three weeks with no new trades.** Since 11-10 the bot hasn't opened anything: both slots are full and the screen passed nothing for days (EARNINGS, SPREAD, NO_STRIKE_IN_TOLERANCE). $1,433 cash (29%) sits idle, and the only income is the $55 sold on 11-09/10. Sunday review: is the screen too strict for a $5k account, or is waiting the right call? UNCONFIRMED.
+
 ## 2026-11-27
 - **On early-close days the bot runs 3.5 hours after the close.** The 4:30 PM ET run used quotes from after the 1:00 PM close. No harm this time (no trades), but any order on such a day would price off stale or widened quotes. Sunday review: run earlier on early-close days. UNCONFIRMED.
 - **F is above its basis for the first time since 11-11.** Shares +$5, call +$11.50. Both legs are positive, which is the normal covered-call win case. VALE still -14%.
