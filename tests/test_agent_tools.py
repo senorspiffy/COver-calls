@@ -925,7 +925,7 @@ def test_doc_paragraph_pick_refuses(case):
         _doc_paragraph(doc, "Item 9:")
 
 
-SIX ="Read, Write, Glob, Grep, WebSearch, WebFetch"
+SIX = "Read, Write, Glob, Grep, WebSearch, WebFetch"
 BASE = {stem: f"---\ntools: {SIX}\n---\n" for stem in NO_SHELL}
 BASE.update({stem: "---\ntools: Read, Bash\n---\n"
              for stem in ("a1-auditor", "i2-builder", "i3-verifier")})
