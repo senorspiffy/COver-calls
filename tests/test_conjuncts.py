@@ -574,3 +574,61 @@ def test_cli_smoke(tmp_path):
     r = subprocess.run([sys.executable, "scripts/conjuncts.py", str(path), "fx"], cwd=REPO, capture_output=True,
                        text=True, encoding="utf-8")
     assert (r.returncode, r.stdout.splitlines()) == (0, P1)
+
+
+# Item 133 (work/133/04): rule c7 window/type pins, the `|key|` row form, and rule h round scope. Every
+# expected output is the one 04 derived by hand from rules c6, c7 and h (item 119).
+A1_SRC = "def h(a):\n    if (\n        a\n    ):\n        pass\n    while (\n        a\n    ):\n        pass\n"
+
+
+@pytest.mark.parametrize("window, want", [
+    ("3-3", (0, ["h/test@+2.1:negate a", *ZEROS, "CONJUNCTS 1"])),
+    ("7-7", (0, ["h/test@+6.1:negate a", *ZEROS, "CONJUNCTS 1"])),
+    ("2-2", (2, ["ERROR empty window: lines 2-2 in h"])),
+    ("6-6", (2, ["ERROR empty window: lines 6-6 in h"]))], ids=["3-3", "7-7", "2-2", "6-6"])
+def test_a1_window_on_multiline_test_node(tmp_path, capsys, window, want):   # kills i3x1
+    assert _run(capsys, _src(tmp_path, A1_SRC), "h", "--lines", window) == want
+
+
+def test_a2_bare_namedexpr_constant_binop_tests(tmp_path, capsys):   # kills i3x7, i3x8, i3x9, a1r3-i3x7-namedexpr
+    path = _src(tmp_path, "def g(a):\n    while (y := a.next):\n        pass\n    while True:\n        pass\n"
+                          "    if a + 1:\n        pass\n")
+    want = ["g/test@+1.1:negate y := a.next", "g/test@+3.1:negate True", "g/test@+5.1:negate a + 1",
+            "NOT LISTED other-call 0", "NOT LISTED subscript 0", "NOT LISTED binop 1", "NOT LISTED augassign 0",
+            "NOT LISTED int-constant 1", "CONJUNCTS 3"]
+    assert _run(capsys, path, "g") == (0, want)
+
+
+GONE = P1_KEYS[5]                                   # fx/cmp@+1.2:gt
+LESS = [k for k in P1_KEYS if k != GONE]
+
+
+def test_k24_no_space_row_covers(tmp_path, capsys):   # kills a1-pipe-space
+    md = _table(LESS) + f"|{GONE}|KILLED|\n"
+    assert _check(tmp_path, capsys, md) == (0, [*P1, _check_line(45, 0, 0)])
+
+
+O5, R5 = "## Test output (pasted, not summarized)\n", "## Test output (round 2, pasted)\n"
+O6, R6 = "## Tests re-run (output)\n", "## Tests re-run (round 2)\n"
+MISS_GONE = (1, [*P1, f"MISSING {GONE}", _check_line(45, 1, 0)])
+ALL_COVERED = (0, [*P1, _check_line(45, 0, 0)])
+B1 = {
+    "i": (O5 + _table(P1_KEYS, ["fx/cmp@+99.1:gt"]) + R5 + _table(LESS), MISS_GONE),
+    "i-06": (O6 + _table(P1_KEYS, ["fx/cmp@+99.1:gt"]) + R6 + _table(LESS), MISS_GONE),
+    "ii": (O6 + R6 + _table(P1_KEYS[:20]) + "### more\n" + _table(P1_KEYS[20:]), ALL_COVERED),
+    "iii": (O5 + _table(LESS) + f"equivalent: {GONE} r\n" + R5 + _table(LESS), MISS_GONE),
+    "iii-b": (O5 + _table(LESS) + R5 + _table(LESS) + f"equivalent: {GONE} r\n", ALL_COVERED),
+    "iv": (O5 + _table(LESS) + "## Deviations from plan\n" + f"| {GONE} | KILLED |\n", MISS_GONE),
+    "v-fence": ("## Test output (x)\n" + _table(P1_KEYS) + "```\n## Test output (round 9)\n```\n", ALL_COVERED),
+    "v-indent": ("## Test output (x)\n" + _table(P1_KEYS) + "  ## Test output (round 9)\n", ALL_COVERED),
+    "vi": (_table(LESS) + "## Deviations from plan\n" + f"| {GONE} | KILLED |\n", ALL_COVERED),
+    "vii": (O5 + _table(LESS) + f"| {GONE} | SURVIVED |\n", ALL_COVERED),
+    "viii": (O5 + _table(P1_KEYS) + R5 + "No table this round.\n",
+             (1, [*P1, *[f"MISSING {k}" for k in P1_KEYS], _check_line(45, 45, 0)])),
+}
+
+
+@pytest.mark.parametrize("case", list(B1))
+def test_b1_round_scope(tmp_path, capsys, case):
+    md, want = B1[case]
+    assert _check(tmp_path, capsys, md) == want

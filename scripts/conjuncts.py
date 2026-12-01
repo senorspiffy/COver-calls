@@ -50,18 +50,24 @@ g. Output, built whole before anything is printed (C6): `<key> <segment>` per ke
    sources), segments with each `\\s*\\n\\s*` run replaced by one space (C2); then the five NOT LISTED lines,
    then `CONJUNCTS <n>`. A None segment is `ERROR no source segment: line <n>`. Any ERROR is the only line
    printed, exit 2.
-h. `--check <md>` (repeatable, pooled): line states from check_pipeline's _md_lines. A key is covered by an
-   "out" line starting with `|` whose first cell fullmatches KEY_RE, or an "out" line that fullmatches
-   `equivalent: <key> <reason>` (column 0, non-blank reason). Keys with another function prefix neither
-   cover nor count as UNKNOWN (C1). Output after CONJUNCTS: `MISSING <key>` in key order, `UNKNOWN <key>`
-   in md order (first sight), then `CHECK <c> of <n> listed covered, <m> missing, <u> unknown`; exit 1 if
-   m + u > 0, else 0. An unreadable md is `ERROR unreadable: <md> (<detail>)`.
+h. `--check <md>` (repeatable, pooled): line states from check_pipeline's _md_lines. Per md (item 133): if
+   any column-0 "out" line matches a check_pipeline RUN_HEADING value (`## Test output`, `## Tests re-run`),
+   only the rows after the last such opener, up to the next `# `/`## ` "out" line, are read (`### ` does not
+   close); rows and `equivalent:` lines elsewhere in that md neither cover nor count as UNKNOWN, so each
+   round's run section must repeat the full mutant table and any `equivalent:` lines. An md with no opener is
+   read whole. A key is covered by an "out" line starting with `|` (with or without a space after it) whose
+   first cell fullmatches KEY_RE, or an "out" line that fullmatches `equivalent: <key> <reason>` (column 0,
+   non-blank reason). Keys with another function prefix neither cover nor count as UNKNOWN (C1). Output
+   after CONJUNCTS: `MISSING <key>` in key order, `UNKNOWN <key>` in md order (first sight), then
+   `CHECK <c> of <n> listed covered, <m> missing, <u> unknown`; exit 1 if m + u > 0, else 0. An unreadable
+   md is `ERROR unreadable: <md> (<detail>)`.
 
 Known gaps: a row's outcome (KILLED or SURVIVED) is not checked; NOT LISTED kinds are counted, not mapped;
 with --lines, rows for the same function's keys outside the window are UNKNOWN, so name one window per
 function per 05; two files with one function name share a key prefix; a regex reached through anything
 but a module Name or `re.<fn>` (an attribute, a local variable) is not parsed; running the lister is a
-duty in the template and agent text, not a check_pipeline rule (RI-010 limit, follow-up F-1).
+duty in the template and agent text, not a check_pipeline rule (RI-010 limit, follow-up F-1); an md with no
+run heading is read whole, so a non-template md is not round-scoped (item 133).
 """
 import argparse
 import ast
@@ -420,11 +426,21 @@ def render(pairs, source):
     return lines
 
 
+def _last_run_rows(cp, rows):
+    """Rule h (item 133): the rows of the last run section of one md, or all rows when the md has no opener."""
+    opener = "|".join(f"(?:{h})" for h in cp.RUN_HEADING.values())
+    starts = [i for i, (line, state) in enumerate(rows) if state == "out" and re.match(opener, line)]
+    if not starts:
+        return rows
+    flags = cp._section_flags(rows, opener)
+    return [r for i, (r, inside) in enumerate(zip(rows, flags)) if i > starts[-1] and inside]
+
+
 def coverage(keys, func_name, md_texts):
     """Rule h: (missing keys in key order, unknown keys in md order) over the pooled md texts."""
     cp, listed, covered, unknown = _pipeline(), set(keys), set(), []
     for text in md_texts:
-        for line, state in cp._md_lines(text)[0]:
+        for line, state in _last_run_rows(cp, cp._md_lines(text)[0]):
             if state != "out":
                 continue
             m = EQUIV_RE.fullmatch(line)
