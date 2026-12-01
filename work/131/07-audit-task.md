@@ -8,3 +8,4 @@ I3 PASS (round 1) at build commit 93e14d9 (scripts/probe_guardrails.py, tests/te
 6. **Not covered (follow-up, RI-016 stays OPEN).** `pytest.exit(returncode=0)` in fixture setup, teardown or a hook writes no nameless testcase; BASE has no expected-id reference. Suggested: compare BASE ids with `--collect-only -q`.
 7. **Stray .pyc (for 137).** A full suite with PYTHONDONTWRITEBYTECODE=1 and a prefix still left scripts/__pycache__/check_pipeline.cpython-313.pyc and probe_guardrails.cpython-313.pyc in I3's worktree. 137 (b) should cover both.
 8. **Branch-level red suite (not this item).** `test_repo_pipeline_has_no_skipped_items` fails at parent and head with the same entries; 131 adds none (`INCOMPLETE: none` at head).
+A1 result: PASS (2026-12-01, logs/audit/2026-12-01-131.md)
