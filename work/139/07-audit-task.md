@@ -20,3 +20,4 @@ I3 PASS (round 1) at head e1a038f (build bbc0325; the full 05 and the I2 log lin
 8. **Branch-level red suite (not this item).** `test_repo_pipeline_has_no_skipped_items` fails at head on the existing `I3 FAIL: 122`, `LOOP LIMIT: 122`, `RULE NOT SEEN: 083` and `UNTRACKED CHANGE: ab4effa` lines. Head suite: 1 failed, 1663 passed, 1 skipped (05's base 1614 + 49).
 9. **python3.10** is not on PATH in this container. RI-008 coverage rests on python3.11 py_compile (exit 0).
 10. **Near miss (RI-001 shape, not counted).** 03 step 5 and 04 round 1 asserted an outcome for the synthetic case that nobody had computed. I2 caught it before building.
+A1 result: PASS (2026-12-01, logs/audit/2026-12-01-139.md)
