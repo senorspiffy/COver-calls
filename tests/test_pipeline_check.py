@@ -6248,7 +6248,8 @@ def test_mutant_rows_build_plan_bullet():
 MB_S, MB_T = "a" * 12, "b" * 12
 MB_BASE6 = f"BASE exit 0 | 6 ids | {MB_S} | 5 passed, 1 skipped"
 MB_TEMPLATE_LINE = "Mutant base: <n> ids at <sha12, from the runner's fenced BASE line>; or none (<reason>)"
-MB_SENTENCE = ("Run mutants only with `python3 scripts/mutants.py` at the committed build sha; paste its whole output "
+MB_SENTENCE = ("Run mutants only at a commit that holds both the build and its item's 05, with "
+               "`python3 scripts/mutants.py --ref <that sha>`; paste its whole output "
                "in the same fence as its `ROWS` line; put one `Mutant base:` line per run directly above that run's "
                "`Mutant rows:` marker, never between the marker and its table; copy n and the 12-hex sha from the "
                "fenced `BASE exit 0` line; a run that exits 2 is not evidence")
@@ -6258,6 +6259,20 @@ MB_AGENT = ("Run mutants only at a commit that holds both the build and its item
             "item 053), with `scripts/mutants.py --ref <that sha>` (no hand-written runner); paste its output whole; "
             "copy BASE onto `Mutant base:` and ROWS onto `Mutant rows:` (item 124).")
 MB_AGENT_OLD = "Commit the build, then run mutants"   # the round 1 wording that led to the code-only commit ab4effa
+MB_SENTENCE_OLD = "at the committed build sha"   # item 138: the template wording before alignment to MB_AGENT
+MB_COMMIT = "at a commit that holds both the build and its item's 05"
+MB_RUNNER = "scripts/mutants.py --ref <that sha>`"
+ENV_FACT_RULE = ('Environment facts (item 138): an environment fact the orchestrator gives an agent (an installed '
+                 'version, a path) is quoted as the exact command, with its interpreter and flags (e.g. `-I`), the UTC '
+                 'time it ran and its whole output, e.g. `python3 -I -c "import yaml; print(yaml.__version__, '
+                 'yaml.__file__)"` -> `<version> <path>`; the command uses the interpreter and flags of the step that '
+                 "relies on the fact and prints a module's `__file__` with its version. A fact given without its "
+                 'command and output is labelled `(unverified)`, and no step plans on it. A hand-off that repeats such '
+                 'a fact quotes the same command, time and output, never `orchestrator fact` alone. Quoting a flag '
+                 'does not recommend it: `-I` and `-E` make Python ignore every `PYTHON*` variable, item 107\'s '
+                 'bytecode guard included, so a run under either keeps both variables on the command (child '
+                 'processes started without the flag still read them), adds `-B -X pycache_prefix=<pyc dir>`, and '
+                 'prints the item-107 check line under the same flags.')
 
 
 def _mb_run(base=f"6 ids at {MB_S}", k=2, fence_base=MB_BASE6):
@@ -6447,6 +6462,26 @@ def test_mutant_base_agent_texts(f):
     text = (REPO / f).read_text(encoding="utf-8")
     assert text.count(MB_AGENT) == 1, f
     assert text.count(MB_AGENT_OLD) == 0, f
+
+
+@pytest.mark.parametrize("f", ["templates/build-report.md", "templates/verification.md",
+                               ".claude/agents/i2-builder.md", ".claude/agents/i3-verifier.md",
+                               ".claude/agents/a1-auditor.md"])
+def test_mutant_base_old_text_gone(f):
+    """Item 138 (b): the pre-alignment commit phrase is in none of the two templates and three agent texts."""
+    assert (REPO / f).read_text(encoding="utf-8").count(MB_SENTENCE_OLD) == 0, f
+
+
+def test_mutant_base_sentence_matches_agent():
+    """Item 138 (b): the template sentence and the agent sentence name the same commit and the same runner call."""
+    for part in (MB_COMMIT, MB_RUNNER):
+        assert part in MB_SENTENCE and part in MB_AGENT, part
+
+
+def test_env_fact_rule_in_run_item():
+    """Item 138 (a): the environment-fact rule is one whole line of run-item.md."""
+    lines = (REPO / ".claude" / "commands" / "run-item.md").read_text(encoding="utf-8").splitlines()
+    assert lines.count(ENV_FACT_RULE) == 1
 
 
 # Item 094 (RI-014): a single-branch clone has no ref for other branches, so OPEN BRANCHES, IN PR, RULES BRANCH,

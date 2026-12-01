@@ -666,3 +666,11 @@ def test_w_untracked_write_is_not_restored(tmp_path, capsys, monkeypatch):
         re.escape("NOT RESTORED: pkg/mod.py (git status: ?? pkg/leak.txt)"), "STOPPED: 1 rows not run"])
     assert code == 2
     assert _worktrees(root) == 1
+
+
+def test_ref_is_required(capsys):
+    """Item 138 (b): the templates name `--ref <that sha>` because the runner refuses to start without it."""
+    with pytest.raises(SystemExit) as e:
+        mutants.main(["--rows", "x"])
+    assert e.value.code == 2
+    assert "the following arguments are required: --ref" in capsys.readouterr().err

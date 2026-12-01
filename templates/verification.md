@@ -8,7 +8,7 @@ Scratch dir: <absolute path printed by mkdtemp; one line per dir used, or none (
 ## Tests re-run (output)
 Each later round's runs go under their own level-2 heading `## Tests re-run (round N)`, never under a `###` heading or a `Round N ...` heading (item 091).
 One `Mutant rows:` marker per mutant table, then a blank line, then the table; paste the runner output whole in a fence with its `ROWS <n>` line; BUILD (unmutated) is not a row; leave a blank line after the table; write the label in backticks in prose; the marker counts I3's own runner only, and 05's `ROWS` line is quoted in prose, never in a fence (item 122).
-Run mutants only with `python3 scripts/mutants.py` at the committed build sha; paste its whole output in the same fence as its `ROWS` line; put one `Mutant base:` line per run directly above that run's `Mutant rows:` marker, never between the marker and its table; copy n and the 12-hex sha from the fenced `BASE exit 0` line; a run that exits 2 is not evidence; 05's BASE line is quoted in prose, never in a fence (item 124).
+Run mutants only at a commit that holds both the build and its item's 05, with `python3 scripts/mutants.py --ref <that sha>`; paste its whole output in the same fence as its `ROWS` line; put one `Mutant base:` line per run directly above that run's `Mutant rows:` marker, never between the marker and its table; copy n and the 12-hex sha from the fenced `BASE exit 0` line; a run that exits 2 is not evidence; 05's BASE line is quoted in prose, never in a fence (item 124).
 Mutant base: <n> ids at <sha12, from the runner's fenced BASE line>; or none (<reason>)
 Mutant rows: <n from the runner's fenced ROWS line; or none (<reason>)>
 ## Real-data effect (diff_reports output, pasted)
