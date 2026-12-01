@@ -7,3 +7,4 @@ I3 PASS (round 1) at build commit 8d4ad0b (tests/test_mutants.py + draft 05), 05
 5. **Docstring clause.** tests/test_mutants.py module docstring now says "no pyproject (except case d2, which adds one through monkeypatch.setitem)". pyproject.toml stays out of the shared FILES (adding it there would add a FILE line to every case's `_head`).
 6. **Shared files with 131.** Item 131 is being built on the same branch and touches tests/test_mutants.py and scripts/probe_guardrails.py (which mutants.py loads). After 131 lands, BASE ids for `tests/test_mutants.py` change: re-count from a new BASE line, and re-run a1/a5 rows to confirm g2/d2 still kill them.
 7. **Branch-level red suite (not this item).** `tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items` fails at parent and head with the same entries (122 I3 FAIL / LOOP LIMIT, 083 RULE NOT SEEN, ab4effa UNTRACKED CHANGE from 124 r1); 132 adds none.
+A1 result: PASS (2026-12-01, logs/audit/2026-12-01-132.md)
