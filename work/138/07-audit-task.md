@@ -8,3 +8,4 @@ I3 PASS (round 1) at build commit 593f5a2 (.claude/commands/run-item.md, templat
 6. **Branch-level red suite (not this item).** `test_repo_pipeline_has_no_skipped_items` fails at head with the same pre-existing entries as at df2bab4.
 7. **Shared file.** tests/test_pipeline_check.py is also changed by 135 and 137 on this branch; the `mutant_base or env_fact or ref_is_required` selection is 46 ids at 98c1694.
 8. **check_pipeline reader (06 follow-up 3).** A comment opener written inside inline code in 06 prose made check_pipeline report 138 INCOMPLETE (no 'Mutant rows:' / 'Mutant base:' line) although both markers were at column 0; rewording cleared it. Decide whether this joins 139 (RI-017) or needs its own item.
+A1 result: PASS (2026-12-01, logs/audit/2026-12-01-138.md)
