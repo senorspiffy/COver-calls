@@ -11,3 +11,4 @@ I3 PASS (round 1) at head 34eaf15 (build 64c0946, 05 and the I2 log line in 34ea
 5. **Residuals (05 scope notes).** `"holidays": []` is accepted (guarded elsewhere by `test_holiday_table_matches_nyse`). `scan_calendar` still passes raw strings. `early_closes` is not validated by `_check`, and `recap_status` does not read it. `covers` with lo > hi is not refused (unchanged from 129). Decide whether any of these needs an item.
 6. **Branch-level red suite (not this item).** `test_repo_pipeline_has_no_skipped_items` fails at head on the pre-existing `I3 FAIL: 122`, `LOOP LIMIT: 122`, `RULE NOT SEEN: 083` and `UNTRACKED CHANGE: ab4effa` lines. Head suite: 1 failed, 1614 passed, 1 skipped (= 05's base 1599 + 15).
 7. **python3.10** is not on PATH in this container. RI-008 coverage rests on python3.11 py_compile (exit 0) and 03 row 12's CPython sources.
+A1 result: PASS (2026-12-01, logs/audit/2026-12-01-136.md)
