@@ -8124,6 +8124,22 @@ def test_loop_log_i3_covered_by_round_line(tmp_path):
     assert code == 2 and "this would be I3 round 4 of work/999" in err, err
 
 
+def test_loop_log_counts_own_agent_only(tmp_path):
+    """137 (130 follow-up 1, logs/audit/2026-11-30-130.md L59): each agent's `--log` round counts only that
+    agent's lines. a: 3 I2 + 2 I3 lines, no Loop limit line -> I3 round 3 = LOOP_LIMIT, written.
+    b (mirror): 3 I3 + 2 I2 lines -> I2 round 3, written."""
+    _loop_log_item(tmp_path / "a", 3)
+    _log_line(tmp_path / "a", "implementation", "999", "I3", FIELDS["I3"])
+    _log_line(tmp_path / "a", "implementation", "999", "I3", FIELDS["I3"])
+    assert _log(tmp_path / "a", "I3", "999", FIELDS["I3"]) == (0, "")
+    assert _written(tmp_path / "a", "I3", "999")
+    _loop_log_item(tmp_path / "b", 3, agent="I3")
+    _log_line(tmp_path / "b", "implementation", "999", "I2", FIELDS["I2"])
+    _log_line(tmp_path / "b", "implementation", "999", "I2", FIELDS["I2"])
+    assert _log(tmp_path / "b", "I2", "999", FIELDS["I2"]) == (0, "")
+    assert _written(tmp_path / "b", "I2", "999")
+
+
 def test_loop_log_unreadable_log_refused(tmp_path):
     """130 L5: an unreadable log file, item not sent back: exit 2, round not counted, nothing written."""
     _loop_log_item(tmp_path, 1)
