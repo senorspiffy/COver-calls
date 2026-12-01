@@ -7478,7 +7478,9 @@ def test_added_rule_template_line():
 
 def test_added_docstrings():
     """D-117 in added_hits' docstring, U-117 in the module docstring and A-127 in added_report's docstring
-    (whitespace-normalised); every `(item N)` that added_report prints is 117 or 121, as A-127 says (item 127, C1)."""
+    (whitespace-normalised); every `(item N)` that added_report prints is 117 or 121, as A-127 says (item 127, C1);
+    every `ADDED:` line it prints (9 today) ends in `(item 117)` or `(item 121)`, and 8 of them are `not computed`
+    guards, tagged or not (item 135)."""
     cp = _cp()
     assert D117 in " ".join(cp.added_hits.__doc__.split())
     assert " ".join(U117.split()) in " ".join(cp.__doc__.split())
@@ -7487,6 +7489,7 @@ def test_added_docstrings():
     func = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "added_report"]
     assert len(func) == 1
     items = []
+    texts = []
     for node in ast.walk(func[0]):
         if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "print"
                 and node.args):
@@ -7494,9 +7497,15 @@ def test_added_docstrings():
         arg = node.args[0]
         parts = arg.values if isinstance(arg, ast.JoinedStr) else [arg]
         text = "".join(v.value for v in parts if isinstance(v, ast.Constant) and isinstance(v.value, str))
+        texts.append(text)
         items += re.findall(r"\(item (\d+)\)$", text)
     assert len(items) >= 8, items
     assert set(items) == {"117", "121"}, items
+    added = [t for t in texts if t.startswith("ADDED:")]
+    guards = [t for t in added if "not computed" in t]
+    assert len(added) == 9, added
+    assert len(guards) == 8, guards
+    assert all(t.endswith(("(item 117)", "(item 121)")) for t in added), added
 
 
 # Item 120 (RI-002 near miss): one fixture per _ADDED_FLAGS entry.
@@ -7756,6 +7765,22 @@ def test_added_pathspec_env_any_value_not_computed(monkeypatch, capsys, value):
     monkeypatch.setattr(cp, "_git", _raise_git)
     assert cp.main(["--added", CALLS, "--", "calls.txt"]) == 1
     assert capsys.readouterr().out == "ADDED: not computed (GIT_LITERAL_PATHSPECS set) (item 121)\n"
+
+
+# Item 135: "any value" pin for the 117 diff env loop (RI-012, A1 127 F-2).
+@pytest.mark.parametrize("var, value", [("GIT_EXTERNAL_DIFF", "0"), ("GIT_EXTERNAL_DIFF", ""),
+                                        ("GIT_DIFF_OPTS", "0"), ("GIT_DIFF_OPTS", "")],
+                         ids=["ext-zero", "ext-empty", "opts-zero", "opts-empty"])
+def test_added_diff_env_any_value_not_computed(monkeypatch, capsys, var, value):
+    """F-env 'any value' (item 135): a diff env variable set to `0` or the empty string gives the same named line,
+    exit 1, before any git call. Over-refusal kept on purpose (A1 127 Tests 3: with --added's flags these values
+    gave the same diff as unset on git 2.43.0); reading the value is a rule change for the person."""
+    cp = _cp()
+    _no_env121(monkeypatch)
+    monkeypatch.setenv(var, value)
+    monkeypatch.setattr(cp, "_git", _raise_git)
+    assert cp.main(["--added", CALLS, "--", "calls.txt"]) == 1
+    assert capsys.readouterr().out == f"ADDED: not computed ({var} set) (item 117)\n"
 
 
 @NO_GIT
