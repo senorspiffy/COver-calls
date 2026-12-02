@@ -3,6 +3,9 @@
 Lessons from the paper bot's real trades, newest first. Each line: date, lesson, evidence. UNCONFIRMED = seen once; CONFIRMED = seen 3+ times.
 Paper only, research, not financial advice. Lessons are notes only: no setting is tuned from paper results; any change waits for the Sunday review.
 
+## 2026-12-01
+- **The earnings block runs until early January.** Next earnings (estimated) are F 2027-01-06 and VALE 2027-01-07, so any new January call would span them. After the Dec 18 calls expire, expect about 3 weeks with shares held and no call sold. Confirms the 11-25 lesson (seen 4 scans). For the Sunday review: a shorter call that ends before earnings (if the rules allow) could cover the gap. UNCONFIRMED.
+
 ## 2026-11-30
 - **Three weeks with no new trades.** Since 11-10 the bot hasn't opened anything: both slots are full and the screen passed nothing for days (EARNINGS, SPREAD, NO_STRIKE_IN_TOLERANCE). $1,433 cash (29%) sits idle, and the only income is the $55 sold on 11-09/10. Sunday review: is the screen too strict for a $5k account, or is waiting the right call? UNCONFIRMED.
 
