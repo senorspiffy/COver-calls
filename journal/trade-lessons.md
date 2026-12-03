@@ -3,6 +3,10 @@
 Lessons from the paper bot's real trades, newest first. Each line: date, lesson, evidence. UNCONFIRMED = seen once; CONFIRMED = seen 3+ times.
 Paper only, research, not financial advice. Lessons are notes only: no setting is tuned from paper results; any change waits for the Sunday review.
 
+## 2026-12-02
+- **One day's move wiped out a month of premium.** F fell 12.32 to 11.47 (-6.9%) in a day: -$85 on the shares vs $23 of total premium. Repeats the CONFIRMED lesson.
+- **F's call swung back to cheap.** 0.095 to 0.035 in a day. Seen 3 times now (11-23, 11-25, 12-02): the price of a far-OTM call follows the stock day to day. A fixed low-price buy-back trigger would have fired more than once. Seen 3 times: CONFIRMED.
+
 ## 2026-12-01
 - **The earnings block runs until early January.** Next earnings (estimated) are F 2027-01-06 and VALE 2027-01-07, so any new January call would span them. After the Dec 18 calls expire, expect about 3 weeks with shares held and no call sold. Confirms the 11-25 lesson (seen 4 scans). For the Sunday review: a shorter call that ends before earnings (if the rules allow) could cover the gap. UNCONFIRMED.
 
