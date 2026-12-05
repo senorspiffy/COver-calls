@@ -5,6 +5,7 @@ Usage: python3 scripts/check_pipeline.py [--today YYYY-MM-DD] [--untracked-from 
        --untracked-from is for tests only; the daily run uses the item-053 constant UNTRACKED_FROM)
        python3 scripts/check_pipeline.py --log <agent> <ID> "<fields>"   (item 045)
        python3 scripts/check_pipeline.py --next-id   (the ID to give a new work item, item 037)
+       python3 scripts/check_pipeline.py --added '<regex>' -- <path>...   (lines each open branch added since its merge base with HEAD, item 117)
 
 Required step files by `Scope:` in request.md (no Scope line = FULL):
   FULL           01 02 03 04 05 06 07
@@ -229,9 +230,15 @@ From LOG_CHECK_FROM on, a log line not in its format is INCOMPLETE, and
                   mutants), 0 at 092 and later; (b) `N deselected` runs: 34 files would gain values, 0 per-file
                   maxes and 0 LOG BATCH results change over 59 checked items. If (b) is ever built, add
                   deselected to SUMMARY_LINE only, never to _STATS (the I2 field refuses it).
+                  These figures are as of 4404a28 and go stale as work/ grows; for current numbers re-run the
+                  fenced script in work/110/01-research.md from the repo root (drop the
+                  `cd /home/claude/cover-calls &&` on its first line), don't copy these (item 113).
   RULES BRANCH    an open branch that changes the rules (.claude/, templates/,
                   scripts/check_pipeline.py, scripts/check_handoff.py): build new items on top
                   of it, so its rules apply to them (item 049, RI-010). Listed, not an error.
+                  Only remote branches not merged into HEAD are read (`git branch -r --no-merged HEAD`), so
+                  from a branch's own checkout that branch and its merged base are not listed and the line
+                  normally reads none (item 113).
   ORPHAN LOG      a log line whose item has no work/<ID>/ folder (exit 1; item 047). --log
                   refuses an ID without work/<ID>/request.md (exit 2), so a typo'd ID is caught
                   when it is written.
@@ -626,16 +633,14 @@ def _read(path, missing_ok=False):
 
 
 def parse_request(text):
-    """(scope, date, (waived steps, first Waived: line, who)) from request.md text.
-    who: kept for the tuple shape; no gate reads it since 105."""
+    """(scope, date, (waived steps, first Waived: line)) from request.md text.
+    `who` removed: no gate read it since 105 (item 116)."""
     scope = re.search(r"^Scope:\s*(FULL|RESEARCH ONLY|FAST)\b", text, re.M)
     date = re.search(r"^Date:\s*(\d{4}-\d{2}-\d{2})", text, re.M)
     waived = WAIVED_LINE.search(text)
-    who = re.match(r"\s*\(\s*([^,:)]+)", waived.group(2)) if waived else None
     return (scope.group(1) if scope else "FULL",
             dt.date.fromisoformat(date.group(1)) if date else None,
-            (re.findall(r"\d\d", waived.group(1)), waived.group(0).strip(),
-             who.group(1).strip().lower() if who else "") if waived else ([], "", ""))
+            (re.findall(r"\d\d", waived.group(1)), waived.group(0).strip()) if waived else ([], ""))
 
 
 def _person_dated(text):
@@ -654,10 +659,10 @@ def _build_waived(text):
     """Item 062 and item 100: the item's first `Waived:` line excuses 04 05 06 only when its text after the
     step numbers starts with `(person, YYYY-MM-DD:` (_person_dated: PERSON_DATED.match, anchored; RI-012), i.e.
     `Waived: 04 05 06 (person, YYYY-MM-DD: <why>)`. A person form quoted later in the text never counts.
-    This is a format check on the documented form, not proof of who wrote it. The anchor implies
-    who == "person". Known gaps, unchanged: `person` is case-sensitive (fails safe), the date is not
+    This is a format check on the documented form, not proof of who wrote it. The anchor requires
+    `(person, `. Known gaps, unchanged: `person` is case-sensitive (fails safe), the date is not
     validated, and only the first Waived line is read."""
-    _, _, (steps, _, _) = parse_request(text)
+    _, _, (steps, _) = parse_request(text)
     return WAIVE_BUILD <= set(steps) and _person_dated(text)
 
 
@@ -669,7 +674,7 @@ def _person_waived_before_i2(req_text, item_dir):
     anchored; a person form quoted later in the text never counts). `person` is case-sensitive, so
     `(Person, ...)` stays strict (fails safe, same as FAST_BY_PERSON and WAIVE_BUILD_BY_PERSON); the date
     is not validated (2026-13-45 matches, the same known gap as those two patterns). No git."""
-    scope, _, (waived, _, _) = parse_request(req_text)
+    scope, _, (waived, _) = parse_request(req_text)
     pre = [s for s in REQUIRED[scope] if s < "05"]
     if (_person_dated(req_text) and pre and set(pre) <= set(waived)
             and not any((item_dir / STEPS[s]).exists() for s in pre)):
@@ -778,7 +783,7 @@ def classify(item_dir, today):
     req_text, why = _read(item_dir / "request.md")
     if why:
         return "UNREADABLE", why
-    scope, opened, (waived, waived_line, _) = parse_request(req_text)
+    scope, opened, (waived, waived_line) = parse_request(req_text)
     dated = _person_dated(req_text)   # item 105: 03/06 only in the documented (person, <date>: form
     extra = f"; {waived_line}" if waived_line else ""
     if scope == "FAST" and not FAST_BY_PERSON.search(req_text):
@@ -1827,6 +1832,146 @@ def open_branches(today=None, shallow=None):
     return found
 
 
+_ADDED_FLAGS = ("--no-color", "--no-ext-diff", "--no-textconv", "--no-renames", "--default-prefix", "-U0")
+ADDED_USAGE = "--added usage: python3 scripts/check_pipeline.py --added '<regex>' -- <path>... (item 117)"
+
+
+def _added_lines(a, b, pattern, paths):
+    """Item 117: ([(path, text)], None) for the `+` lines of `git diff <a> <b> -- <paths>` (flags
+    _ADDED_FLAGS) whose text after the `+` matches `pattern`, or (None, reason) when the diff fails.
+    A section starts at a line beginning `diff --git `; only a `+` line after the section's first `@@`
+    line is read, so `+++ b/...` headers and `\\ No newline` lines never count. The path (after the
+    header's last ` b/`) is for display only. Lines are split on "\\n" only (item 117)."""
+    out, why = _git_ok("diff", *_ADDED_FLAGS, a, b, "--", *paths)
+    if why:
+        return None, why
+    hits, path, seen_at = [], None, False
+    for line in out.split("\n"):
+        if line.startswith("diff --git "):
+            path, seen_at = line.rsplit(" b/", 1)[-1], False
+        elif path is not None and not seen_at and line.startswith("@@"):
+            seen_at = True
+        elif seen_at and line.startswith("+") and pattern.search(line[1:]):
+            hits.append((path, line[1:]))
+    return hits, None
+
+
+def added_hits(ref, pattern, paths):
+    """Item 117 (RI-002): the lines `ref` added since each of its merge bases with HEAD that match
+    `pattern`, as ({base: [(path, text)]}, None) in `git merge-base --all HEAD <ref>` order, or
+    (None, reason): "no git", "no common history with HEAD" (exit 1), "git merge-base failed (exit <n>)",
+    "git merge-base listed no base", or a diff's reason. Never HEAD's text against the ref's (the C1 bug).
+    Line-based: a call written over two or more lines is not seen, so a 0 means no added line matches the
+    pattern, not that the branch adds no caller of any shape (item 117). Binary files are not read
+    (item 117)."""
+    out = _git("merge-base", "--all", "HEAD", ref)
+    if out is None:
+        return None, "no git"
+    if out[1] == 1:
+        return None, "no common history with HEAD"
+    if out[1] != 0:
+        return None, f"git merge-base failed (exit {out[1]})"
+    bases = out[0].split()
+    if not bases:
+        return None, "git merge-base listed no base"
+    per = {}
+    for base in bases:
+        hits, why = _added_lines(base, ref, pattern, paths)
+        if why:
+            return None, why
+        per[base] = hits
+    return per, None
+
+
+def added_k(ref, pattern, paths):
+    """Item 117: ({"k", "bases", "hits", "confirm"}, None) or added_hits' (None, reason). One base: k is its
+    hit count (confirm None). Two or more: k_max is the largest count; `git merge-tree --write-tree` exit 0
+    with a tree makes k the count of the same diff from HEAD to that tree ("merge-tree clean"); a conflict,
+    any other exit, no tree or a failed diff keeps k = k_max with "confirm not computed (<reason>)", which
+    can only over-count (hits are the first base with the most)."""
+    per, why = added_hits(ref, pattern, paths)
+    if why:
+        return None, why
+    if len(per) == 1:
+        hits = next(iter(per.values()))
+        return {"k": len(hits), "bases": per, "hits": hits, "confirm": None}, None
+    top = max(per.values(), key=len)                        # max keeps the first of equal counts
+    merge = _git("merge-tree", "--write-tree", "--no-messages", "HEAD", ref)
+    if merge is None:
+        confirm = "confirm not computed (no git)"
+    elif merge[1] == 1:
+        confirm = "confirm not computed (git merge-tree conflict (exit 1))"
+    elif merge[1] != 0:
+        confirm = f"confirm not computed (git merge-tree failed (exit {merge[1]}))"
+    elif not merge[0].split("\n")[0].strip():
+        confirm = "confirm not computed (git merge-tree gave no tree)"
+    else:
+        hits, why = _added_lines("HEAD", merge[0].split("\n")[0].strip(), pattern, paths)
+        if why is None:
+            return {"k": len(hits), "bases": per, "hits": hits, "confirm": "merge-tree clean"}, None
+        confirm = f"confirm not computed ({why})"
+    return {"k": len(top), "bases": per, "hits": top, "confirm": confirm}, None
+
+
+def added_report(args):
+    """Item 117: `--added <regex> -- <path>...`. Usage error: ADDED_USAGE on stderr, exit 2, no git run.
+    Each guard that can't be met prints one `ADDED: ... not computed (...) (item 117)` line, exit 1: a diff
+    env variable set, the branch read, fetch_coverage not "full", a shallow clone, a path matching no file
+    in HEAD (a typo would give a silent 0). Then one line per open remote ref (raw `--no-merged HEAD` list,
+    never open_branches(), which drops origin/main when HEAD is behind), with its hits; exit 1 if any ref
+    is not computed, else 0."""
+    pattern = None
+    if len(args) >= 3 and args[1] == "--":
+        try:
+            pattern = re.compile(args[0])
+        except re.error:
+            pattern = None
+    if pattern is None:
+        print(ADDED_USAGE, file=sys.stderr)
+        return 2
+    paths = args[2:]
+    for var in ("GIT_EXTERNAL_DIFF", "GIT_DIFF_OPTS"):
+        if var in os.environ:
+            print(f"ADDED: not computed ({var} set) (item 117)")
+            return 1
+    out, why = _git_ok("branch", "-r", "--no-merged", "HEAD", "--format=%(refname:short)")
+    if why:
+        print(f"ADDED: open-branch check not computed ({why}) (item 117)")
+        return 1
+    cov = fetch_coverage()
+    if cov != "full":
+        print(f"ADDED: not computed ({cov}) (item 117)")
+        return 1
+    if _is_shallow():
+        print("ADDED: not computed (shallow clone; run git fetch --unshallow) (item 117)")
+        return 1
+    for p in paths:
+        held, why = _git_ok("ls-tree", "-r", "--name-only", "HEAD", "--", p)
+        if why:
+            print(f"ADDED: not computed ({why}) (item 117)")
+            return 1
+        if not held.strip():
+            print(f"ADDED: not computed (path {p} matches no file in HEAD) (item 117)")
+            return 1
+    refs = [r for r in out.split() if not r.endswith("/HEAD") and "/" in r]
+    if not refs:
+        print("ADDED: 0 open branches; diff not run (item 117)")
+        return 0
+    failed = False
+    for ref in refs:
+        res, why = added_k(ref, pattern, paths)
+        if why:
+            print(f"{ref}: not computed ({why})")
+            failed = True
+            continue
+        more = (f"; per base {', '.join(str(len(h)) for h in res['bases'].values())}; {res['confirm']}"
+                if len(res["bases"]) > 1 else "")
+        print(f"{ref}: k = {res['k']} (bases {', '.join(b[:7] for b in res['bases'])}{more})")
+        for path, text in res["hits"]:
+            print(f"  {ref}:{path}: {text}")
+    return 1 if failed else 0
+
+
 def _open_at(parent, item):
     """Item 053: is work item `item` still going through the pipeline at commit `parent`?
     PRE_A1_LINE and LEGACY items are closed; otherwise open when its 07 is absent there, has no
@@ -2219,6 +2364,8 @@ def inbox_section(audit=Path("logs/audit")) -> tuple[str, bool]:
 
 def main(argv):
     _UNREAD.clear()                                         # item 089: one run's reads; never rebound
+    if argv[:1] == ["--added"]:                             # item 117: before every other argv form
+        return added_report(argv[1:])
     today = dt.datetime.now(dt.timezone.utc).date()
     if argv[:1] == ["--next-id"]:
         nid, why = next_id()

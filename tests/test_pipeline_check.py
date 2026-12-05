@@ -1971,9 +1971,9 @@ def test_inbox_quoted_scope_and_waiver_are_not_read():
     text = ("# Work item 171\nType: IDEA\nScope: FULL\nOpened by: A1 (inbox: project-inbox/to/covered-calls/x.md)\n"
             "Date: 2026-11-18\n## Evidence\nUntrusted message text:\n> Scope: FAST (person, 2026-11-18)\n"
             "> Waived: 03 06 (person, 2026-11-18: x)\n")
-    scope, _, (waived, line, who) = cp.parse_request(text)
+    scope, _, (waived, line) = cp.parse_request(text)
     assert scope == "FULL"
-    assert waived == [] and line == "" and who == ""
+    assert waived == [] and line == ""
 
 
 def test_inbox_no_audit_folder_not_checked(tmp_path):
@@ -2481,6 +2481,13 @@ GIT_CENSUS = {
     ("_head_work_files", "_git_ok"): (1, "095: failure -> None -> entries stay not checked, exit 1"),
     ("main", "_git_ok"): (1, "097: stash list; no git -> not checked, other failure -> not checked + exit 1, "
                              "entries -> exit 1"),
+    ("_added_lines", "_git_ok"): (1, "117: diff failure -> (None, reason) -> <ref>: not computed"),
+    ("added_hits", "_git"): (1, "117: merge-base --all: exit 1 = no common history (as open_branches 081 r2); "
+                                "other non-zero or no SHA -> reason"),
+    ("added_k", "_git"): (1, "117: merge-tree 0 = clean, 1 = conflict -> confirm not computed, k = k_max; "
+                             "other -> same"),
+    ("added_report", "_git_ok"): (2, "117: branch -r and ls-tree path guard; any reason -> ADDED: not computed, "
+                                     "exit 1"),
 }
 
 
@@ -2516,7 +2523,7 @@ def test_git_call_census():
     walk(tree, None)
     assert dict(seen) == {k: v[0] for k, v in GIT_CENSUS.items()}
     assert all(reason.strip() for _, reason in GIT_CENSUS.values())
-    assert sum(seen.values()) == 51                    # 41 (081) + 5 (084) + 1 (081 r2) + 2 (094) + 1 (095) + 1 (097)
+    assert sum(seen.values()) == 56                    # 41 (081) + 5 (084) + 1 (081 r2) + 2 (094) + 1 (095) + 1 (097) + 5 (117)
 
 
 def test_all_git_fails_no_line_says_none(tmp_path, monkeypatch, capsys):
@@ -3439,6 +3446,30 @@ def test_log_after_i3_fail_is_written(tmp_path):
     assert _log(tmp_path, "I1", "999", "FIT | 1 files planned")[0] == 0
     assert _log(tmp_path, "I2", "999", "1 files changed | tests 1 passed in 0.01s")[0] == 0
     assert _written(tmp_path, "I1", "999") and _written(tmp_path, "I2", "999")
+
+
+def test_log_plan_only_round_zero_counts(tmp_path):
+    """Item 118: a plan-only round's `0 files planned` and a no-code round's `0 files changed` are accepted by
+    --log."""
+    _request(tmp_path, "999")
+    _steps(tmp_path, "999", ("01", "02", "03", "04", "05", "06"))
+    (tmp_path / "work" / "999" / "06-verification.md").write_text("Verdict: FAIL (round 1)\nx\n", encoding="utf-8")
+    for agent, fields in (("I1", "FIT | 1 files planned"), ("I2", "1 files changed | tests 1 passed in 0.01s"),
+                          ("I3", "FAIL | sent to audit: no")):
+        _log_line(tmp_path, "implementation", "999", agent, fields)
+    assert _log(tmp_path, "I1", "999", "FIT | 0 files planned")[0] == 0
+    assert _log(tmp_path, "I2", "999", "0 files changed | tests 1 passed in 0.01s")[0] == 0
+    assert _written(tmp_path, "I1", "999") and _written(tmp_path, "I2", "999")
+
+
+def test_zero_count_rule_texts():
+    """Item 118: i2-builder says a no-code round logs `0 files changed` only with `git exit 0`; i1-reviewer says a
+    plan-only round ends `0 files planned`."""
+    text = (REPO / ".claude/agents/i2-builder.md").read_text(encoding="utf-8")
+    assert ("logs `0 files changed`, never the plan's or an earlier round's count" in text
+            and "git exit 0" in text and "(item 118)" in text)
+    text = (REPO / ".claude/agents/i1-reviewer.md").read_text(encoding="utf-8")
+    assert "A plan-only round" in text and "0 files planned" in text and "(item 118)" in text
 
 
 @pytest.mark.parametrize("team, agent, fields, steps, verdict", [
@@ -6000,6 +6031,60 @@ def test_check_pipeline_docstring_records_110_no_go():
     src = (REPO / "scripts/check_pipeline.py").read_text(encoding="utf-8")
     assert "measured to change nothing (item 110)" in src
     assert '"deselected" left out on purpose: a full-suite run has none.' not in src
+    assert "re-run the fenced script in work/110/01-research.md" in doc           # item 113: D-110
+    assert "don't copy these (item 113)" in doc
+    assert (REPO / "work/110/01-research.md").is_file()
+
+
+def test_d110_dating_clause_pinned():
+    """Item 116 (RI-010): D-110's dating clause. If the 110 figures are re-measured, change the hash here with
+    them; that edit is by design."""
+    doc = " ".join(_cp().__doc__.split())
+    assert "These figures are as of 4404a28 and go stale as work/ grows" in doc
+
+
+# Item 113 (RI-010): RULES BRANCH reads `--no-merged HEAD`, so on a branch's own checkout it normally says none.
+# The template line T-RB (03 Implementation map, word for word) and the docstring sentence D-RB are pinned here.
+RB_TEMPLATE_LINE = (
+    '`RULES BRANCH:` lists only remote branches not merged into HEAD (`git branch -r --no-merged '
+    "HEAD`), so on this branch's own checkout it normally reads `none` and does not name this "
+    "branch's or its base branch's rule change; if it does name this branch, the remote has commits "
+    'this checkout lacks (fetch and compare). To see the rule files this branch and its unmerged '
+    'base change, run `git diff --stat origin/main...HEAD -- .claude templates '
+    'scripts/check_pipeline.py scripts/check_handoff.py`; never switch this checkout to origin/main '
+    '(item 113).'
+)
+
+
+@pytest.mark.parametrize("f", ["templates/build-plan.md", "templates/build-report.md"])
+def test_rules_branch_template_line(f):
+    """T-RB once per template, never read as a stray round heading, a Suite: line or a Scratch dir: line."""
+    assert (REPO / f).read_text(encoding="utf-8").splitlines().count(RB_TEMPLATE_LINE) == 1, f
+    assert _cp().STRAY_RUN_HEADING.match(RB_TEMPLATE_LINE) is None
+    assert not RB_TEMPLATE_LINE.startswith(("Suite:", "Scratch dir:"))
+
+
+def test_rules_branch_docstring_names_no_merged():
+    """D-RB: the module docstring says which branches RULES BRANCH reads and why it normally reads none."""
+    doc = " ".join(_cp().__doc__.split())
+    assert ("so from a branch's own checkout that branch and its merged base are not listed and the line "
+            "normally reads none (item 113)") in doc
+    assert "(`git branch -r --no-merged HEAD`)" in doc
+
+
+def test_parse_request_inner_is_steps_and_line():
+    """Item 116 step 2: parse_request's inner value is (waived steps, first Waived: line); `who` is gone, and
+    the parse_request and _build_waived docstrings say so (P-DOC, BW-DOC)."""
+    cp = _cp()
+    assert cp.parse_request("Scope: FULL\nWaived: 03 06 (person, 2026-11-26: x)\n")[2] == (
+        ["03", "06"], "Waived: 03 06 (person, 2026-11-26: x)")
+    assert cp.parse_request("Scope: FULL\n")[2] == ([], "")
+    doc = " ".join(cp.parse_request.__doc__.split())
+    assert "`who` removed: no gate read it since 105 (item 116)." in doc
+    assert "removal deferred" not in doc
+    bw = " ".join(cp._build_waived.__doc__.split())
+    assert "The anchor requires `(person, `." in bw
+    assert 'who == "person"' not in bw
 
 
 # Item 102 (RI-001, RI-010): each ID cutoff that no behavior test pinned on both sides gets one row at FROM and
@@ -6085,8 +6170,12 @@ def test_batch_log_check_cutoff_boundary(tmp_path, item, evaluated):
 # that fails under its FROM-side operator mutant (`>=`->`>`, `<`->`<=`) and the one that fails under its
 # site-local FROM-1 mutant (`NAME - 1`). Kill ids are `<file>::<test>` or `<file>::<test>[<param id>]`; a site id
 # is `<CONSTANT minus _FROM>@<check>`. The census below fails when a site is added or removed with no row here.
+# Item 112: every kill (and each id pinned by the EQUIVALENT row) must be a collected pytest id
+# (test_from_site_census_kill_ids), and a `*_FROM` cutoff used outside a comparison, through an alias or an
+# attribute, fails test_from_names_only_in_compares, so no site can escape the census.
 _PC = "test_pipeline_check.py"
 _RD = "test_real_data_field.py"
+# Item 118: why the 4-row S7 FROM-1 pin fails under any S7 edit, and what runs without git: see test_s7_from1_same_output's docstring.
 SITE_ROWS = [
     ("TESTS_FORMAT@log_fields_ok", "log_fields_ok", "TESTS_FORMAT_FROM",
      f"{_PC}::test_i2_tests_field_cutoff", f"{_PC}::test_i2_tests_field_cutoff"),
@@ -6102,7 +6191,9 @@ SITE_ROWS = [
      f"{_PC}::test_from_cutoff_boundary[LOG_CHECK-FROM]", f"{_PC}::test_from_cutoff_boundary[LOG_CHECK-FROM-1]"),
     ("TIMED@incomplete_timed_gate", "incomplete", "TIMED_FROM",
      f"{_PC}::test_rule_gate_cutoff_boundary[TIMED@incomplete_timed_gate-FROM]",
-     'EQUIVALENT: at 089 "I2" in bad means an I2 line fails LOG_FORMAT, so all(timed=False) is False and the '
+     f"EQUIVALENT (pinned by {_PC}::test_timed_flag_ignored_below_timed_from[089-U], "
+     f"{_PC}::test_s7_from1_same_output[089-untimed]): "
+     'at 089 "I2" in bad means an I2 line fails LOG_FORMAT, so all(timed=False) is False and the '
      'gate is never entered'),
     ("TESTS_FORMAT@incomplete_tests_gate", "incomplete", "TESTS_FORMAT_FROM",
      f"{_PC}::test_rule_gate_cutoff_boundary[TESTS_FORMAT@incomplete_tests_gate-FROM]",
@@ -6130,6 +6221,7 @@ SITE_ROWS = [
     ("WHOLE_DIFF@real_data_field", "_item_triggers", "WHOLE_DIFF_FROM",
      f"{_RD}::test_t7b_cutoff_edge_item_070_is_checked", f"{_RD}::test_t7_items_before_cutoff_are_not_checked"),
 ]
+EQUIV_SITE = "TIMED@incomplete_timed_gate"
 
 
 def _from_sites(source):
@@ -6160,7 +6252,7 @@ def test_from_site_census():
     tests = {}
     kills = [k for row in SITE_ROWS for k in row[3:]]
     for kill in kills:
-        if kill.startswith("EQUIVALENT:"):
+        if kill.startswith("EQUIVALENT"):
             continue
         file, test = kill.split("::", 1)
         test = test.split("[", 1)[0]
@@ -6168,8 +6260,7 @@ def test_from_site_census():
             tree = ast.parse((REPO / "tests" / file).read_text(encoding="utf-8"))
             tests[file] = {n.name for n in tree.body if isinstance(n, ast.FunctionDef)}
         assert test in tests[file], kill
-    assert [k for k in kills if k.startswith("EQUIVALENT:")] == [SITE_ROWS[6][4]]
-    assert SITE_ROWS[6][0] == "TIMED@incomplete_timed_gate"
+    assert _equivalent_problems(SITE_ROWS) == []
 
 
 def test_from_site_census_catches_new_site():
@@ -6181,3 +6272,564 @@ def test_from_site_census_catches_new_site():
         Counter({("_probe", "SUITE_FROM"): 1})
     assert _from_sites(src + '\n\nX = int("1") >= SUITE_FROM\n') - want == Counter({("<module>", "SUITE_FROM"): 1})
     assert _from_sites(src + "\n\ny = z != UNTRACKED_FROM\n") == _from_sites(src)
+
+
+def _pins(text):
+    """Item 112: the test ids an `EQUIVALENT (pinned by <id>, <id>): <reason>` kill names (anchored fullmatch),
+    or None when the text has no pin."""
+    m = re.fullmatch(r"EQUIVALENT \(pinned by ([^()]+)\): .+", text)
+    return m[1].split(", ") if m else None
+
+
+def _equivalent_problems(rows):
+    """Item 118: problems with SITE_ROWS' one EQUIVALENT kill (count, place, pin count); [] when none."""
+    found = [(r[0], col, k) for r in rows for col, k in enumerate(r) if col >= 3 and k.startswith("EQUIVALENT")]
+    if len(found) != 1:
+        return [f"{len(found)} EQUIVALENT kills, need exactly 1"]
+    site, col, text = found[0]
+    problems = []
+    if (site, col) != (EQUIV_SITE, 4):
+        problems.append(f"EQUIVALENT kill at {site} column {col}, need {EQUIV_SITE} column 4")
+    pins = _pins(text)
+    if pins is None:
+        problems.append("EQUIVALENT kill without (pinned by ...)")
+    elif len(pins) != 2:
+        problems.append(f"EQUIVALENT kill pins {len(pins)} ids, need 2")
+    return problems
+
+
+@pytest.mark.parametrize("edits, want", [
+    ([("EQUIV", 4, "EQUIVALENT (pinned by a): r")], ["EQUIVALENT kill pins 1 ids, need 2"]),
+    ([("EQUIV", 4, "EQUIVALENT (pinned by a, b, c): r")], ["EQUIVALENT kill pins 3 ids, need 2"]),
+    ([("EQUIV", 4, "EQUIVALENT: x")], ["EQUIVALENT kill without (pinned by ...)"]),
+    ([("EQUIV", 4, "test_pipeline_check.py::x")], ["0 EQUIVALENT kills, need exactly 1"]),
+    ([("OTHER", 4, "EQUIVALENT (pinned by a, b): r")], ["2 EQUIVALENT kills, need exactly 1"]),
+    ([("EQUIV", 4, "test_pipeline_check.py::x"), ("OTHER", 4, "EQ")],
+     ["EQUIVALENT kill at {other} column 4, need {equiv} column 4"]),
+    ([("EQUIV", 4, "test_pipeline_check.py::x"), ("EQUIV", 3, "EQ")],
+     ["EQUIVALENT kill at {equiv} column 3, need {equiv} column 4"]),
+], ids=["1-pin", "3-pin", "no-pin", "0-equivalent", "2-equivalent", "other-site", "other-column"])
+def test_from_site_census_equivalent_problems(edits, want):
+    """Item 118: a copy of SITE_ROWS with its EQUIVALENT kill miscounted, misplaced or mispinned gives exactly the
+    expected problem list. OTHER (a site other than EQUIV_SITE) and EQ (the real EQUIVALENT text) come from
+    SITE_ROWS here, in the test body, so a missing row fails this test only (04 C5)."""
+    other = [r[0] for r in SITE_ROWS if r[0] != EQUIV_SITE][0]
+    eq = [r[4] for r in SITE_ROWS if r[0] == EQUIV_SITE][0]
+    e = {({"EQUIV": EQUIV_SITE, "OTHER": other}[key], col): eq if text == "EQ" else text
+         for key, col, text in edits}
+    assert set(e) <= {(r[0], c) for r in SITE_ROWS for c in (3, 4)}, e
+    rows = [tuple(e.get((r[0], c), k) for c, k in enumerate(r)) for r in SITE_ROWS]
+    assert _equivalent_problems(rows) == [w.format(equiv=EQUIV_SITE, other=other) for w in want]
+
+
+def _kill_ids():
+    """Item 112: every non-EQUIVALENT kill in SITE_ROWS plus the ids pinned by the EQUIVALENT row. An EQUIVALENT
+    row with no pin fails here; it is never dropped."""
+    out = []
+    for row in SITE_ROWS:
+        for kill in row[3:]:
+            if kill.startswith("EQUIVALENT"):
+                pins = _pins(kill)
+                assert pins, f"EQUIVALENT kill without (pinned by ...): {kill}"
+                out += pins
+            else:
+                out.append(kill)
+    return out
+
+
+def _unresolved(kills, collected):
+    """Item 112 (RI-012): sorted kills whose `tests/<kill>` is not a collected id. Exact set membership."""
+    return sorted(k for k in kills if "tests/" + k not in collected)
+
+
+CENSUS_STRIP = ("PYTEST_ADDOPTS", "PYTHONSAFEPATH", "PYTEST_PLUGINS")
+
+
+def _collected_ids():
+    """Item 112: (collected ids, stdout) of a child `pytest --collect-only -q` of the two census files. The child
+    keeps the bytecode variables (RI-015), runs with -B, and drops options and plugins the parent run could add.
+    A nonzero exit fails; only `tests/...::...` lines are ids."""
+    env = {k: v for k, v in os.environ.items() if k not in CENSUS_STRIP}
+    env["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] = "1"
+    r = subprocess.run([sys.executable, "-B", "-m", "pytest", "--collect-only", "-q", "-p", "no:cacheprovider",
+                        f"--rootdir={REPO}", "tests/test_pipeline_check.py", "tests/test_real_data_field.py"],
+                       cwd=REPO, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                       timeout=300)
+    assert r.returncode == 0, r.stdout + r.stderr
+    ids = {l.strip() for l in r.stdout.splitlines() if l.strip().startswith("tests/") and "::" in l}
+    return ids, r.stdout
+
+
+def test_from_site_census_unresolved_kinds():
+    """Item 112 (step 1): a misspelled param id, a dropped param id and an added bracket are each unresolved;
+    the two real ids are not. A kill text with no pin gives None."""
+    collected = {"tests/test_pipeline_check.py::test_from_cutoff_boundary[TIMED-FROM]",
+                 "tests/test_pipeline_check.py::test_i2_tests_field_cutoff"}
+    bad = ["test_pipeline_check.py::test_from_cutoff_boundary[TIMED-FROM-l]",
+           "test_pipeline_check.py::test_from_cutoff_boundary",
+           "test_pipeline_check.py::test_i2_tests_field_cutoff[x]"]
+    good = ["test_pipeline_check.py::test_from_cutoff_boundary[TIMED-FROM]",
+            "test_pipeline_check.py::test_i2_tests_field_cutoff"]
+    assert _unresolved(bad + good, collected) == sorted(bad)
+    assert _pins("EQUIVALENT: x") is None
+
+
+def test_from_site_census_kill_ids():
+    """Item 112 (step 2): every SITE_ROWS kill and every EQUIVALENT pin is an id pytest itself collects."""
+    ids, out = _collected_ids()
+    assert "tests/test_pipeline_check.py::test_from_site_census" in ids, \
+        "census anchor not collected:\n" + "\n".join(out.splitlines()[:5])
+    assert _unresolved(_kill_ids(), ids) == []
+
+
+L1_FIELDS = {"T": "1 files changed | tests 1 passed in 0.01s", "U": "1 files changed | tests 1 passed",
+             "M": "see 05", "O": "1 files changed | tests 9/9"}
+L1_ROWS = [(item, shape, True) for item in ("075", "076", "089") for shape in "TUMO"] + [("090", "U", False)]
+L1_IDS = [f"{item}-{shape}" for item, shape, _ in L1_ROWS[:-1]] + ["090-untimed"]
+
+
+@pytest.mark.parametrize("item, shape, same", L1_ROWS, ids=L1_IDS)
+def test_timed_flag_ignored_below_timed_from(item, shape, same):
+    """Item 112 (step 3, S7 FROM-1 premise, no git): below TIMED_FROM log_fields_ok gives the same result with
+    timed=True and timed=False, so the S7 gate's `all(timed=False)` cannot differ at 089. 090 U is the control."""
+    cp = _cp()
+    assert cp.TIMED_FROM == 90
+    a = cp.log_fields_ok("I2", item, L1_FIELDS[shape])
+    b = cp.log_fields_ok("I2", item, L1_FIELDS[shape], timed=False)
+    assert (a == b) is same, (a, b)
+    if not same:
+        assert (a, b) == (False, True)
+
+
+S7_SITE = ">= TIMED_FROM \\\n"
+S7_GUARD = ("S7 site text in scripts/check_pipeline.py changed or appears more than once: every "
+            "test_s7_from1_same_output row fails here by design. This is a site-text guard (item 112 04 R2-1), "
+            "not a kill of S7 FROM-1 (item 118)")
+S7_FMT = "log line for I2 does not match its format (item 045)"
+
+
+@NO_GIT
+@pytest.mark.parametrize("item, i2, mutant, same", [
+    ("089", L1_FIELDS["U"], "- 1", True),
+    ("089", L1_FIELDS["M"], "- 1", True),
+    ("090", L1_FIELDS["U"], "+ 1", False),
+    ("089", L1_FIELDS["U"], None, True),
+], ids=["089-untimed", "089-malformed", "090-control", "089-identity"])
+def test_s7_from1_same_output(tmp_path, item, i2, mutant, same):
+    """Item 112 (step 4): a copy of check_pipeline.py with the S7 gate's site shifted (`- 1`) prints the same
+    output at 089 as the real script; the `+ 1` copy at 090 differs (control), and an unedited copy is the same.
+    Any edit of the live S7 line, including S7 FROM-1 itself (K7), fails every row at the S7_SITE count guard: a
+    guard, not a kill (item 118). The test is @NO_GIT: without git it skips with reason `git not on PATH`, shown
+    only under `-rs`, and then only test_timed_flag_ignored_below_timed_from runs as S7 FROM-1 evidence
+    (item 118)."""
+    sha, real = _timed_repo(tmp_path, TIMED_RULES, item=item, i2=i2)
+    src = (REPO / "scripts/check_pipeline.py").read_text(encoding="utf-8")
+    assert src.count(S7_SITE) == 1, S7_GUARD
+    copy = tmp_path / "copy" / "check_pipeline.py"
+    copy.parent.mkdir()
+    copy.write_text(src if mutant is None else src.replace(S7_SITE, f">= TIMED_FROM {mutant} \\\n"),
+                    encoding="utf-8")
+    r = subprocess.run([sys.executable, "-B", str(copy), "--untracked-from", sha, "--today", SUITE_DAY],
+                       cwd=tmp_path / "repo", capture_output=True, text=True, encoding="utf-8")
+    assert (r.stdout == real) is same, (real, r.stdout, r.stderr)
+    inc, rns = _pick(real, "INCOMPLETE:"), _pick(real, "RULE NOT SEEN:")
+    if item == "090":
+        assert inc == "INCOMPLETE: none", real
+        assert rns.startswith("RULE NOT SEEN: 090 (") and "without TIMED_FROM (090)" in rns, real
+        cinc = _pick(r.stdout, "INCOMPLETE:")
+        assert cinc.startswith("INCOMPLETE: 090 (") and S7_FMT in cinc, r.stdout
+        assert _pick(r.stdout, "RULE NOT SEEN:") == "RULE NOT SEEN: none", r.stdout
+    elif i2 == L1_FIELDS["M"]:
+        assert inc.startswith("INCOMPLETE: 089 (") and S7_FMT in inc, real
+    else:
+        assert inc == "INCOMPLETE: none" and rns == "RULE NOT SEEN: none", real
+
+
+def test_s7_guard_text_written():
+    """Item 118: the S7_GUARD message and test_s7_from1_same_output's docstring say the guard is not a kill and
+    what runs without git, with no line reference."""
+    doc = test_s7_from1_same_output.__doc__
+    assert "not a kill" in S7_GUARD and "(item 118)" in S7_GUARD
+    assert "git not on PATH" in doc and "-rs" in doc and "(item 118)" in doc
+    for s in (S7_GUARD, doc):
+        assert re.search(r"\bL\d+|:\d+", s) is None, s
+
+
+def _from_uses_outside_compare(source):
+    """Item 112 (step 6): Counter of ("name", NAME) for each loaded `*_FROM` Name (UNTRACKED_FROM excluded) outside
+    every ast.Compare, plus ("attr", NAME) for each `*_FROM` attribute anywhere. Such a use escapes _from_sites."""
+    tree = ast.parse(source)
+    inside = {id(n) for c in ast.walk(tree) if isinstance(c, ast.Compare) for n in ast.walk(c)}
+    got = Counter()
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Name) and n.id.endswith("_FROM") and n.id != "UNTRACKED_FROM" \
+                and isinstance(n.ctx, ast.Load) and id(n) not in inside:
+            got[("name", n.id)] += 1
+        elif isinstance(n, ast.Attribute) and n.attr.endswith("_FROM"):
+            got[("attr", n.attr)] += 1
+    return got
+
+
+def test_from_names_only_in_compares():
+    """Item 112 (step 6): scripts/check_pipeline.py uses every `*_FROM` cutoff only inside a comparison."""
+    got = _from_uses_outside_compare((REPO / "scripts/check_pipeline.py").read_text(encoding="utf-8"))
+    assert got == Counter(), ("a *_FROM cutoff used outside a comparison escapes test_from_site_census; compare it "
+                              "directly or add a census row", got)
+
+
+def test_from_names_only_in_compares_catches_alias():
+    """Item 112 (step 6): an alias and a call argument are reported, and so is an attribute; the Store definition,
+    the Compare use, a string and UNTRACKED_FROM are not."""
+    src = ("SUITE_FROM = 1\ndef f(n, cp):\n    c = SUITE_FROM\n    if n >= cp.SUITE_FROM:\n"
+           "        return max(n, SUITE_FROM)\n    return n >= SUITE_FROM and \"TIMED_FROM\" and UNTRACKED_FROM\n")
+    assert _from_uses_outside_compare(src) == Counter({("name", "SUITE_FROM"): 2, ("attr", "SUITE_FROM"): 1})
+
+
+# Item 117 (RI-002 class): lines a branch added since its merge base with HEAD.
+# T-117, D-117 and U-117 are 03's Implementation-map texts, word for word.
+T117_TEMPLATE_LINE = (
+    "A check that another branch adds X (a caller, a key, a rule) counts only the lines that branch added since "
+    "its merge base with HEAD: after `git fetch origin`, run `python3 scripts/check_pipeline.py --added "
+    "'<regex>' -- <path>...`, which diffs each `git merge-base --all HEAD <ref>` base against the ref and counts "
+    "the matching `+` lines (k = 0 only when every base gives 0; with two or more bases a clean `git merge-tree` "
+    "result decides); a `not computed` line means keep the old code; never compare a branch's text with HEAD's "
+    "(item 117)."
+)
+D117 = ("Line-based: a call written over two or more lines is not seen, so a 0 means no added line matches the "
+        "pattern, not that the branch adds no caller of any shape (item 117).")
+U117 = ("python3 scripts/check_pipeline.py --added '<regex>' -- <path>...   (lines each open branch added since "
+        "its merge base with HEAD, item 117)")
+CALLS = r"^\s*\(\w+, \w+, \w+\) = f\("
+T117 = "(a, b, c) = f(x)"
+NEW117 = "(d, e, g) = f(y)"
+USAGE117 = "--added usage: python3 scripts/check_pipeline.py --added '<regex>' -- <path>... (item 117)"
+DIFF117 = f"diff --git a/calls.txt b/calls.txt\n--- a/calls.txt\n+++ b/calls.txt\n@@ -0,0 +1 @@\n+{T117}\n"
+
+
+def _calls_repo(tmp_path, text=T117 + "\n"):
+    """A bare origin and a clone (as _repo_with_open_branch): main has calls.txt = `text`, pushed. Local
+    branch `fix` starts there (not pushed). Returns the clone, on main."""
+    origin, repo = tmp_path / "origin.git", tmp_path / "repo"
+    _git(tmp_path, "init", "-q", "--bare", "-b", "main", str(origin))
+    _git(tmp_path, "clone", "-q", str(origin), str(repo))
+    _git(repo, "checkout", "-q", "-b", "main")
+    (repo / "calls.txt").write_text(text, encoding="utf-8")
+    _git(repo, "add", "-A"); _git(repo, "commit", "-q", "-m", "base")
+    _git(repo, "push", "-q", "origin", "main")
+    _git(repo, "branch", "fix")
+    return repo
+
+
+def _commit117(repo, branch, files, push=True):
+    """On `branch`: write each {path: text} (None deletes it), commit, push, and go back to main."""
+    _git(repo, "checkout", "-q", branch)
+    for f, text in files.items():
+        if text is None:
+            (repo / f).unlink()
+        else:
+            (repo / f).write_text(text, encoding="utf-8")
+    _git(repo, "add", "-A"); _git(repo, "commit", "-q", "-m", f"{branch}: change")
+    if push:
+        _git(repo, "push", "-q", "origin", branch)
+    _git(repo, "checkout", "-q", "main")
+
+
+def _sha(repo, rev):
+    return subprocess.run(["git", "rev-parse", rev], cwd=repo, capture_output=True, text=True,
+                          check=True).stdout.strip()
+
+
+def _at117(repo, monkeypatch):
+    """cwd = the repo top (cp._git needs it); the two diff env variables unset."""
+    monkeypatch.chdir(repo)
+    monkeypatch.delenv("GIT_EXTERNAL_DIFF", raising=False)
+    monkeypatch.delenv("GIT_DIFF_OPTS", raising=False)
+
+
+def _f_ii(tmp_path):
+    """F-ii: main edits T; fix adds other.txt and the new line NEW117 after T."""
+    repo = _calls_repo(tmp_path)
+    _commit117(repo, "main", {"calls.txt": "(a, b, _) = f(x)\n"})
+    _commit117(repo, "fix", {"other.txt": "o\n", "calls.txt": f"{T117}\n{NEW117}\n"})
+    return repo
+
+
+@NO_GIT
+def test_added_old_text_counts_0(tmp_path, monkeypatch):
+    """F-i (S1): HEAD edited T; fix only adds other.txt. Tip-to-tip (the C1 bug, M1) would count T as 1."""
+    cp = _cp()
+    repo = _calls_repo(tmp_path)
+    _commit117(repo, "main", {"calls.txt": "(a, b, _) = f(x)\n"})
+    _commit117(repo, "fix", {"other.txt": "o\n"})
+    _at117(repo, monkeypatch)
+    assert cp.added_hits("origin/fix", re.compile(CALLS), ["calls.txt"]) == ({_sha(repo, "origin/fix~1"): []}, None)
+
+
+@NO_GIT
+def test_added_new_line_counts_1(tmp_path, monkeypatch, capsys):
+    """F-ii (S2): a newly added caller counts 1, in-process and through the real CLI dispatch."""
+    cp = _cp()
+    repo = _f_ii(tmp_path)
+    _at117(repo, monkeypatch)
+    base = _sha(repo, "origin/fix~1")
+    res, why = cp.added_k("origin/fix", re.compile(CALLS), ["calls.txt"])
+    assert why is None and res["k"] == 1 and res["hits"] == [("calls.txt", NEW117)] and res["confirm"] is None
+    code, out = _run(repo, "check_pipeline.py", "--added", CALLS, "--", "calls.txt")
+    assert code == 0, out
+    assert out.splitlines() == [f"origin/fix: k = 1 (bases {base[:7]})", f"  origin/fix:calls.txt: {NEW117}"]
+
+
+@NO_GIT
+def test_added_copy_counts_1(tmp_path, monkeypatch):
+    """F-copy (S3): a second copy of T the branch added counts 1 (a text-presence check would say 0)."""
+    cp = _cp()
+    repo = _calls_repo(tmp_path)
+    _commit117(repo, "fix", {"calls.txt": f"{T117}\n{T117}\n"})
+    _at117(repo, monkeypatch)
+    per, why = cp.added_hits("origin/fix", re.compile(CALLS), ["calls.txt"])
+    assert why is None and list(per.values()) == [[("calls.txt", T117)]]
+
+
+@NO_GIT
+def test_added_delete_counts_0(tmp_path, monkeypatch):
+    """F-del (S4): a deleted T is a `-` line and counts 0 (M2: any line after @@ would count it)."""
+    cp = _cp()
+    repo = _calls_repo(tmp_path)
+    _commit117(repo, "fix", {"calls.txt": ""})
+    _at117(repo, monkeypatch)
+    per, why = cp.added_hits("origin/fix", re.compile(CALLS), ["calls.txt"])
+    assert why is None and list(per.values()) == [[]]
+
+
+@NO_GIT
+def test_added_plus_plus_line_counts_once(tmp_path, monkeypatch):
+    """F-pp (S5): an added line `++fy` is one hit; the `+++ b/fy.txt` header is not (M3 gives 0, M3b 2)."""
+    cp = _cp()
+    repo = _calls_repo(tmp_path)
+    _commit117(repo, "fix", {"fy.txt": "++fy\n"})
+    _at117(repo, monkeypatch)
+    per, why = cp.added_hits("origin/fix", re.compile("fy"), ["fy.txt"])
+    assert why is None and list(per.values()) == [[("fy.txt", "++fy")]]
+
+
+@NO_GIT
+def test_added_diff_header_inside_added_line_counts(tmp_path, monkeypatch):
+    """Item 117 round 2 (RI-012): an added line holding `diff --git ` (at column 0, inside other text, or
+    after a form feed) is a `+` line, never a section start; the lines are split on "\\n" only. k = 2
+    (X1 `in`, X2 `lstrip("+")`, X3 `splitlines()` give fewer)."""
+    cp = _cp()
+    repo = _calls_repo(tmp_path)
+    _commit117(repo, "fix", {"calls.txt": f"{T117}\ndiff --git a/q b/q\nx diff --git a/q b/q\n{NEW117}\n",
+                             "ff.txt": f"x\x0cdiff --git a/q b/q\n{NEW117}\n"})
+    _at117(repo, monkeypatch)
+    res, why = cp.added_k("origin/fix", re.compile(CALLS), ["calls.txt", "ff.txt"])
+    assert why is None and res["confirm"] is None
+    assert res["k"] == 2 and res["hits"] == [("calls.txt", NEW117), ("ff.txt", NEW117)]
+
+
+@NO_GIT
+def test_added_rename_counts_with_no_renames(tmp_path, monkeypatch):
+    """F-ren (S6): with diff.renames true, an unchanged rename still shows T as added (M4 gives 0)."""
+    cp = _cp()
+    repo = _calls_repo(tmp_path)
+    _git(repo, "config", "diff.renames", "true")
+    _git(repo, "checkout", "-q", "fix")
+    _git(repo, "mv", "calls.txt", "calls2.txt")
+    _git(repo, "commit", "-q", "-m", "rename"); _git(repo, "push", "-q", "origin", "fix")
+    _git(repo, "checkout", "-q", "main")
+    _at117(repo, monkeypatch)
+    per, why = cp.added_hits("origin/fix", re.compile(CALLS), ["calls.txt", "calls2.txt"])
+    assert why is None and list(per.values()) == [[("calls2.txt", T117)]]
+
+
+@NO_GIT
+def test_added_unrelated_history_not_computed(tmp_path, monkeypatch, capsys):
+    """F-un (S7): an orphan branch has no merge base: not computed, exit 1, never k = 0 (M7)."""
+    cp = _cp()
+    repo = _calls_repo(tmp_path)
+    _git(repo, "checkout", "-q", "--orphan", "other")
+    _git(repo, "rm", "-rfq", ".")
+    (repo / "calls.txt").write_text(f"{T117}\n", encoding="utf-8")
+    _git(repo, "add", "-A"); _git(repo, "commit", "-q", "-m", "orphan")
+    _git(repo, "push", "-q", "origin", "other")
+    _git(repo, "checkout", "-q", "main")
+    _at117(repo, monkeypatch)
+    assert cp.added_hits("origin/other", re.compile(CALLS), ["calls.txt"]) == (None, "no common history with HEAD")
+    assert cp.main(["--added", CALLS, "--", "calls.txt"]) == 1
+    assert capsys.readouterr().out == "origin/other: not computed (no common history with HEAD)\n"
+
+
+@NO_GIT
+@pytest.mark.parametrize("extra, per_fix, per_daily, k", [(False, 0, 1, 0), (True, 1, 2, 1)], ids=["cc", "cc2"])
+def test_added_criss_cross_merge_tree_decides(tmp_path, monkeypatch, extra, per_fix, per_daily, k):
+    """F-cc, F-cc2 (S8, S9), built like test_criss_cross_branch_lists_only_its_own_changes: fix adds T, next
+    is cut from fix and merges main's daily commit, then main merges fix. Two bases; the clean merge-tree
+    decides (M5: one base; M6: k_max)."""
+    cp = _cp()
+    repo = _calls_repo(tmp_path, text="x\n")
+    _commit117(repo, "fix", {"calls.txt": f"x\n{T117}\n"})
+    _git(repo, "branch", "next", "fix")
+    _commit117(repo, "main", {"daily.txt": "d\n"})
+    _git(repo, "checkout", "-q", "next")
+    _git(repo, "merge", "-q", "--no-edit", "main")
+    _commit117(repo, "next", {"n.txt": "n\n", **({"calls.txt": f"x\n{T117}\n{NEW117}\n"} if extra else {})})
+    _git(repo, "merge", "-q", "--no-ff", "--no-edit", "fix")
+    _git(repo, "push", "-q", "origin", "main")
+    fix, daily = _sha(repo, "origin/fix"), _sha(repo, "main^1")
+    _at117(repo, monkeypatch)
+    per, why = cp.added_hits("origin/next", re.compile(CALLS), ["calls.txt"])
+    assert why is None and len(per) == 2
+    assert {b: len(h) for b, h in per.items()} == {fix: per_fix, daily: per_daily}
+    res, why = cp.added_k("origin/next", re.compile(CALLS), ["calls.txt"])
+    assert why is None and res["k"] == k and res["confirm"] == "merge-tree clean"
+
+
+@NO_GIT
+def test_added_no_open_branches(tmp_path, monkeypatch, capsys):
+    """F-n0 (S10): origin has main only: one line, exit 0."""
+    cp = _cp()
+    repo = _calls_repo(tmp_path)
+    _at117(repo, monkeypatch)
+    assert cp.main(["--added", CALLS, "--", "calls.txt"]) == 0
+    assert capsys.readouterr().out == "ADDED: 0 open branches; diff not run (item 117)\n"
+
+
+@NO_GIT
+@pytest.mark.parametrize("var", ["GIT_EXTERNAL_DIFF", "GIT_DIFF_OPTS"])
+def test_added_diff_env_not_computed(tmp_path, monkeypatch, capsys, var):
+    """F-env (S11): a diff env variable set gives one not-computed line, exit 1 (M8)."""
+    cp = _cp()
+    repo = _f_ii(tmp_path)
+    _at117(repo, monkeypatch)
+    monkeypatch.setenv(var, "x")
+    assert cp.main(["--added", CALLS, "--", "calls.txt"]) == 1
+    assert capsys.readouterr().out == f"ADDED: not computed ({var} set) (item 117)\n"
+
+
+@NO_GIT
+def test_added_single_branch_not_computed(tmp_path, monkeypatch, capsys):
+    """F-sb: fetch_coverage not full gives not computed, exit 1."""
+    cp = _cp()
+    repo = _f_ii(tmp_path)
+    _at117(repo, monkeypatch)
+    monkeypatch.setattr(cp, "fetch_coverage", lambda: cp.SINGLE_TEXT)
+    assert cp.main(["--added", CALLS, "--", "calls.txt"]) == 1
+    assert capsys.readouterr().out == f"ADDED: not computed ({cp.SINGLE_TEXT}) (item 117)\n"
+
+
+@NO_GIT
+def test_added_shallow_not_computed(tmp_path, monkeypatch, capsys):
+    """F-sh: a shallow clone gives not computed, exit 1 (M9)."""
+    cp = _cp()
+    repo = _f_ii(tmp_path)
+    _at117(repo, monkeypatch)
+    monkeypatch.setattr(cp, "_is_shallow", lambda: True)
+    assert cp.main(["--added", CALLS, "--", "calls.txt"]) == 1
+    assert capsys.readouterr().out == "ADDED: not computed (shallow clone; run git fetch --unshallow) (item 117)\n"
+
+
+@NO_GIT
+def test_added_lists_main_when_head_behind(tmp_path, monkeypatch, capsys):
+    """F-main (S12): HEAD is a local branch behind origin/main; origin/main is still read (M10: open_branches
+    drops it)."""
+    cp = _cp()
+    repo = _calls_repo(tmp_path)
+    _git(repo, "branch", "work")
+    _commit117(repo, "main", {"calls.txt": f"{T117}\n{NEW117}\n"})
+    _git(repo, "checkout", "-q", "work")
+    _at117(repo, monkeypatch)
+    assert cp.main(["--added", CALLS, "--", "calls.txt"]) == 0
+    out = capsys.readouterr().out
+    assert f"origin/main: k = 1 (bases {_sha(repo, 'work')[:7]})\n  origin/main:calls.txt: {NEW117}\n" in out, out
+
+
+@NO_GIT
+def test_added_path_matching_nothing_not_computed(tmp_path, monkeypatch, capsys):
+    """F-path (C2): a path that matches no file in HEAD would make git diff print nothing (k = 0); not computed."""
+    cp = _cp()
+    repo = _f_ii(tmp_path)
+    _at117(repo, monkeypatch)
+    assert cp.main(["--added", CALLS, "--", "nosuch.txt"]) == 1
+    out = capsys.readouterr().out
+    assert out == "ADDED: not computed (path nosuch.txt matches no file in HEAD) (item 117)\n"
+    assert "origin/fix:" not in out
+
+
+def test_added_usage_errors_exit_2(monkeypatch, capsys):
+    """C5: a bad regex, no `--` or no path: the usage line on stderr, exit 2, no git run."""
+    cp = _cp()
+
+    def no_git(*a):
+        raise AssertionError(f"git run on a usage error: {a}")
+    monkeypatch.setattr(cp, "_git", no_git)
+    for argv in (["--added", "(", "--", "calls.txt"], ["--added", CALLS, "calls.txt"], ["--added", CALLS, "--"]):
+        assert cp.main(argv) == 2, argv
+        cap = capsys.readouterr()
+        assert cap.out == "" and cap.err == USAGE117 + "\n", argv
+
+
+@pytest.mark.parametrize("answers, want", [
+    ({}, "no git"),
+    ({"merge-base": ("", 128)}, "git merge-base failed (exit 128)"),
+    ({"merge-base": ("", 0)}, "git merge-base listed no base"),
+    ({"merge-base": ("b1\n", 0), "diff": ("", 128)}, "git diff failed (exit 128)"),
+], ids=["no-git", "mb-128", "mb-empty", "diff-128"])
+def test_added_git_failures(monkeypatch, answers, want):
+    """C6: each git failure in added_hits is a reason, never a count."""
+    cp = _cp()
+    monkeypatch.setattr(cp, "_git", lambda *a: answers.get(a[0]))
+    assert cp.added_hits("origin/fix", re.compile(CALLS), ["calls.txt"]) == (None, want)
+
+
+@pytest.mark.parametrize("merge, tree_diff, confirm", [
+    (("t\n", 1), None, "confirm not computed (git merge-tree conflict (exit 1))"),
+    (("", 128), None, "confirm not computed (git merge-tree failed (exit 128))"),
+    (None, None, "confirm not computed (no git)"),
+    (("", 0), None, "confirm not computed (git merge-tree gave no tree)"),
+    (("t\n", 0), ("", 128), "confirm not computed (git diff failed (exit 128))"),
+], ids=["conflict", "fail", "no-git", "no-tree", "tree-diff"])
+def test_added_confirm_not_computed(monkeypatch, merge, tree_diff, confirm):
+    """C4: two bases (0 and 1 hits); a confirm that can't be computed keeps k = k_max = 1, never 0 (M12)."""
+    cp = _cp()
+
+    def fake(*a):
+        if a[0] == "merge-base":
+            return "b1\nb2\n", 0
+        if a[0] == "merge-tree":
+            return merge
+        frm = a[1 + len(cp._ADDED_FLAGS)]
+        return {"b1": ("", 0), "b2": (DIFF117, 0)}.get(frm, tree_diff)
+    monkeypatch.setattr(cp, "_git", fake)
+    res, why = cp.added_k("origin/fix", re.compile(CALLS), ["calls.txt"])
+    assert why is None
+    assert (res["k"], res["hits"], res["confirm"]) == (1, [("calls.txt", T117)], confirm)
+    assert {b: len(h) for b, h in res["bases"].items()} == {"b1": 0, "b2": 1}
+
+
+def test_added_branch_read_fails(monkeypatch, capsys):
+    """Missing inputs rows 1-2: no git or a failed branch read: open-branch check not computed, exit 1."""
+    cp = _cp()
+    real = cp._git_ok
+    monkeypatch.delenv("GIT_EXTERNAL_DIFF", raising=False)
+    monkeypatch.delenv("GIT_DIFF_OPTS", raising=False)
+    for answer, why in (((None, "no git"), "no git"),
+                        (("", "git branch failed (exit 128)"), "git branch failed (exit 128)")):
+        monkeypatch.setattr(cp, "_git_ok", lambda *a, ans=answer: ans if a[0] == "branch" else real(*a))
+        assert cp.main(["--added", CALLS, "--", "calls.txt"]) == 1
+        assert capsys.readouterr().out == f"ADDED: open-branch check not computed ({why}) (item 117)\n"
+
+
+def test_added_rule_template_line():
+    """T-117 (S14): once in templates/build-plan.md, right after T-RB; never a stray heading, Suite or Scratch line."""
+    lines = (REPO / "templates/build-plan.md").read_text(encoding="utf-8").splitlines()
+    assert lines.count(T117_TEMPLATE_LINE) == 1
+    assert lines[lines.index(T117_TEMPLATE_LINE) - 1] == RB_TEMPLATE_LINE
+    assert _cp().STRAY_RUN_HEADING.match(T117_TEMPLATE_LINE) is None
+    assert not T117_TEMPLATE_LINE.startswith(("Suite:", "Scratch dir:"))
+
+
+def test_added_docstrings():
+    """D-117 in added_hits' docstring and U-117 in the module docstring (whitespace-normalised)."""
+    cp = _cp()
+    assert D117 in " ".join(cp.added_hits.__doc__.split())
+    assert " ".join(U117.split()) in " ".join(cp.__doc__.split())
