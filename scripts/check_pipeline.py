@@ -5,7 +5,7 @@ Usage: python3 scripts/check_pipeline.py [--today YYYY-MM-DD] [--untracked-from 
        --untracked-from is for tests only; the daily run uses the item-053 constant UNTRACKED_FROM)
        python3 scripts/check_pipeline.py --log <agent> <ID> "<fields>"   (item 045)
        python3 scripts/check_pipeline.py --next-id   (the ID to give a new work item, item 037)
-       python3 scripts/check_pipeline.py --added '<regex>' -- <path>...   (lines each open branch added since its merge base with HEAD, item 117)
+       python3 scripts/check_pipeline.py --added '<regex>' -- <literal path or directory>...   (lines each open branch added since its merge base with HEAD; no globs or pathspec magic, items 117, 121)
 
 Required step files by `Scope:` in request.md (no Scope line = FULL):
   FULL           01 02 03 04 05 06 07
@@ -134,6 +134,13 @@ field of the item's last I2 log line (by file date, then line order), compared a
 line or a malformed last one: no Suite entry (043/045 already report it; an earlier line is never
 used). The check is gated by 084's _rule_seen on the commit that added 05 (SUITE_FROM): a 05 added
 under a rule file without it is listed in RULE NOT SEEN as `judged by no Suite check`.
+Item 122 (RI-006): from MUTANT_ROWS_FROM (124) on, each existing 05 and 06 states its mutant-table row count on
+a column-0 `Mutant rows: <n>` line outside code fences and HTML comments (or `Mutant rows: none (<reason>)`
+when no mutant ran), followed by a blank line and the table; n equals the table's body rows and the runner's
+fenced `ROWS <n>` line, paired in file order (mutant_rows_problems). No marker, a bad value, a marker with no
+table, a row count, repeated id or ROWS mismatch is INCOMPLETE (exit 1); an unreadable file is `<step> mutant
+rows not checked (<why>; item 122)`. The check is gated by 084's _rule_seen on that file (MUTANT_ROWS_FROM):
+a file added under a rule file without it is listed in RULE NOT SEEN as `judged by no Mutant rows check`.
 Item 086 (rule D, RI-010): --log also refuses (exit 2, nothing written) while a later step file 01-06
 of the same item exists in work/<ID>/ (`--log refused: work/<ID>/ already has <files> after <agent>'s
 step; ...`), so a batch of lines written after the build is refused at R1. 07 and other files never
@@ -399,7 +406,7 @@ scripts/check_pipeline.py (item 084)`) keeps them and adds that entry (exit 1). 
 cutoff make no git call. Cost (item 088): HEAD is read once per run (+1 wrapper call); a full pair
 is 3 wrapper calls (log, ls-tree, show) = 6 git processes (each _git also runs rev-parse
 --show-toplevel); early exits make 0, 1 or 2; at most 3 pairs per item (05 TESTS, 05 SUITE, 06
-VERDICT), 5 from ROUND_HEADING_FROM on (05 and 06 ROUND_HEADING, item 091), 7 from SCRATCH_FROM on (05 and 06 SCRATCH_FROM, item 097), 9 from ROUND_BUILD_FROM on (05 and 06 ROUND_BUILD_FROM, item 098; a pair runs only when a check fires). Before 088 a full pair was 4 calls = 8 processes. Known or decided gaps: WHOLE_DIFF_FROM (REAL-DATA FIELD) is not gated (0
+VERDICT), 5 from ROUND_HEADING_FROM on (05 and 06 ROUND_HEADING, item 091), 7 from SCRATCH_FROM on (05 and 06 SCRATCH_FROM, item 097), 9 from ROUND_BUILD_FROM on (05 and 06 ROUND_BUILD_FROM, item 098), 11 from MUTANT_ROWS_FROM on (05 and 06 MUTANT_ROWS_FROM, item 122; a pair runs only when a check fires). Before 088 a full pair was 4 calls = 8 processes. Known or decided gaps: WHOLE_DIFF_FROM (REAL-DATA FIELD) is not gated (0
 items today); the 06 verdict vs last I3 line cross-check stays at CHECKLIST_FROM by decision;
 CHECKLIST_FROM, LOG_CHECK_FROM and their checks stay numeric; --log (write_log) stays numeric, so a
 new log line is never judged by an old rule. The constant counts only at the start of a line, so a
@@ -473,6 +480,15 @@ SCRATCH_FROM = 97
 # Item 098 (RI-010): from this ID on, a 05/06 `## Round N build` heading (ROUND_BUILD_HEADING) outside a read
 # section is INCOMPLETE; the 10th `*_FROM` cutoff, a numeric floor above every item open on 2026-11-24 (098).
 ROUND_BUILD_FROM = 99
+# Item 122 (RI-006): from this ID on 05 and 06 state their mutant-table row count on a `Mutant rows:` line that
+# matches the table under it and the runner's fenced `ROWS <n>` line. It is a numeric floor above every item in
+# work/ on 2026-11-28 (work/ ends at 123, which is open).
+MUTANT_ROWS_FROM = 124
+# Item 122: a `Mutant rows:` value (a count, ASCII digits only, or `none (<non-blank reason>)`), a runner's
+# `ROWS <n>` line (stripped, inside a fence) and a GFM table delimiter row. Each is used with .fullmatch only (RI-012).
+MUTANT_ROWS_VALUE = re.compile(r"[1-9][0-9]*|none \(.*\S.*\)")
+ROWS_LINE = re.compile(r"ROWS ([0-9]+)(?: .*)?")
+TABLE_DELIM = re.compile(r"\|(?:\s*:?-+:?\s*\|)+\s*")
 # Item 097: the basename mkdtemp makes with prefix `<agent>-<ID>-r<round>-` (agent i2 for 05, i3 for 06): 8 chars
 # of `abcdefghijklmnopqrstuvwxyz0123456789_` (CPython Lib/tempfile.py _RandomNameSequence). Used with .fullmatch.
 SCRATCH_NAME = re.compile(r"(i2|i3)-(\d{3})-r\d+-[a-z0-9_]{8}")
@@ -1013,6 +1029,63 @@ def scratch_dir_problems(text, step, item):
     return bad
 
 
+def mutant_rows_problems(text, step):
+    """Item 122 (RI-006): the entries for the `Mutant rows:` markers of a 05/06 text, [] when good. Lines are
+    _md_lines rows (HTML comments dropped). A marker is an "out" line starting at column 0 with `Mutant rows:`;
+    its value (the rest, stripped) must fullmatch MUTANT_ROWS_VALUE (a count or `none (<reason>)`). No marker,
+    or a bad value, returns only those entries. A `none` marker with any other marker or any ROWS line is one
+    entry. Each count marker (ordinal i, 1-based over the count markers) must be followed, after blank "out"
+    lines, by a table: an "out" `|` header line, a TABLE_DELIM row, the body (consecutive "out" `|` lines), then
+    a blank line or the end of the file; the body has as many rows as the count, and their first cells (split
+    on `|` not preceded by `\\`) are distinct. ROWS lines are "in" lines whose stripped text fullmatches
+    ROWS_LINE; there must be one per count marker, paired in file order, with equal numbers (int compare).
+    Known gaps: header and delimiter cell counts are not compared (GFM Example 203: such a table renders as a
+    paragraph); this is a consistency check of marker, table and ROWS, not proof the runner printed the line
+    (02 AGAINST 1); BUILD (the unmutated run) is never a row, by the agent text, not by this check."""
+    rows = _md_lines(text)[0]
+    markers = [(j, line[len("Mutant rows:"):].strip()) for j, (line, state) in enumerate(rows)
+               if state == "out" and line.startswith("Mutant rows:")]
+    if not markers:
+        return [f"{step} has no 'Mutant rows:' line (item 122)"]
+    bad = [f"{step} 'Mutant rows:' value '{v}' is not a count or none (<reason>) (item 122)"
+           for _, v in markers if not MUTANT_ROWS_VALUE.fullmatch(v)]
+    if bad:
+        return bad
+    found = [int(m[1]) for line, state in rows if state == "in" and (m := ROWS_LINE.fullmatch(line.strip()))]
+    counts = [(j, int(v)) for j, v in markers if not v.startswith("none")]
+    if len(counts) < len(markers) and (len(markers) > 1 or found):
+        return [f"{step} has 'Mutant rows: none' and mutant rows (item 122)"]
+    out = []
+    for i, (j, n) in enumerate(counts, 1):
+        k = j + 1
+        while k < len(rows) and rows[k][1] == "out" and not rows[k][0].strip():
+            k += 1
+        table = (k + 1 < len(rows) and rows[k][1] == "out" and rows[k][0].startswith("|")
+                 and rows[k + 1][1] == "out" and TABLE_DELIM.fullmatch(rows[k + 1][0]))
+        body = []
+        if table:
+            k += 2
+            while k < len(rows) and rows[k][1] == "out" and rows[k][0].startswith("|"):
+                body.append(rows[k][0])
+                k += 1
+        if not table or not (k == len(rows) or (rows[k][1] == "out" and not rows[k][0].strip())):
+            out.append(f"{step} 'Mutant rows: {n}' (marker {i}) is not followed by a table (item 122)")
+            continue
+        if len(body) != n:
+            out.append(f"{step} 'Mutant rows: {n}' (marker {i}), table has {len(body)} body rows (item 122)")
+        ids = [re.split(r"(?<!\\)\|", r)[1].strip() for r in body]   # a body row starts with `|`: >= 2 parts
+        twice = sorted({x for x in ids if ids.count(x) > 1})
+        if twice:
+            out.append(f"{step} table under marker {i} repeats id(s) {', '.join(twice)} (item 122)")
+    if len(counts) != len(found):
+        out.append(f"{step} has {len(counts)} 'Mutant rows:' count line(s) and {len(found)} fenced ROWS line(s) "
+                   f"(item 122)")
+    else:
+        out += [f"{step} 'Mutant rows: {n}' (marker {i}) but ROWS line {i} says {r} (item 122)"
+                for i, ((_, n), r) in enumerate(zip(counts, found), 1) if n != r]
+    return out
+
+
 def _unsure(item_dir, step, env, committed):
     """Item 095 (RI-014): True when a gated entry on `step` can't be judged: the clone is shallow
     (env == SHALLOW_TEXT, equality only; no git, a HEAD naming no commit and a failed verify stay strict) and the
@@ -1056,13 +1129,16 @@ def incomplete(item_dir, logs=Path("logs"), env=None, not_seen=None, batch_nc=No
     Item 097: from SCRATCH_FROM on, each existing 05 and 06 gives scratch_dir_problems' entries, gated on that
     file by _rule_seen(SCRATCH_FROM) (not seen: the pair `no Scratch dir check`); an unreadable file is
     `<step> scratch dir not checked (<why>; item 097)`; an absent file gives none (classify reports it).
+    Item 122: from MUTANT_ROWS_FROM on, each existing 05 and 06 gives mutant_rows_problems' entries, gated the
+    same way on MUTANT_ROWS_FROM (not seen: the pair `no Mutant rows check`); an unreadable file is
+    `<step> mutant rows not checked (<why>; item 122)`; an absent file gives none.
     Item 095 (RI-014): `unchecked` is a list of (ID, entry), like not_seen. Where a gate's anchor is not read
     and _unsure(item_dir, step, env, committed) is True (a shallow clone, the step file committed at HEAD or
     HEAD's tree unreadable), the entry goes to `unchecked` instead of the return value: the TIMED entry; the
     TESTS entry only when every own I2 line passes I2_BEFORE (else it is exact and stays); only I2 moves out
     of a format entry, other agents stay; LOG BATCH not computable; Suite; round headings and build-round
     headings (05 and 06, items 091, 098); Scratch
-    dir (05 and 06, item 097); the verdict checks. With `unchecked` None (no caller collects it) nothing moves: strict, never dropped."""
+    dir (05 and 06, item 097); Mutant rows (05 and 06, item 122); the verdict checks. With `unchecked` None (no caller collects it) nothing moves: strict, never dropped."""
     not_seen = [] if not_seen is None else not_seen
 
     def unsure(step):                                       # item 095: only when a caller collects them
@@ -1204,6 +1280,24 @@ def incomplete(item_dir, logs=Path("logs"), env=None, not_seen=None, batch_nc=No
                 seen, sha7 = _rule_seen(item_dir, step, "SCRATCH_FROM", env)   # item 084 gate
                 if seen is False:                           # below SCRATCH_FROM there is no such check
                     not_seen.append((item_dir.name, step, sha7, "SCRATCH_FROM", "097", "no Scratch dir check"))
+                elif unsure(step):    # item 095
+                    unchecked += [(item_dir.name, f) for f in problems]
+                else:
+                    missing += problems + ([sha7] if seen is None and sha7 else [])
+    if int(item_dir.name) >= MUTANT_ROWS_FROM:              # item 122: mutant-table row count, table, ROWS line
+        for step in ("05", "06"):
+            path = item_dir / STEPS[step]
+            if not path.exists():                           # classify reports a missing step file
+                continue
+            body, why = _read(path)
+            if why:
+                missing.append(f"{step} mutant rows not checked ({why}; item 122)")
+                continue
+            problems = mutant_rows_problems(body, step)
+            if problems:
+                seen, sha7 = _rule_seen(item_dir, step, "MUTANT_ROWS_FROM", env)   # item 084 gate
+                if seen is False:                           # below MUTANT_ROWS_FROM there is no such check
+                    not_seen.append((item_dir.name, step, sha7, "MUTANT_ROWS_FROM", "122", "no Mutant rows check"))
                 elif unsure(step):    # item 095
                     unchecked += [(item_dir.name, f) for f in problems]
                 else:
@@ -1833,7 +1927,9 @@ def open_branches(today=None, shallow=None):
 
 
 _ADDED_FLAGS = ("--no-color", "--no-ext-diff", "--no-textconv", "--no-renames", "--default-prefix", "-U0")
-ADDED_USAGE = "--added usage: python3 scripts/check_pipeline.py --added '<regex>' -- <path>... (item 117)"
+_PATHSPEC_ENV = ("GIT_LITERAL_PATHSPECS", "GIT_GLOB_PATHSPECS", "GIT_NOGLOB_PATHSPECS", "GIT_ICASE_PATHSPECS")
+ADDED_USAGE = ("--added usage: python3 scripts/check_pipeline.py --added '<regex>' -- <literal path or directory>... "
+               "(no globs or pathspec magic; items 117, 121)")
 
 
 def _added_lines(a, b, pattern, paths):
@@ -1861,9 +1957,9 @@ def added_hits(ref, pattern, paths):
     `pattern`, as ({base: [(path, text)]}, None) in `git merge-base --all HEAD <ref>` order, or
     (None, reason): "no git", "no common history with HEAD" (exit 1), "git merge-base failed (exit <n>)",
     "git merge-base listed no base", or a diff's reason. Never HEAD's text against the ref's (the C1 bug).
-    Line-based: a call written over two or more lines is not seen, so a 0 means no added line matches the
-    pattern, not that the branch adds no caller of any shape (item 117). Binary files are not read
-    (item 117)."""
+    Line-based: a call written over two or more lines is not seen, so a 0 for a base means no added line in
+    that base's diff matches the pattern, not that the branch adds no caller of any shape (items 117, 121).
+    Binary files are not read (item 117)."""
     out = _git("merge-base", "--all", "HEAD", ref)
     if out is None:
         return None, "no git"
@@ -1914,10 +2010,12 @@ def added_k(ref, pattern, paths):
 
 
 def added_report(args):
-    """Item 117: `--added <regex> -- <path>...`. Usage error: ADDED_USAGE on stderr, exit 2, no git run.
-    Each guard that can't be met prints one `ADDED: ... not computed (...) (item 117)` line, exit 1: a diff
-    env variable set, the branch read, fetch_coverage not "full", a shallow clone, a path matching no file
-    in HEAD (a typo would give a silent 0). Then one line per open remote ref (raw `--no-merged HEAD` list,
+    """Item 117: `--added <regex> -- <literal path or directory>...`. Usage error: ADDED_USAGE on stderr, exit 2,
+    no git run. Each guard that can't be met prints one `ADDED: ... not computed (...) (item 117)` line, exit 1:
+    a diff env variable set, a pathspec env variable in _PATHSPEC_ENV set (item 121), a path that starts with
+    `:` or holds one of `*?[\\` (a glob or pathspec magic, checked before any git call; item 121), the branch
+    read, fetch_coverage not "full", a shallow clone, a path matching no file in HEAD (a typo would give a
+    silent 0). Then one line per open remote ref (raw `--no-merged HEAD` list,
     never open_branches(), which drops origin/main when HEAD is behind), with its hits; exit 1 if any ref
     is not computed, else 0."""
     pattern = None
@@ -1933,6 +2031,15 @@ def added_report(args):
     for var in ("GIT_EXTERNAL_DIFF", "GIT_DIFF_OPTS"):
         if var in os.environ:
             print(f"ADDED: not computed ({var} set) (item 117)")
+            return 1
+    for var in _PATHSPEC_ENV:
+        if var in os.environ:
+            print(f"ADDED: not computed ({var} set) (item 121)")
+            return 1
+    for p in paths:
+        if p.startswith(":") or any(c in p for c in "*?[\\"):
+            print(f"ADDED: not computed (path {p} is a glob or pathspec magic; give literal paths or directories) "
+                  "(item 121)")
             return 1
     out, why = _git_ok("branch", "-r", "--no-merged", "HEAD", "--format=%(refname:short)")
     if why:

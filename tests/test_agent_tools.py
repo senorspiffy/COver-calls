@@ -105,11 +105,27 @@ another item there. A line with no key and no `- ` that lands on an open
 level first opened by a key is an error. Item 115's fixtures were checked
 against PyYAML 6.0.1 and 6.0.3 (SafeLoader, and CSafeLoader where present).
 That does not show that no other file PyYAML rejects passes. This says
-nothing about what Claude Code does with such a file. Not checked (YAML's
-reading not checked): a key or plain line at the content column of an open
-`- ` item after a plain line there (`-` / ` b` / ` c: d`); a line with no
-`: ` at a bare block header's column after its content (`a:` / `  |` /
-`    t` / `  m`).
+nothing about what Claude Code does with such a file.
+
+Item 119: the frontmatter shapes below were measured to disagree with PyYAML.
+Each is pinned by the CASES id named with it. A `kp` id is a known pass and a
+`kf` id a known fail-closed false error. Making one agree is a fix: its id is
+then renamed and its entry here removed, and test_known_disagreements_named
+checks that the ids here and in CASES match. Measured on PyYAML 6.0.1
+(SafeLoader) and 6.0.3 (SafeLoader and CSafeLoader), items 115 and 119. Known
+passes of files PyYAML rejects (every loader raises): a key or plain line at
+the content column of an open `- ` item after a plain line there (`-` / ` b`
+/ ` c: d`, `kp1_plain_then_key_on_open_item`); a line with no `: ` at a bare
+block header's column after its content (`a:` / `  |` / `    t` / `  m`,
+`kp2_plain_at_block_header_col`); a block-scalar content line indented less
+than the first content line but past the header's key (`description: |` /
+`    a` / `  b`, `kp3_block_dedent_inside`); a whitespace-only line before
+block-scalar content with more spaces than the first content line (`a: |` /
+four spaces / `  x`, `kp4_block_blank_wider`). Known fail-closed false errors
+(every loader loads the file): block-scalar content one column past the dash
+of a `- |` item (`hooks:` / `- |` / ` x`, `kf1_block_item_one_col`). That
+does not show that no other file PyYAML rejects passes. This says nothing
+about what Claude Code does with such a file.
 """
 import re
 
@@ -766,6 +782,12 @@ CASES = {
     "pp6_open_item_then_key": (_fm("hooks:", "  -", "    b: c", TOOLS), {"Read", "Write"}, None),
     "kk1_plain_on_map_level": (_fm("hooks:", "  a: x", "  b", TOOLS), None, NO_KEY.format(4)),
     "kk2_plain_on_open_item": (_fm("hooks:", "-", " b", TOOLS), {"Read", "Write"}, None),
+    # Item 119: measured disagreements with PyYAML (kp = known pass, kf = known fail-closed error); making one agree is a fix: rename its id and update the module docstring.
+    "kf1_block_item_one_col": (_fm("hooks:", "- |", " x", TOOLS), None, INDENT.format(4)),
+    "kp1_plain_then_key_on_open_item": (_fm("hooks:", "-", " b", " c: d", TOOLS), {"Read", "Write"}, None),
+    "kp2_plain_at_block_header_col": (_fm("a:", "  |", "    t", "  m", TOOLS), {"Read", "Write"}, None),
+    "kp3_block_dedent_inside": (_fm("description: |", "    a", "  b", TOOLS), {"Read", "Write"}, None),
+    "kp4_block_blank_wider": (_fm("a: |", " " * 4, "  x", TOOLS), {"Read", "Write"}, None),
 }
 
 
@@ -780,6 +802,24 @@ def test_agent_tools_parser(case):
             assert "Bash" not in tools
         if case == "f_bash_specifier":
             assert "Bash" in tools
+
+
+KNOWN_RE = re.compile(r"\bk[pf]\d+_\w+")
+
+
+def test_known_disagreements_named():
+    """Item 119: every kp/kf CASES id is named in the module docstring and back; kp pins a pass, kf an error."""
+    assert __doc__ is not None, "module docstring missing (run without -OO)"
+    pinned = {c for c in CASES if KNOWN_RE.fullmatch(c)}
+    assert pinned, "no kp/kf ids in CASES (item 119 pins kf1, kp1, kp2 until fixed)"
+    named = set(KNOWN_RE.findall(__doc__))
+    assert named == pinned, f"docstring ids != CASES ids: {sorted(named ^ pinned)}"
+    for c in sorted(pinned):
+        tools, error = CASES[c][1:]
+        if c.startswith("kp"):
+            assert (tools, error) == ({"Read", "Write"}, None), f"kp entry expects an error: {c}"
+        else:
+            assert tools is None and error is not None, f"kf entry expects a pass: {c}"
 
 
 SIX = "Read, Write, Glob, Grep, WebSearch, WebFetch"

@@ -23,10 +23,16 @@ FIELDS = {"R1": "brief written | 0", "R2": "3 for / 3 against | languages: N/A",
 I2_BEFORE_FIELD = "1 files changed | tests 1/1"
 
 
+def _mutant_line(item):
+    """Item 122: a fixture's good `Mutant rows:` line for its 05/06, from MUTANT_ROWS_FROM (124) on."""
+    return "Mutant rows: none (fixture)\n" if item.isdigit() and int(item) >= 124 else ""
+
+
 def _scratch_line(step, item):
-    """Item 097: a fixture's good `Scratch dir:` line for its 05 (i2) or 06 (i3), from SCRATCH_FROM (97) on."""
-    return f"Scratch dir: /tmp/x/scratchpad/{'i2' if step == '05' else 'i3'}-{item}-r1-ab_cd123\n" \
-        if item.isdigit() and int(item) >= 97 else ""
+    """Item 097: a fixture's good `Scratch dir:` line for its 05 (i2) or 06 (i3), from SCRATCH_FROM (97) on.
+    Item 122: plus the good `Mutant rows:` line (_mutant_line) from MUTANT_ROWS_FROM (124) on."""
+    return (f"Scratch dir: /tmp/x/scratchpad/{'i2' if step == '05' else 'i3'}-{item}-r1-ab_cd123\n"
+            if item.isdigit() and int(item) >= 97 else "") + _mutant_line(item)
 
 
 def _field(agent, item):
@@ -284,10 +290,14 @@ def test_complete_needs_a1_result(tmp_path):
     assert "OPEN BRANCHES" not in out   # not a git repo: branch scan skipped
 
 
+def _git_env():
+    """The environment every fixture git command runs with: fixed author, no global or system config (item 123)."""
+    return {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
+            "GIT_COMMITTER_EMAIL": "t@t", "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+
+
 def _git(cwd, *args):
-    env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
-           "GIT_COMMITTER_EMAIL": "t@t", "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
-    subprocess.run(["git", *args], cwd=cwd, env=env, check=True, capture_output=True)
+    subprocess.run(["git", *args], cwd=cwd, env=_git_env(), check=True, capture_output=True)
 
 
 def _root(repo):
@@ -3462,14 +3472,106 @@ def test_log_plan_only_round_zero_counts(tmp_path):
     assert _written(tmp_path, "I1", "999") and _written(tmp_path, "I2", "999")
 
 
+LIST_CMD_123 = "git status --porcelain --no-renames -uall -- . ':!work' ':!logs'"
+COUNT_CMD_123 = LIST_CMD_123 + " | grep -c ."
+RENAME_PHRASE_123 = "a renamed file counts 1 for each of its old and new paths outside work/ and logs/"
+
+
 def test_zero_count_rule_texts():
     """Item 118: i2-builder says a no-code round logs `0 files changed` only with `git exit 0`; i1-reviewer says a
-    plan-only round ends `0 files planned`."""
+    plan-only round ends `0 files planned`. Item 123: one all-entries count with --no-renames; old prefix greps gone."""
     text = (REPO / ".claude/agents/i2-builder.md").read_text(encoding="utf-8")
     assert ("logs `0 files changed`, never the plan's or an earlier round's count" in text
             and "git exit 0" in text and "(item 118)" in text)
+    assert LIST_CMD_123 + '; echo "git exit $?"' in text
+    assert text.count(COUNT_CMD_123) == 1
+    assert RENAME_PHRASE_123 in text
+    assert "(item 123)" in text
+    assert "grep -c '^??'" not in text
+    assert "grep -c '^ M'" not in text
     text = (REPO / ".claude/agents/i1-reviewer.md").read_text(encoding="utf-8")
     assert "A plan-only round" in text and "0 files planned" in text and "(item 118)" in text
+
+
+def _count_repo(tmp_path):
+    """A committed fixture repo with a/A, a/B, work/W, logs/L (item 123)."""
+    repo = tmp_path / "repo"
+    (repo / "a").mkdir(parents=True)
+    (repo / "work").mkdir()
+    (repo / "logs").mkdir()
+    _git(repo, "init", "-q")
+    (repo / "a" / "A").write_text("A\n", encoding="utf-8")
+    (repo / "a" / "B").write_text("B\n", encoding="utf-8")
+    (repo / "work" / "W").write_text("W\n", encoding="utf-8")
+    (repo / "logs" / "L").write_text("L\n", encoding="utf-8")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "base")
+    return repo
+
+
+@NO_GIT
+@pytest.mark.parametrize("case, want", [
+    ("rm-edit", 2), ("git-rm-edit", 2), ("mv-edit", 3), ("git-mv-edit", 3), ("git-mv-copies-config", 3),
+    ("git-mv-from-work", 1), ("edit-work-logs-only", 0),
+], ids=["rm-edit", "git-rm-edit", "mv-edit", "git-mv-edit", "git-mv-copies-config", "git-mv-from-work",
+        "edit-work-logs-only"])
+def test_count_command_counts_deletes_and_renames(tmp_path, case, want):
+    """Item 123: the exact count command in i2-builder step 4 counts a delete, each side of a rename (any rename
+    config) and nothing under work/ or logs/. Measured shapes: 05 S1 c1-c5, c9, c11 (git 2.43.0)."""
+    text = (REPO / ".claude/agents/i2-builder.md").read_text(encoding="utf-8")
+    assert text.count(COUNT_CMD_123) == 1
+    repo = _count_repo(tmp_path)
+    edit_b = lambda: (repo / "a" / "B").write_text("B\nedited\n", encoding="utf-8")
+    if case == "rm-edit":
+        (repo / "a" / "A").unlink()
+        edit_b()
+    elif case == "git-rm-edit":
+        _git(repo, "rm", "-q", "a/A")
+        edit_b()
+    elif case == "mv-edit":
+        (repo / "a" / "A").rename(repo / "a" / "C")
+        edit_b()
+    elif case in ("git-mv-edit", "git-mv-copies-config"):
+        if case == "git-mv-copies-config":
+            _git(repo, "config", "status.renames", "copies")
+            _git(repo, "config", "diff.renames", "copies")
+        _git(repo, "mv", "a/A", "a/C")
+        edit_b()
+    elif case == "git-mv-from-work":
+        _git(repo, "mv", "work/W", "a/W")
+    elif case == "edit-work-logs-only":
+        with open(repo / "work" / "W", "a", encoding="utf-8") as f:
+            f.write("more\n")
+        with open(repo / "logs" / "L", "a", encoding="utf-8") as f:
+            f.write("more\n")
+    else:
+        raise AssertionError(f"unknown case {case}")
+    r = subprocess.run(LIST_CMD_123, shell=True, cwd=repo, env=_git_env(), capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    c = subprocess.run(COUNT_CMD_123, shell=True, cwd=repo, env=_git_env(), capture_output=True, text=True)
+    assert c.stdout == f"{want}\n", (r.stdout, c.stdout)
+
+
+@NO_GIT
+@pytest.mark.parametrize("case", ["no-git", "unknown-option"], ids=["no-git", "unknown-option"])
+def test_count_command_fails_closed(tmp_path, case):
+    """Item 123: with no git on PATH, or a git that rejects an option (an old git without --no-renames), the
+    listing exits non-zero; the count alone then reads 0, which is why step 4 has the exit pasted every round."""
+    if case == "no-git":
+        empty = tmp_path / "empty-path"
+        empty.mkdir()
+        env = {**_git_env(), "PATH": str(empty)}
+        r = subprocess.run(LIST_CMD_123, shell=True, cwd=tmp_path, env=env, capture_output=True, text=True)
+        assert r.returncode != 0, (r.stdout, r.stderr)
+    else:
+        repo = _count_repo(tmp_path)
+        bad = LIST_CMD_123.replace("--no-renames", "--no-such-option")
+        assert bad != LIST_CMD_123
+        r = subprocess.run(bad, shell=True, cwd=repo, env=_git_env(), capture_output=True, text=True)
+        assert r.returncode != 0, (r.stdout, r.stderr)
+        c = subprocess.run(bad + " | grep -c .", shell=True, cwd=repo, env=_git_env(), capture_output=True,
+                           text=True)
+        assert c.stdout == "0\n", (c.stdout, c.stderr)
 
 
 @pytest.mark.parametrize("team, agent, fields, steps, verdict", [
@@ -3817,14 +3919,17 @@ def test_two_suite_lines_are_incomplete(tmp_path):
 
 def test_unfilled_template_suite_line_is_incomplete(tmp_path):
     """S7: 05 is templates/build-report.md as shipped: its placeholder is not the field. Item 097 (N9): its
-    unfilled `Scratch dir:` placeholder is an entry too (the good line _suite_item adds does not hide it)."""
+    unfilled `Scratch dir:` placeholder is an entry too (the good line _suite_item adds does not hide it).
+    Item 122 (T0): so is its unfilled `Mutant rows:` placeholder (rule c; the good fixture line does not hide it)."""
     template = (REPO / "templates" / "build-report.md").read_text(encoding="utf-8")
     _suite_item(tmp_path, template)
     _, inc = _inc(tmp_path)
     holder = [l for l in template.splitlines() if l.startswith("Suite:")][0][len("Suite:"):].strip()
     scratch = [l for l in template.splitlines() if l.startswith("Scratch dir:")][0][len("Scratch dir:"):].strip()
+    mutant = [l for l in template.splitlines() if l.startswith("Mutant rows:")][0][len("Mutant rows:"):].strip()
     assert inc == (f"INCOMPLETE: 151 ({_mismatch(holder, '1 passed in 0.01s')}; 05 Scratch dir '{scratch}' is not "
-                   f"the mkdtemp form (item 097))")
+                   f"the mkdtemp form (item 097); 05 'Mutant rows:' value '{mutant}' is not a count or none "
+                   f"(<reason>) (item 122))")
 
 
 def test_suite_with_no_i2_line_adds_no_suite_entry(tmp_path):
@@ -4303,10 +4408,12 @@ def test_unreadable_06(tmp_path):
     inc = _pick1(out, "INCOMPLETE:")[0]
     assert ("150 (06 not checked (work/150/06-verification.md unreadable; item 089); no log line for I3; 06 round "
             "headings not checked (work/150/06-verification.md unreadable; item 091); 06 scratch dir not checked "
-            "(work/150/06-verification.md unreadable; item 097))") in inc, out   # 091: >= 92; 097: >= 97
+            "(work/150/06-verification.md unreadable; item 097); 06 mutant rows not checked "
+            "(work/150/06-verification.md unreadable; item 122))") in inc, out   # 091: >= 92; 097: >= 97; 122: >= 124
     assert ("151 (06 not checked (work/151/06-verification.md unreadable; item 089); 06 round headings not checked "
             "(work/151/06-verification.md unreadable; item 091); 06 scratch dir not checked "
-            "(work/151/06-verification.md unreadable; item 097))") in inc, out
+            "(work/151/06-verification.md unreadable; item 097); 06 mutant rows not checked "
+            "(work/151/06-verification.md unreadable; item 122))") in inc, out
     assert "151: UNREADABLE (work/151/06-verification.md unreadable)" in lines, out
 
 
@@ -4410,7 +4517,8 @@ def test_unreadable_05_at_suite_check(tmp_path):
     inc = _pick1(out, "INCOMPLETE:")[0]
     assert ("150 (05 not checked (work/150/05-build-report.md unreadable; item 089); 05 round headings not "
             "checked (work/150/05-build-report.md unreadable; item 091); 05 scratch dir not checked "
-            "(work/150/05-build-report.md unreadable; item 097))") in inc, out   # 091: 150 >= 92; 097: >= 97
+            "(work/150/05-build-report.md unreadable; item 097); 05 mutant rows not checked "
+            "(work/150/05-build-report.md unreadable; item 122))") in inc, out   # 091: 150 >= 92; 097: >= 97; 122: >= 124
     assert "not computable: 150: work/150/05-build-report.md unreadable" in _pick1(out, "LOG BATCH:")[0], out
 
 
@@ -5512,9 +5620,19 @@ def _se_scratch(step):
     return setup
 
 
+def _se_mutant(step):
+    def setup(tmp_path, cp):                                # item 122 (C5): the Mutant rows `elif unsure` branch
+        d = _rh_item(tmp_path)
+        f = d / cp.STEPS[step]
+        _se_edit(f, _se_line(f, "Mutant rows:"))
+        return d, None, f"{step} has no 'Mutant rows:' line (item 122)"
+    return setup
+
+
 SE_CASES = [("timed05", "05", _se_timed05), ("batch05", "05", _se_batch05), ("suite05", "05", _se_suite05),
             ("rh05", "05", _se_rh05), ("rh06", "06", _se_rh06), ("scratch05", "05", _se_scratch("05")),
-            ("scratch06", "06", _se_scratch("06")), ("timed05alt", "05", _se_timed05)]
+            ("scratch06", "06", _se_scratch("06")), ("timed05alt", "05", _se_timed05),
+            ("mutant05", "05", _se_mutant("05")), ("mutant06", "06", _se_mutant("06"))]
 SE_ALT_I2 = "2 files changed | tests 3 passed in 0.02s"  # item 108: a second I2 field, patched per test
 SE_PARAMS = [pytest.param(case, step, setup, mode, id=f"{case}-{mode}")
              for case, step, setup in SE_CASES for mode in ("shallow", "nogit")]
@@ -5522,14 +5640,15 @@ SE_PARAMS = [pytest.param(case, step, setup, mode, id=f"{case}-{mode}")
 
 @pytest.mark.parametrize("case, step, setup, mode", SE_PARAMS)
 def test_shallow_elif_branch_goes_to_unchecked(tmp_path, monkeypatch, case, step, setup, mode):
-    """Item 101: unit tests of `incomplete` for the TIMED, LOG BATCH, Suite, round-heading and Scratch dir
+    """Item 101: unit tests of `incomplete` for the TIMED, LOG BATCH, Suite, round-heading, Scratch dir and Mutant rows
     `elif unsure` branches (095/097). Shallow, with only the gated step file committed: the one entry is in
     `unchecked`, not returned; env "no git": it is returned (strict) and `unchecked` stays empty.
     The printed INCOMPLETE NOT CHECKED line and `committed` from `_head_work_files` stay with 095 M5/M11.
     Item 108: the timed05 cases read the I2 field back from the fixture log and derive their edits from FIELDS;
     timed05alt patches FIELDS['I2']."""
     cp = _cp()
-    for cutoff in (cp.SUITE_FROM, cp.TIMED_FROM, cp.ROUND_HEADING_FROM, cp.SCRATCH_FROM, cp.ROUND_BUILD_FROM):
+    for cutoff in (cp.SUITE_FROM, cp.TIMED_FROM, cp.ROUND_HEADING_FROM, cp.SCRATCH_FROM, cp.ROUND_BUILD_FROM,
+                   cp.MUTANT_ROWS_FROM):
         assert int(RH_ID) >= cutoff, cutoff                 # RI-001: the fixture ID clears every cutoff
     if case == "timed05alt":
         monkeypatch.setitem(FIELDS, "I2", SE_ALT_I2)
@@ -5807,6 +5926,273 @@ def test_scratch_dir_gate_follows_rule_file_of_05_commit(tmp_path, seen):
         assert _pick(out, "INCOMPLETE:") == "INCOMPLETE: none", out
         assert _pick(out, "RULE NOT SEEN:") == (f"RULE NOT SEEN: {RH_ID} (05 added in {root[:7]} without "
                                                 "SCRATCH_FROM (097): judged by no Scratch dir check; item 084)"), out
+
+
+# Item 122 (RI-006): from MUTANT_ROWS_FROM (124) on, 05 and 06 state their mutant-table row count on a column-0
+# `Mutant rows:` line that matches the table under it and the runner's fenced `ROWS <n>` line.
+def _mr_table(ids):
+    """A GFM mutant table whose body rows have the first cells `ids`, in order."""
+    return "| Id | Mutant | Result |\n|---|---|---|\n" + "".join(f"| {i} | m | killed |\n" for i in ids)
+
+
+def _mr_ids(n):
+    return [f"S{k}" for k in range(1, n + 1)]
+
+
+def _mr_fence(*lines):
+    """A runner-output fence holding `lines` (each a full line, e.g. `ROWS 3 OK 3`)."""
+    return "```\nENV True /tmp/pyc\n" + "".join(f"{l}\n" for l in lines) + "```\n"
+
+
+def _mr(n, ids=None, rows=None):
+    """Marker n, a blank line, the table (ids, default S1..Sn), a blank line, then the fence (`ROWS <rows>`)."""
+    ids = _mr_ids(n) if ids is None else ids
+    return f"Mutant rows: {n}\n\n{_mr_table(ids)}\n" + (_mr_fence(f"ROWS {rows} OK {rows}") if rows is not None else "")
+
+
+def _mr_e2(n, m, i=1, step="05"):
+    return f"{step} 'Mutant rows: {n}' (marker {i}), table has {m} body rows (item 122)"
+
+
+def _mr_e1(n, i=1, step="05"):
+    return f"{step} 'Mutant rows: {n}' (marker {i}) is not followed by a table (item 122)"
+
+
+def _mr_h1(k, r, step="05"):
+    return f"{step} has {k} 'Mutant rows:' count line(s) and {r} fenced ROWS line(s) (item 122)"
+
+
+def _mr_h2(n, i, r, step="05"):
+    return f"{step} 'Mutant rows: {n}' (marker {i}) but ROWS line {i} says {r} (item 122)"
+
+
+def _mr_c(v, step="05"):
+    return f"{step} 'Mutant rows:' value '{v}' is not a count or none (<reason>) (item 122)"
+
+
+MR_NONE = "05 has no 'Mutant rows:' line (item 122)"
+MR_D = "05 has 'Mutant rows: none' and mutant rows (item 122)"
+MR_TEMPLATE_LINE = "Mutant rows: <n from the runner's fenced ROWS line; or none (<reason>)>"
+MR_CASES = [
+    ("a", "05", "x\n" + _mr(3, rows=3), []),
+    ("b", "05", _mr(24, ids=_mr_ids(23), rows=24), [_mr_e2(24, 23)]),
+    ("c", "05", _mr(23, rows=24), [_mr_h2(23, 1, 24)]),
+    ("d", "05", _mr(23), [_mr_h1(1, 0)]),
+    ("e", "05", f"{_mr_table(_mr_ids(3))}\n{_mr_fence('ROWS 3')}", [MR_NONE]),
+    ("f", "05", "x\nSuite: 1 passed\n", [MR_NONE]),
+    ("g", "05", "x\nMutant rows: none (docs only)\n", []),
+    ("h", "05", "Mutant rows: none (docs only)\n" + _mr_fence("ROWS 3"), [MR_D]),
+    ("i", "05", "Mutant rows: 3\n\n" + _mr_fence("| S1 |", "| S2 |", "| S3 |", "ROWS 3"), [_mr_e1(3)]),
+    ("j", "05", _mr(23, rows=23) + _mr(10, rows=10), []),
+    ("k", "05", _mr(23) + _mr(10) + _mr_fence("ROWS 10") + _mr_fence("ROWS 23"),
+     [_mr_h2(23, 1, 10), _mr_h2(10, 2, 23)]),
+    ("l", "05", _mr(3, ids=["S1", "S8", "S8"], rows=3), ["05 table under marker 1 repeats id(s) S8 (item 122)"]),
+    ("m", "05", _mr(3) + "ROWS 3\n", [_mr_h1(1, 0)]),
+    ("n", "05", _mr(3) + _mr_fence("x ROWS 3"), [_mr_h1(1, 0)]),
+    ("o", "05", _mr(3, rows=3).replace("Mutant rows: 3", "Mutant rows: 0"), [_mr_c("0")]),
+    ("p", "05", f"Mutant rows: 3\n\n{_mr_table(_mr_ids(3))}after the table\n\n{_mr_fence('ROWS 3')}", [_mr_e1(3)]),
+    ("q-a", "06", "x\n" + _mr(3, rows=3), []),
+    ("q-f", "06", "x\n", ["06 has no 'Mutant rows:' line (item 122)"]),
+    ("r", "05", "## Test output (pasted, not summarized)\n" + _mr(3, rows=3)
+     + "## Test output (round 2, pasted)\n" + _mr(4, rows=4), []),
+    ("t", "05", "Mutant rows: none ()\n", [_mr_c("none ()")]),
+    ("u", "05", f"Mutant rows: 2\n\n| S1 |\n| S2 |\n| S3 |\n\n{_mr_fence('ROWS 2')}", [_mr_e1(2)]),
+    ("v", "05", "Mutant rows: ٣\n", [_mr_c("٣")]),
+    ("v2", "05", "Mutant rows: 1٣\n", [_mr_c("1٣")]),
+    ("v3", "05", _mr(3) + _mr_fence("ROWS ٣"), [_mr_h1(1, 0)]),
+    ("w", "05", "Mutant rows: 3\n\n" + _mr_table(["S1\\|a", "S1\\|b", "S2"]) + "\n" + _mr_fence("ROWS 3"), []),
+    ("x", "05", "Mutant rows: none (a)\nMutant rows: none (b)\n", [MR_D]),
+    ("x2", "05", "Mutant rows: none (docs only)\n" + _mr(3), [MR_D]),
+    ("y", "05", "Mutant rows: 2\n\nprose line\n|---|---|---|\n| S1 | m | killed |\n| S2 | m | killed |\n\n"
+     + _mr_fence("ROWS 2"), [_mr_e1(2)]),
+    ("z1", "05", "x\n```\nMutant rows: none (quoted)\n```\n", [MR_NONE]),
+    ("z2", "05", f"Mutant rows: 2\n\n{_mr_table(_mr_ids(2))}\n```\n    ROWS 2\n```\n", []),
+    ("z3", "05", f"```\nROWS 2\n```\n\nMutant rows: 2\n\n{_mr_table(_mr_ids(2))}", []),
+    ("z3b", "05", f"```\nROWS 2\n```\n\nMutant rows: 2\n\n{_mr_table(_mr_ids(2))}".rstrip("\n"), []),
+    ("z4", "05", "x\nMutant rows: 2\n\n", [_mr_e1(2), _mr_h1(1, 0)]),
+    ("z5", "05", "Mutant rows: 2\n\n| S1 |", [_mr_e1(2), _mr_h1(1, 0)]),
+    ("z6", "05", "Mutant rows: 2\n\n" + _mr_table(_mr_ids(2)).replace("|---|---|---|", "|---|---|---|x") + "\n"
+     + _mr_fence("ROWS 2"), [_mr_e1(2)]),
+    ("z7", "05", _mr(2) + _mr_fence("ROWS 2x"), [_mr_h1(1, 0)]),
+    ("z8", "05", _mr(2).replace("|---|---|---|", "|:---|---:|:---:|") + _mr_fence("ROWS 2"), []),
+    ("z9", "05", _mr(2).replace("|---|---|---|", "|---|---|---| ") + _mr_fence("ROWS 2"), []),
+    ("z10", "05", _mr(2).replace("|---|---|---|", "||||") + _mr_fence("ROWS 2"), [_mr_e1(2)]),
+    ("z11", "05", _mr(2) + _mr_fence("ROWS 02"), []),
+    ("z12", "05", "x\n  Mutant rows: 2\n", [MR_NONE]),
+    ("z13", "05", _mr(100, rows=100), []),
+    ("z14", "05", "Mutant rows: none x)\n", [_mr_c("none x)")]),
+    ("z15", "05", "Mutant rows: none ( padded )\n", []),
+    ("z16", "05", _mr(2).replace("|---|---|---|", "| --- | --- | --- |") + _mr_fence("ROWS 2"), []),
+    ("z17", "05", _mr(2).replace("|---|---|---|", "|\t---\t|---|---|\t") + _mr_fence("ROWS 2"), []),
+    ("z18", "05", _mr(2) + _mr_fence("ROWS  2"), [_mr_h1(1, 0)]),
+    ("z19", "05", _mr(2) + _mr_fence("ROWS 2\t"), []),
+    ("z20", "05", _mr(2).replace("Mutant rows: 2\n", "Mutant rows: 2 \n") + _mr_fence("ROWS 2"), []),
+    ("z21", "05", _mr(2).replace("Mutant rows: 2\n\n", "Mutant rows: 2\n") + _mr_fence("ROWS 2"), []),
+    ("z22", "05", _mr(4, ids=["S9", "S9", "S1", "S1"], rows=4),
+     ["05 table under marker 1 repeats id(s) S1, S9 (item 122)"]),
+]
+
+
+@pytest.mark.parametrize("step, text, want", [c[1:] for c in MR_CASES], ids=[c[0] for c in MR_CASES])
+def test_mutant_rows_fixtures(step, text, want):
+    """Item 122 T1: mutant_rows_problems on each fixture text gives exactly the expected list (03 (a)-(s), 04
+    (t)-(w); v2/v3 add the non-ASCII digit after a valid first digit and on the ROWS line; round 2 (06 r1):
+    x/x2 a `none` marker with another marker and no ROWS line (rule d), y a prose line in the header's place
+    (rule e1)); round 3 (A1 FAIL 2026-11-29): z1 a marker only inside a fence is no marker (rule a "out"), z2 an
+    indented fenced ROWS line counts (rule g "stripped"), z3/z3b a table as the last lines, with and without a
+    trailing newline, ends at the end of the file (rule e); z4 a count marker with only blank lines after it, z5 a
+    header as the last line, z6 a delimiter row with text after its last `|` (rule e: end-of-file bounds, `not
+    table`, TABLE_DELIM.fullmatch)); round 4 (06 r3): z7 `ROWS 2x` (ROWS_LINE tail needs a space), z8 colons,
+    z9 trailing space, z10 `||||` (TABLE_DELIM `:?`, `\\s*`, `-+`), z11 `ROWS 02` equals marker 2 (int compare), z12
+    an indented marker is no marker (column 0); z13-z22 the other regex and rule parts of the round 4 list (3-digit
+    count, `\\(`, padded reason, spaced and tab delimiters, `ROWS  2`, `ROWS 2<tab>`, a marker with a trailing
+    space, a table right under its marker, two repeated ids in sorted order)."""
+    assert _cp().mutant_rows_problems(text, step) == want
+
+
+def test_mutant_rows_template_line_is_rule_c():
+    """Item 122 T1 (s): the unfilled build-report template as a 05 gives the rule c entry only."""
+    template = (REPO / "templates" / "build-report.md").read_text(encoding="utf-8")
+    assert _cp().mutant_rows_problems(template, "05") == [_mr_c(MR_TEMPLATE_LINE[len("Mutant rows: "):])]
+
+
+def _mr_item(root, body, step="05", item=RH_ID):
+    """A complete item (_rh_item) whose 05 or 06 has its fixture `Mutant rows:` line replaced by `body`."""
+    d = _rh_item(root, item=item)
+    f = d / STEP_NAMES[step]
+    kept = [l for l in f.read_text(encoding="utf-8").splitlines(keepends=True) if not l.startswith("Mutant rows:")]
+    f.write_text("".join(kept) + body, encoding="utf-8")
+    return d
+
+
+@pytest.mark.parametrize("step, body, entry", [
+    ("05", _mr(24, ids=_mr_ids(23), rows=24), _mr_e2(24, 23)),
+    ("06", "", "06 has no 'Mutant rows:' line (item 122)"),
+], ids=["05-b", "06-f"])
+def test_mutant_rows_incomplete_05_06(tmp_path, step, body, entry):
+    """Item 122 T2: shape (b) in 05 and shape (f) in 06 through check_pipeline's INCOMPLETE line, exit 1."""
+    _mr_item(tmp_path, body, step=step)
+    code, inc, out = _rh_inc(tmp_path)
+    assert inc == f"INCOMPLETE: {RH_ID} ({entry})" and code == 1, out
+
+
+@pytest.mark.parametrize("item, entry", [("124", True), ("123", False)], ids=["FROM", "FROM-1"])
+def test_mutant_rows_cutoff_boundary(tmp_path, item, entry):
+    """Item 122 T3: shape (f) at MUTANT_ROWS_FROM (124) is an entry; at 123 (>= every other cutoff) no check."""
+    cp = _cp()
+    assert cp.MUTANT_ROWS_FROM == 124
+    for cutoff in (cp.SUITE_FROM, cp.TIMED_FROM, cp.ROUND_HEADING_FROM, cp.SCRATCH_FROM, cp.ROUND_BUILD_FROM):
+        assert 123 >= cutoff, cutoff                        # RI-001: only MUTANT_ROWS_FROM decides 123
+    _mr_item(tmp_path, "", item=item)
+    code, inc, out = _rh_inc(tmp_path)
+    want = f"INCOMPLETE: 124 ({MR_NONE})" if entry else "INCOMPLETE: none"
+    assert inc == want, out
+
+
+@NO_GIT
+@pytest.mark.parametrize("seen", [False, True], ids=["G-not-seen", "G-seen"])
+def test_mutant_rows_gate_follows_rule_file_of_05_commit(tmp_path, seen):
+    """Item 122 T4: shape (f) in 05 added in a commit whose rule file has no MUTANT_ROWS_FROM: RULE NOT SEEN, no
+    entry (item 084 gate). With the constant there: the INCOMPLETE entry and RULE NOT SEEN none."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "main")
+    rules = ("TESTS_FORMAT_FROM = 76\nVERDICT_FROM = 71\nSUITE_FROM = 87\nTIMED_FROM = 90\nROUND_HEADING_FROM = 92\n"
+             "SCRATCH_FROM = 97\nROUND_BUILD_FROM = 99\n")
+    _write(repo, "scripts/check_pipeline.py", rules + ("MUTANT_ROWS_FROM = 124\n" if seen else ""))
+    _mr_item(repo, "")
+    root = _commit(repo, "150 built")
+    _, out = _run(repo, "check_pipeline.py", "--untracked-from", root, "--today", RH_DAY)
+    if seen:
+        assert _pick(out, "INCOMPLETE:") == f"INCOMPLETE: {RH_ID} ({MR_NONE})", out
+        assert _pick(out, "RULE NOT SEEN:") == "RULE NOT SEEN: none", out
+    else:
+        assert _pick(out, "INCOMPLETE:") == "INCOMPLETE: none", out
+        assert _pick(out, "RULE NOT SEEN:") == (f"RULE NOT SEEN: {RH_ID} (05 added in {root[:7]} without "
+                                                "MUTANT_ROWS_FROM (122): judged by no Mutant rows check; item 084)"), out
+
+
+def test_mutant_rows_unreadable_05_not_checked(tmp_path):
+    """Item 122 T5 (C4): a non-UTF-8 05 is `05 mutant rows not checked (<why>; item 122)` and is on UNREADABLE."""
+    d = _rh_item(tmp_path)
+    (d / "05-build-report.md").write_bytes(b"Mutant rows: \xff\n")
+    code, inc, out = _rh_inc(tmp_path)
+    path = f"work/{RH_ID}/05-build-report.md"
+    assert f"05 mutant rows not checked ({path} unreadable; item 122)" in inc, out
+    assert f"UNREADABLE: {path} (not UTF-8 at byte 13)" in out.splitlines(), out
+    assert code == 1, out
+
+
+def test_mutant_rows_absent_step_file_no_entry(tmp_path):
+    """Item 122 T5: an item with 01-04 only has no 05/06, so no Mutant rows entry (classify reports it)."""
+    _item(tmp_path, RH_ID, ALL[:4], date=RH_DAY)
+    _, inc, out = _rh_inc(tmp_path)
+    assert "Mutant rows" not in inc and "mutant rows" not in inc, out
+
+
+def test_mutant_rows_no_anchor_env_is_strict(tmp_path):
+    """Item 122 T5: with env set (no git, shallow, ...) _rule_seen reads no anchor and the rule applies."""
+    cp = _cp()
+    d = _mr_item(tmp_path, "")
+    assert MR_NONE in cp.incomplete(d, logs=tmp_path / "logs", env="no git")
+
+
+def _mr_replay(item, header, marker):
+    """Item 122 T6: work/<item>/05 read now, with `marker` + a blank line inserted above its one `header` line."""
+    text = (REPO / "work" / item / "05-build-report.md").read_text(encoding="utf-8")
+    assert text.splitlines().count(header) == 1, (item, header)
+    return text.replace(header + "\n", f"{marker}\n\n{header}\n", 1)
+
+
+MR_114_HEADER = "| Id | Before → After | Must fail (03) | Failed (measured) | Outcome | pytest line |"
+MR_115_HEADER = "| Row | n failed | Failed ids by class | Classes | lost vs 114/05 | Result | pytest line |"
+
+
+@pytest.mark.parametrize("item, header, marker, want", [
+    ("114", MR_114_HEADER, "Mutant rows: 24", [_mr_e2(24, 23), _mr_h1(1, 0)]),
+    ("115", MR_115_HEADER, "Mutant rows: 57", []),
+], ids=["r1-114", "r2-115"])
+def test_mutant_rows_real_replays(item, header, marker, want):
+    """Item 122 T6: 114's typed 24 above its 23-row table with no ROWS line is flagged (the RI-006 occurrence);
+    115's 57-row table under 57 with its runner's `ROWS 57 OK 57 DEVIATION -` line passes."""
+    assert _cp().mutant_rows_problems(_mr_replay(item, header, marker), "05") == want
+
+
+MR_AGENT = ("The mutant runner prints `ROWS <n>` (the rows it ran, BUILD excluded) inside the pasted runner-output "
+            "fence; copy n onto the `Mutant rows: <n>` marker, never type a mutant count, and write `Mutant rows: none "
+            "(<reason>)` when no mutant ran (item 122).")
+MR_I3_CLAUSE = ("In 06 the marker counts I3's own runner only; another step's `ROWS` line is quoted in prose, never in "
+                "a fence (item 122).")
+MR_PLAN_BULLET = ("- Mutant ids: list the ids only, never a typed total; I2/I3 copy the count from the runner's ROWS "
+                  "line (item 122)")
+
+
+@pytest.mark.parametrize("f", ["templates/build-report.md", "templates/verification.md"])
+def test_mutant_rows_template_line(f):
+    """Item 122 T7: the template line once, and no other line of the template starts with `Mutant rows:`."""
+    lines = (REPO / f).read_text(encoding="utf-8").splitlines()
+    assert lines.count(MR_TEMPLATE_LINE) == 1, f
+    assert [l for l in lines if l.startswith("Mutant rows:")] == [MR_TEMPLATE_LINE], f
+
+
+def test_mutant_rows_verification_quotes_05_in_prose():
+    """Item 122 T7 (C6): the verification template says 06's marker counts I3's own runner only."""
+    text = (REPO / "templates/verification.md").read_text(encoding="utf-8")
+    assert text.count("the marker counts I3's own runner only, and 05's `ROWS` line is quoted in prose, never in a "
+                      "fence (item 122)") == 1
+
+
+@pytest.mark.parametrize("f, clause", [(".claude/agents/i2-builder.md", 0), (".claude/agents/i3-verifier.md", 1)])
+def test_mutant_rows_agent_texts(f, clause):
+    """Item 122 T7 (RI-010): the duty the check enforces is in both agent texts; the C6 clause in i3 only."""
+    text = (REPO / f).read_text(encoding="utf-8")
+    assert text.count(MR_AGENT) == 1, f
+    assert text.count(MR_I3_CLAUSE) == clause, f
+
+
+def test_mutant_rows_build_plan_bullet():
+    """Item 122 T7: templates/build-plan.md asks for mutant ids, never a typed total."""
+    assert (REPO / "templates/build-plan.md").read_text(encoding="utf-8").splitlines().count(MR_PLAN_BULLET) == 1
 
 
 # Item 094 (RI-014): a single-branch clone has no ref for other branches, so OPEN BRANCHES, IN PR, RULES BRANCH,
@@ -6211,6 +6597,8 @@ SITE_ROWS = [
      f"{_PC}::test_round_build_heading_is_incomplete[098-below-cutoff]"),
     ("SCRATCH@incomplete", "incomplete", "SCRATCH_FROM",
      f"{_PC}::test_scratch_dir_cutoff_boundary[FROM]", f"{_PC}::test_scratch_dir_cutoff_boundary[FROM-1]"),
+    ("MUTANT_ROWS@incomplete", "incomplete", "MUTANT_ROWS_FROM",
+     f"{_PC}::test_mutant_rows_cutoff_boundary[FROM]", f"{_PC}::test_mutant_rows_cutoff_boundary[FROM-1]"),
     ("VERDICT@incomplete", "incomplete", "VERDICT_FROM",
      f"{_PC}::test_from_cutoff_boundary[VERDICT-FROM]", f"{_PC}::test_from_cutoff_boundary[VERDICT-FROM-1]"),
     ("LOG_CHECK@log_time", "late_log_lines", "LOG_CHECK_FROM",
@@ -6246,7 +6634,7 @@ def _site_want():
 def test_from_site_census():
     """Item 109: the `*_FROM` comparison sites in scripts/check_pipeline.py are exactly SITE_ROWS, and every kill
     names a top-level test function in its file; exactly one kill is a documented equivalent mutant (S7 FROM-1)."""
-    assert len(SITE_ROWS) == 17
+    assert len(SITE_ROWS) == 18                              # item 122: 17 + 1 (MUTANT_ROWS@incomplete)
     got = _from_sites((REPO / "scripts/check_pipeline.py").read_text(encoding="utf-8"))
     assert got == _site_want(), (got - _site_want(), _site_want() - got)
     tests = {}
@@ -6490,19 +6878,22 @@ def test_from_names_only_in_compares_catches_alias():
 T117_TEMPLATE_LINE = (
     "A check that another branch adds X (a caller, a key, a rule) counts only the lines that branch added since "
     "its merge base with HEAD: after `git fetch origin`, run `python3 scripts/check_pipeline.py --added "
-    "'<regex>' -- <path>...`, which diffs each `git merge-base --all HEAD <ref>` base against the ref and counts "
-    "the matching `+` lines (k = 0 only when every base gives 0; with two or more bases a clean `git merge-tree` "
-    "result decides); a `not computed` line means keep the old code; never compare a branch's text with HEAD's "
-    "(item 117)."
+    "'<regex>' -- <literal path or directory>...`, which diffs each `git merge-base --all HEAD <ref>` base "
+    "against the ref and counts the matching `+` lines as k (one base: k is that base's count; two or more: k is "
+    "the count from HEAD to a clean `git merge-tree` result, which can be 0 while one base has a hit, otherwise "
+    "the largest base count); a `not computed` line with no k means keep the old code, and a `<ref>: k = ...` "
+    "line whose confirm is `not computed (...)` counts with that k; never compare a branch's text with HEAD's "
+    "(items 117, 121)."
 )
-D117 = ("Line-based: a call written over two or more lines is not seen, so a 0 means no added line matches the "
-        "pattern, not that the branch adds no caller of any shape (item 117).")
-U117 = ("python3 scripts/check_pipeline.py --added '<regex>' -- <path>...   (lines each open branch added since "
-        "its merge base with HEAD, item 117)")
+D117 = ("Line-based: a call written over two or more lines is not seen, so a 0 for a base means no added line in "
+        "that base's diff matches the pattern, not that the branch adds no caller of any shape (items 117, 121).")
+U117 = ("python3 scripts/check_pipeline.py --added '<regex>' -- <literal path or directory>...   (lines each open "
+        "branch added since its merge base with HEAD; no globs or pathspec magic, items 117, 121)")
 CALLS = r"^\s*\(\w+, \w+, \w+\) = f\("
 T117 = "(a, b, c) = f(x)"
 NEW117 = "(d, e, g) = f(y)"
-USAGE117 = "--added usage: python3 scripts/check_pipeline.py --added '<regex>' -- <path>... (item 117)"
+USAGE117 = ("--added usage: python3 scripts/check_pipeline.py --added '<regex>' -- <literal path or directory>... "
+            "(no globs or pathspec magic; items 117, 121)")
 DIFF117 = f"diff --git a/calls.txt b/calls.txt\n--- a/calls.txt\n+++ b/calls.txt\n@@ -0,0 +1 @@\n+{T117}\n"
 
 
@@ -6833,3 +7224,328 @@ def test_added_docstrings():
     cp = _cp()
     assert D117 in " ".join(cp.added_hits.__doc__.split())
     assert " ".join(U117.split()) in " ".join(cp.__doc__.split())
+
+
+# Item 120 (RI-002 near miss): one fixture per _ADDED_FLAGS entry.
+# T-120 is 03's Implementation-map text, word for word. Step 0 measurements (git 2.43.0) are in work/120/05.
+T120_TEMPLATE_LINE = (
+    "- Guard flags: <tuple, file:line> → one mutant per entry, each with a fixture that sets the config the flag "
+    "overrides and a leg showing that config takes effect without the flag, or EQUIVALENT (pinned by <test id>): "
+    "<reason, from a measured run>; a test asserts the table of entries equals the tuple (item 120)"
+)
+
+
+def _at120(repo, monkeypatch):
+    """_at117, plus no global, system, XDG or `git -c` config and no system attributes file reach cp._git, so
+    only the fixture's repo-local setting applies (04 C2)."""
+    _at117(repo, monkeypatch)
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    monkeypatch.delenv("GIT_CONFIG_COUNT", raising=False)
+    monkeypatch.delenv("GIT_CONFIG_PARAMETERS", raising=False)
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(repo.parent / "no-xdg"))
+    monkeypatch.setenv("GIT_ATTR_NOSYSTEM", "1")
+
+
+def _silent_script(tmp_path):
+    """An executable `#!/bin/sh` script that prints nothing and exits 0; its absolute path (no whitespace)."""
+    p = tmp_path / "silent.sh"
+    p.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    p.chmod(0o755)
+    assert os.access(p, os.X_OK) and not any(c.isspace() for c in str(p)), p
+    return str(p)
+
+
+def _diff_without(repo, flag, a, b, path):
+    """(stdout, exit) of `git diff` with every _ADDED_FLAGS entry but `flag`, under the env _at120 left (the
+    sanity leg: the fixture's config takes effect when the flag is dropped). Test-side only (census 56)."""
+    cp = _cp()
+    r = subprocess.run(["git", "diff", *[f for f in cp._ADDED_FLAGS if f != flag], a, b, "--", path], cwd=repo,
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+    return r.stdout, r.returncode
+
+
+def _added_flag_k1(cp):
+    """The main assertion of every 120 fixture: the real tuple gives k = 1 with the hit at path calls.txt."""
+    res, why = cp.added_k("origin/fix", re.compile(CALLS), ["calls.txt"])
+    assert why is None, why
+    assert res["k"] == 1 and res["hits"] == [("calls.txt", NEW117)], res
+
+
+@NO_GIT
+@pytest.mark.parametrize("key", ["color.ui", "color.diff"], ids=["color.ui", "color.diff"])
+def test_added_flag_color(tmp_path, monkeypatch, key):
+    """`<key> always` colours the piped diff, so no line starts with `+` or `diff --git ` (A-nocolor: k = 0)."""
+    cp = _cp()
+    repo = _f_ii(tmp_path)
+    base = _sha(repo, "origin/fix~1")
+    _git(repo, "config", key, "always")
+    _at120(repo, monkeypatch)
+    out, code = _diff_without(repo, "--no-color", base, "origin/fix", "calls.txt")
+    assert code == 0 and "\x1b" in out, (code, out)
+    _added_flag_k1(cp)
+
+
+@NO_GIT
+@pytest.mark.parametrize("route", ["external", "attr"], ids=["external", "attr"])
+def test_added_flag_ext_diff(tmp_path, monkeypatch, route):
+    """A silent exit-0 driver, by `diff.external` or by `calls.txt diff=xd` + `diff.xd.command`, prints nothing
+    (A-noext: k = 0, why None). M-attr measured outcome (a): `--no-ext-diff` blocks the attribute route."""
+    cp = _cp()
+    repo = _f_ii(tmp_path)
+    base = _sha(repo, "origin/fix~1")
+    script = _silent_script(tmp_path)
+    if route == "external":
+        _git(repo, "config", "diff.external", script)
+    else:
+        (repo / ".git" / "info").mkdir(parents=True, exist_ok=True)
+        (repo / ".git" / "info" / "attributes").write_text("calls.txt diff=xd\n", encoding="utf-8")
+        _git(repo, "config", "diff.xd.command", script)
+    _at120(repo, monkeypatch)
+    out, code = _diff_without(repo, "--no-ext-diff", base, "origin/fix", "calls.txt")
+    assert code == 0 and not any(l.startswith("@@") for l in out.split("\n")), (code, out)
+    _added_flag_k1(cp)
+
+
+@NO_GIT
+def test_added_flag_noprefix(tmp_path, monkeypatch):
+    """`diff.noprefix true` gives `diff --git calls.txt calls.txt`, with no ` b/`, so A-noprefix keeps k = 1 but
+    reports the whole header as the path; the hits assertion is the kill."""
+    cp = _cp()
+    repo = _f_ii(tmp_path)
+    base = _sha(repo, "origin/fix~1")
+    _git(repo, "config", "diff.noprefix", "true")
+    _at120(repo, monkeypatch)
+    out, code = _diff_without(repo, "--default-prefix", base, "origin/fix", "calls.txt")
+    assert code == 0 and out.split("\n")[0] == "diff --git calls.txt calls.txt", (code, out)
+    _added_flag_k1(cp)
+
+
+@NO_GIT
+def test_added_flag_textconv(tmp_path, monkeypatch):
+    """A textconv that prints nothing, on the text path calls.txt (`calls.txt diff=tc`), makes both sides empty,
+    so A-notextconv gives no hunk (k = 0). M-tc measured outcome (a), git 2.43.0 (05):
+    `git diff --no-color --no-ext-diff --no-renames --default-prefix -U0 <B> origin/fix -- calls.txt` exit 0,
+    stdout ''; with all six flags the stdout ends `@@ -1,0 +2 @@\\n+(d, e, g) = f(y)\\n`."""
+    cp = _cp()
+    repo = _f_ii(tmp_path)
+    base = _sha(repo, "origin/fix~1")
+    (repo / ".git" / "info").mkdir(parents=True, exist_ok=True)
+    (repo / ".git" / "info" / "attributes").write_text("calls.txt diff=tc\n", encoding="utf-8")
+    _git(repo, "config", "diff.tc.textconv", _silent_script(tmp_path))
+    _at120(repo, monkeypatch)
+    out, code = _diff_without(repo, "--no-textconv", base, "origin/fix", "calls.txt")
+    assert code == 0 and not any(l.startswith("@@") for l in out.split("\n")), (code, out)
+    _added_flag_k1(cp)
+
+
+@NO_GIT
+def test_added_flag_U0_context_config(tmp_path, monkeypatch):
+    """EQUIVALENT pin for -U0: with `diff.context 5` and `diff.suppressBlankEmpty true` the -U0-dropped diff has
+    the context lines ` x` and an empty line, neither starting `+`, so k stays 1 (M-U0, 05)."""
+    cp = _cp()
+    repo = _calls_repo(tmp_path, text="x\n\n")
+    _commit117(repo, "fix", {"calls.txt": f"x\n\n{NEW117}\n"})
+    base = _sha(repo, "origin/fix~1")
+    _git(repo, "config", "diff.context", "5")
+    _git(repo, "config", "diff.suppressBlankEmpty", "true")
+    _at120(repo, monkeypatch)
+    out, code = _diff_without(repo, "-U0", base, "origin/fix", "calls.txt")
+    lines = out.rstrip("\n").split("\n")
+    at = [i for i, l in enumerate(lines) if l.startswith("@@")]
+    assert code == 0 and at and lines[at[0] + 1:] == [" x", "", f"+{NEW117}"], (code, out)
+    _added_flag_k1(cp)
+
+
+ADDED_FLAG_ROWS = {
+    "--no-color": ["test_pipeline_check.py::test_added_flag_color[color.ui]",
+                   "test_pipeline_check.py::test_added_flag_color[color.diff]"],
+    "--no-ext-diff": ["test_pipeline_check.py::test_added_flag_ext_diff[external]",
+                      "test_pipeline_check.py::test_added_flag_ext_diff[attr]"],
+    "--no-textconv": ["test_pipeline_check.py::test_added_flag_textconv"],
+    "--no-renames": ["test_pipeline_check.py::test_added_rename_counts_with_no_renames"],
+    "--default-prefix": ["test_pipeline_check.py::test_added_flag_noprefix"],
+    "-U0": ('EQUIVALENT (pinned by test_pipeline_check.py::test_added_flag_U0_context_config): a context line '
+            'starts with " " or is empty, never "+" (M-U0, 05)'),
+}
+
+
+def test_added_flag_table_matches_tuple():
+    """Item 120 (T-120 applied to itself): one row per _ADDED_FLAGS entry, no duplicate entry, every EQUIVALENT row
+    pinned, and every named id collected (exact set membership)."""
+    cp = _cp()
+    assert set(ADDED_FLAG_ROWS) == set(cp._ADDED_FLAGS)
+    assert len(cp._ADDED_FLAGS) == len(set(cp._ADDED_FLAGS))
+    ids = []
+    for flag, kill in ADDED_FLAG_ROWS.items():
+        if isinstance(kill, str):
+            pins = _pins(kill)
+            assert pins is not None, f"{flag}: EQUIVALENT without (pinned by ...): {kill}"
+            ids += pins
+        else:
+            ids += kill
+    assert _unresolved(ids, _collected_ids()[0]) == []
+
+
+def test_added_flag_rule_template_line():
+    """T-120 once in templates/build-plan.md, under `## Guardrail tests` after the Compound checks line and before
+    `## Expected result` (04 C1: order, not adjacency); never a stray heading, Suite or Scratch line."""
+    lines = (REPO / "templates/build-plan.md").read_text(encoding="utf-8").splitlines()
+    assert lines.count(T120_TEMPLATE_LINE) == 1
+    g, e = lines.index("## Guardrail tests"), lines.index("## Expected result")
+    comp = [i for i, l in enumerate(lines) if l.startswith("- Compound checks:")]
+    assert len(comp) == 1
+    t = lines.index(T120_TEMPLATE_LINE)
+    assert g < comp[0] < t < e
+    assert not any(l.startswith("## ") for l in lines[g + 1:t])
+    assert _cp().STRAY_RUN_HEADING.match(T120_TEMPLATE_LINE) is None
+    assert not T120_TEMPLATE_LINE.startswith(("Suite:", "Scratch dir:"))
+
+
+# Item 121: T-117 wording, literal-path pre-check, pathspec env refusal.
+# T-117, D-117, U-117 and R-121 are 03's Implementation-map texts, word for word. Step 1 measurements: work/121/05.
+PATHSPEC_ENV_IDS = ["GIT_LITERAL_PATHSPECS", "GIT_GLOB_PATHSPECS", "GIT_NOGLOB_PATHSPECS", "GIT_ICASE_PATHSPECS"]
+R121_TEMPLATE_LINE = (
+    "Rule text vs fixtures: for each clause of a rule text (template line, docstring, usage line), list every fixture "
+    "outcome it speaks about and mark it holds, fails or silent; a clause that fails is fixed before READY, and a "
+    "clause no fixture speaks about gets one (item 121)."
+)
+
+
+def _glob121(p):
+    return f"ADDED: not computed (path {p} is a glob or pathspec magic; give literal paths or directories) (item 121)\n"
+
+
+def _at121(repo, monkeypatch):
+    """_at117, plus the four _PATHSPEC_ENV variables unset (04 C4)."""
+    _at117(repo, monkeypatch)
+    for var in _cp()._PATHSPEC_ENV:
+        monkeypatch.delenv(var, raising=False)
+
+
+def _no_env121(monkeypatch):
+    """The two 117 diff variables and the four _PATHSPEC_ENV variables unset; no chdir (04 C4)."""
+    for var in ("GIT_EXTERNAL_DIFF", "GIT_DIFF_OPTS", *_cp()._PATHSPEC_ENV):
+        monkeypatch.delenv(var, raising=False)
+
+
+def _raise_git(*a):
+    raise AssertionError(f"git run: {a}")
+
+
+@pytest.mark.parametrize("path", ["*.txt", "?.txt", "[ab].txt", "a\\b.txt", ":(top)calls.txt", ":!calls.txt"],
+                         ids=["star", "qmark", "bracket", "bslash", "top", "exclude"])
+def test_added_glob_or_magic_path_not_computed(monkeypatch, capsys, path):
+    """Step 5: a path with one glob or magic trigger gives its named line, exit 1, before any git call."""
+    cp = _cp()
+    _no_env121(monkeypatch)
+    monkeypatch.setattr(cp, "_git", _raise_git)
+    assert cp.main(["--added", CALLS, "--", path]) == 1
+    assert capsys.readouterr().out == _glob121(path)
+
+
+def test_added_glob_after_literal_path_not_computed(monkeypatch, capsys):
+    """Step 5: every path is checked, not only the first (MG-first)."""
+    cp = _cp()
+    _no_env121(monkeypatch)
+    monkeypatch.setattr(cp, "_git", _raise_git)
+    assert cp.main(["--added", CALLS, "--", "calls.txt", "*.txt"]) == 1
+    assert capsys.readouterr().out == _glob121("*.txt")
+
+
+@pytest.mark.parametrize("var", PATHSPEC_ENV_IDS, ids=PATHSPEC_ENV_IDS)
+def test_added_pathspec_env_not_computed(monkeypatch, capsys, var):
+    """Step 6: each pathspec variable set (any value) gives its named line, exit 1, before any git call."""
+    cp = _cp()
+    _no_env121(monkeypatch)
+    monkeypatch.setenv(var, "1")
+    monkeypatch.setattr(cp, "_git", _raise_git)
+    assert cp.main(["--added", CALLS, "--", "calls.txt"]) == 1
+    assert capsys.readouterr().out == f"ADDED: not computed ({var} set) (item 121)\n"
+
+
+def test_added_pathspec_env_table_matches_tuple():
+    """04 C3: the parametrize table equals _PATHSPEC_ENV, with no duplicates."""
+    cp = _cp()
+    assert set(PATHSPEC_ENV_IDS) == set(cp._PATHSPEC_ENV)
+    assert len(PATHSPEC_ENV_IDS) == len(set(PATHSPEC_ENV_IDS)) == len(cp._PATHSPEC_ENV)
+
+
+@NO_GIT
+def test_added_directory_path_counts(tmp_path, monkeypatch, capsys):
+    """Step 7a: a directory argument passes the pre-check and counts the line added under it."""
+    cp = _cp()
+    repo = _calls_repo(tmp_path)
+    (repo / "sub").mkdir()
+    _commit117(repo, "main", {"sub/calls.txt": f"{T117}\n"})
+    _git(repo, "branch", "-f", "fix", "main")
+    _commit117(repo, "fix", {"sub/calls.txt": f"{T117}\n{NEW117}\n"})
+    _at121(repo, monkeypatch)
+    assert cp.main(["--added", CALLS, "--", "sub"]) == 0
+    assert capsys.readouterr().out.splitlines() == [
+        f"origin/fix: k = 1 (bases {_sha(repo, 'origin/fix~1')[:7]})", f"  origin/fix:sub/calls.txt: {NEW117}"]
+
+
+def test_added_confirm_not_computed_line_counts(monkeypatch, capsys):
+    """Step 7b: a ref line whose confirm is `not computed (...)` prints its k and exits 0 (T-117's last clause)."""
+    cp = _cp()
+    _no_env121(monkeypatch)
+    monkeypatch.setattr(cp, "fetch_coverage", lambda: "full")
+    monkeypatch.setattr(cp, "_is_shallow", lambda: False)
+    monkeypatch.setattr(cp, "_git_ok", lambda *a: {"branch": ("origin/fix\n", None),
+                                                   "ls-tree": ("calls.txt\n", None)}[a[0]])
+    confirm = "confirm not computed (git merge-tree conflict (exit 1))"
+    monkeypatch.setattr(cp, "added_k", lambda *a: ({"k": 1, "bases": {"b1": [], "b2": [("calls.txt", T117)]},
+                                                    "hits": [("calls.txt", T117)], "confirm": confirm}, None))
+    assert cp.main(["--added", CALLS, "--", "calls.txt"]) == 0
+    assert capsys.readouterr().out.splitlines() == [
+        f"origin/fix: k = 1 (bases b1, b2; per base 0, 1; {confirm})", f"  origin/fix:calls.txt: {T117}"]
+
+
+@NO_GIT
+@pytest.mark.parametrize("kind", ["empty", "outside"])
+def test_added_empty_or_outside_path_not_computed(tmp_path, monkeypatch, capsys, kind):
+    """04 C1: `''` and a path outside the repo pass the pre-check, then git ls-tree dies: not computed, exit 1."""
+    cp = _cp()
+    repo = _f_ii(tmp_path)
+    _at121(repo, monkeypatch)
+    if kind == "empty":
+        path = ""
+    else:
+        (tmp_path / "outside.txt").write_text("o\n", encoding="utf-8")
+        path = str(tmp_path / "outside.txt")
+    assert cp.main(["--added", CALLS, "--", path]) == 1
+    lines = capsys.readouterr().out.splitlines()
+    assert len(lines) == 1, lines
+    assert lines[0].startswith("ADDED: not computed (git ls-tree failed (exit ") and lines[0].endswith(") (item 117)")
+    assert "origin/fix:" not in lines[0]
+
+
+@pytest.mark.parametrize("arg", ["scripts", "tests"])
+def test_added_real_path_args_pass_precheck(monkeypatch, capsys, arg):
+    """04 C2 (Feasibility): the two args of the 8 logged uses get past the pre-check to the branch read."""
+    cp = _cp()
+    _no_env121(monkeypatch)
+    monkeypatch.setattr(cp, "_git", _raise_git)
+    monkeypatch.setattr(cp, "_git_ok", lambda *a: (None, "no git") if a[0] == "branch" else _raise_git(*a))
+    assert cp.main(["--added", CALLS, "--", arg]) == 1
+    assert capsys.readouterr().out == "ADDED: open-branch check not computed (no git) (item 117)\n"
+
+
+@NO_GIT
+def test_repo_paths_have_no_pathspec_trigger():
+    """04 C2 (Feasibility): no tracked path starts with `:` or holds one of `*?[\\` (test-side git, census 56)."""
+    r = subprocess.run(["git", "ls-files", "-z"], cwd=REPO, capture_output=True, check=True)
+    names = [n for n in os.fsdecode(r.stdout).split("\0") if n]
+    assert names
+    assert [n for n in names if n.startswith(":") or any(c in n for c in "*?[\\")] == []
+
+
+def test_research_handoff_rule_vs_fixtures_line():
+    """Step 8: R-121 once in templates/research-handoff.md, inside `## Self-check`."""
+    lines = (REPO / "templates/research-handoff.md").read_text(encoding="utf-8").splitlines()
+    assert lines.count(R121_TEMPLATE_LINE) == 1
+    s, t = lines.index("## Self-check"), lines.index(R121_TEMPLATE_LINE)
+    end = next(i for i, l in enumerate(lines)
+               if i > s and (l.startswith("## ") or l.startswith("`check_handoff output")))
+    assert s < t < end
