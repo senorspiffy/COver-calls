@@ -19,6 +19,15 @@ def no_network(monkeypatch):
     monkeypatch.setattr(socket, "getaddrinfo", _blocked)
 
 
+# 137 (RI-015): every child Python a test starts with env=None or an os.environ copy gets
+# PYTHONDONTWRITEBYTECODE=1, so it writes no .pyc on import (the parent's -B is not passed on).
+# A child started with -I or -E ignores it. It only stops writing: an existing pyc is still read
+# (RI-015; tests/test_stale_bytecode.py).
+@pytest.fixture(autouse=True)
+def no_child_bytecode(monkeypatch):
+    monkeypatch.setenv("PYTHONDONTWRITEBYTECODE", "1")
+
+
 @pytest.fixture
 def cfg():
     from ccbot.config import load_config

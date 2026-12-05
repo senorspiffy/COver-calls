@@ -3,6 +3,7 @@ America/New_York the next day; any read failure is `RECAP: not checked (...)`, n
 import importlib.util
 import json
 import os
+import re
 import shutil
 import subprocess
 from datetime import date, datetime, timedelta, timezone
@@ -345,3 +346,118 @@ def test_holidays_unreadable_not_checked(monkeypatch, capsys, exc):
     code, out, _ = _run(capsys, "--ref", REF, "--now", "2026-11-29T12:00:00+00:00")
     assert code == 1
     assert out == [f"RECAP: not checked (config/holidays.json unreadable ({type(exc).__name__}))"]
+
+
+NOV30 = "2026-11-30T15:00:00+00:00"
+SPAN = re.compile(r"\((\d{4}-\d{2}-\d{2})\.\.(\d{4}-\d{2}-\d{2})\)")
+
+
+def test_span_starts_at_first_expected_weekend(monkeypatch, capsys):
+    files = {D("2026-11-21"), D("2026-11-27")}
+    r = _status(files, NOV30)
+    _counts_hold(r)
+    assert r["expected"][0] == D("2026-11-23") and D("2026-11-21") in r["extra"]
+    _fake_git(monkeypatch, _names(files))
+    code, out, _ = _run(capsys, "--ref", REF, "--now", NOV30)
+    assert code == 0
+    assert out == [f"RECAP: {REF} @abc1234: expected 4 (2026-11-23..2026-11-27), present 1, absent 3",
+                   "RECAP ABSENT: 2026-11-23 (Mon), due 2026-11-24 10:30 UTC",
+                   "RECAP ABSENT: 2026-11-24 (Tue), due 2026-11-25 10:30 UTC",
+                   "RECAP ABSENT: 2026-11-25 (Wed), due 2026-11-26 10:30 UTC",
+                   "RECAP NOT YET DUE: 2026-11-30 (Mon), due 2026-12-01 10:30 UTC, no file yet",
+                   "RECAP EXTRA: 2026-11-21 (Sat)"]
+
+
+def test_span_starts_at_first_expected_holiday(monkeypatch, capsys):
+    _fake_git(monkeypatch, _names({D("2026-11-26"), D("2026-11-27")}))
+    code, out, _ = _run(capsys, "--ref", REF, "--now", NOV30)
+    assert code == 0
+    assert out == [f"RECAP: {REF} @abc1234: expected 1 (2026-11-27..2026-11-27), present 1, absent 0",
+                   "RECAP ABSENT: none",
+                   "RECAP NOT YET DUE: 2026-11-30 (Mon), due 2026-12-01 10:30 UTC, no file yet",
+                   "RECAP EXTRA: 2026-11-26 (Thu)"]
+
+
+def test_span_sweep_november_2026(monkeypatch, capsys):
+    hol = rc.expiries.load_holidays()["holidays"]
+    moved = 0
+    starts = [D("2026-11-01") + timedelta(days=k) for k in range(27)]
+    assert starts[-1] == D("2026-11-27")
+    for s in starts:
+        files = {s, D("2026-11-27")}
+        r = _status(files, NOV30)
+        _fake_git(monkeypatch, _names(files))
+        code, out, _ = _run(capsys, "--ref", REF, "--now", NOV30)
+        assert code == 0
+        m = SPAN.search(out[0])
+        first, last = D(m.group(1)), D(m.group(2))
+        assert first == min(r["expected"])
+        assert first.weekday() < 5 and first.isoformat() not in hol
+        assert last == D("2026-11-27")
+        moved += first != s
+    assert moved == 8
+
+
+def test_span_none_due(monkeypatch, capsys):
+    _fake_git(monkeypatch, _names({D("2026-11-30")}))
+    code, out, _ = _run(capsys, "--ref", REF, "--now", NOV30)
+    assert code == 0
+    assert out == [f"RECAP: {REF} @abc1234: expected 0 (none due), present 0, absent 0",
+                   "RECAP ABSENT: none",
+                   "RECAP NOT YET DUE: 2026-11-30 (Mon), due 2026-12-01 10:30 UTC, file present"]
+
+
+def _bad_table(leg):
+    tbl = json.loads((REPO / "config" / "holidays.json").read_text(encoding="utf-8"))
+    hol = tbl["holidays"]
+    if leg == "holiday-month-13":
+        hol[hol.index("2026-11-26")] = "2026-13-01"
+    elif leg == "holiday-int":
+        hol[hol.index("2026-11-26")] = 20261126
+    elif leg == "holidays-str":
+        tbl["holidays"] = "2026-11-26"
+    elif leg == "holidays-empty-str":
+        tbl["holidays"] = ""
+    elif leg == "holidays-null":
+        tbl["holidays"] = None
+    elif leg == "no-holidays-key":
+        del tbl["holidays"]
+    elif leg == "covers-int":
+        tbl["covers"] = [1, 2]
+    elif leg == "covers-3":
+        tbl["covers"] = ["2026-01-01", "2027-12-31", "2028-12-31"]
+    elif leg == "covers-1":
+        tbl["covers"] = ["2026-01-01"]
+    elif leg == "no-covers-key":
+        del tbl["covers"]
+    else:
+        raise AssertionError(leg)
+    return tbl
+
+
+BAD_LEGS = [("holiday-month-13", "ValueError"), ("holiday-int", "TypeError"), ("holidays-str", "TypeError"),
+            ("holidays-empty-str", "TypeError"), ("holidays-null", "TypeError"), ("no-holidays-key", "KeyError"),
+            ("covers-int", "TypeError"), ("covers-3", "ValueError"), ("covers-1", "ValueError"),
+            ("no-covers-key", "KeyError")]
+
+
+@pytest.mark.parametrize("leg,name", BAD_LEGS, ids=[leg for leg, _ in BAD_LEGS])
+def test_holidays_table_bad_not_checked(monkeypatch, capsys, leg, name):
+    tbl = _bad_table(leg)
+    monkeypatch.setattr(rc.expiries, "load_holidays", lambda: tbl)
+    _fake_git(monkeypatch, _names(TWELVE))
+    code, out, _ = _run(capsys, "--ref", REF, "--now", "2026-11-29T12:00:00+00:00")
+    assert code == 1
+    assert out == [f"RECAP: not checked (config/holidays.json unreadable ({name}))"]
+
+
+def test_holidays_cache_not_altered(monkeypatch, capsys):
+    before = rc.expiries.load_holidays()
+    _fake_git(monkeypatch, _names(TWELVE))
+    code, out, _ = _run(capsys, "--ref", REF, "--now", "2026-11-29T12:00:00+00:00")
+    assert code == 0
+    assert out == [f"RECAP: {REF} @abc1234: expected 12 (2026-11-11..2026-11-27), present 12, absent 0",
+                   "RECAP ABSENT: none"]
+    assert rc.expiries.load_holidays() is before
+    assert before == json.loads((REPO / "config" / "holidays.json").read_text(encoding="utf-8"))
+    assert all(isinstance(x, str) for x in before["holidays"])

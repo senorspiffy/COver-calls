@@ -882,6 +882,49 @@ def test_no_unprobed_label():
     assert "not checked" not in text, "a 'not checked' label is in the module docstring (item 126)"
 
 
+def _doc_paragraph(doc, prefix):
+    """Item 134: the one paragraph of doc (split at empty lines) that starts with prefix, line breaks made spaces; any other count fails with the count named (pinned for 0 and 2)."""
+    paras = [p for p in doc.split("\n\n") if p.startswith(prefix)]
+    assert len(paras) == 1, f"{len(paras)} module docstring paragraphs start with {prefix!r}, not 1 (item 134)"
+    return " ".join(paras[0].split())
+
+
+OPEN_CLASS_PINS = {
+    "096-at-least-one": ("Item 096:", "at least one measured shape for each of these roots"),
+    "096-not-all-named": ("Item 096:", "not all of them are named"),
+    "119-rejects-passes": ("Item 119:", "That does not show that no other file PyYAML rejects passes."),
+    "119-loads-rejected": ("Item 119:", "That does not show that no other file PyYAML loads is rejected."),
+}
+
+
+@pytest.mark.parametrize("pin", sorted(OPEN_CLASS_PINS))
+def test_open_class_wording_pinned(pin):
+    """Item 134: each open-class sentence stays in its own docstring paragraph (096 or 119); a rewrap is not a change."""
+    assert __doc__ is not None, "module docstring missing (run without -OO)"
+    prefix, phrase = OPEN_CLASS_PINS[pin]
+    assert phrase in _doc_paragraph(__doc__, prefix), f"open-class wording changed in the {prefix!r} paragraph, {phrase!r} is gone: keep it open or update this pin (item 134)"
+
+
+def test_doc_paragraph_pick_one():
+    """Item 134: the one paragraph starting with the prefix is returned, its line break made a space."""
+    assert _doc_paragraph("Lead: x\n\nItem 9: a\nb\n\nItem 8: c", "Item 9:") == "Item 9: a b"
+
+
+DOC_PICK_REFUSED = {
+    "none": ("Lead: x\n\nItem 8: c", 0),
+    "two": ("Item 9: a\n\nItem 9: b", 2),
+    "inside": ("Lead: see Item 9: a\n\nItem 8: c", 0),
+}
+
+
+@pytest.mark.parametrize("case", sorted(DOC_PICK_REFUSED))
+def test_doc_paragraph_pick_refuses(case):
+    """Item 134: 0 or 2 paragraphs starting with the prefix fail with the count named; the prefix inside a paragraph is not a start."""
+    doc, n = DOC_PICK_REFUSED[case]
+    with pytest.raises(AssertionError, match=rf"^{n} module docstring paragraphs start with 'Item 9:', not 1 \(item 134\)"):
+        _doc_paragraph(doc, "Item 9:")
+
+
 SIX = "Read, Write, Glob, Grep, WebSearch, WebFetch"
 BASE = {stem: f"---\ntools: {SIX}\n---\n" for stem in NO_SHELL}
 BASE.update({stem: "---\ntools: Read, Bash\n---\n"

@@ -8,6 +8,7 @@ Usage: python3 scripts/recap_check.py --ref <ref> [--now <ISO with offset>] [--r
 A recap for trading day D (Mon-Fri, not in config/holidays.json `holidays`; an `early_closes` day is a
 trading day) is due at 05:30 America/New_York on D+1 (journal/RECAP_INSTRUCTIONS.md on the recap branch:
 runs Tue-Sat, covers the previous trading day). Start = the earliest dated recap file on the ref.
+The summary span runs from the first to the last expected day; start only bounds the candidates.
 Candidates = trading days in [start, ET(now)]; expected = candidates with now >= due(D);
 present = expected with a file; absent = expected without one (expected == present + absent);
 not yet due = candidates with now < due(D); extra = file dates that are not candidates (not a trading day,
@@ -105,9 +106,10 @@ def wd(d):
 
 
 def report_lines(ref, sha, r, files, other, tz):
-    """The checked-run output lines, in order: summary, ABSENT (or none), NOT YET DUE, EXTRA, OTHER."""
+    """The checked-run output lines, in order: summary, ABSENT (or none), NOT YET DUE, EXTRA, OTHER.
+    The summary span is the first..last expected trading day, or `none due`."""
     exp = r["expected"]
-    span = f"{r['start'].isoformat()}..{exp[-1].isoformat()}" if exp else "none due"
+    span = f"{exp[0].isoformat()}..{exp[-1].isoformat()}" if exp else "none due"
     lines = [f"RECAP: {ref} @{sha}: expected {len(exp)} ({span}), present {len(r['present'])}, "
              f"absent {len(r['absent'])}"]
     lines += [f"RECAP ABSENT: {d.isoformat()} ({wd(d)}), due {fmt_utc(due(d, tz))}" for d in r["absent"]]
@@ -147,15 +149,18 @@ def _parse_now(text):
 
 
 def _check(ref, now, repo):
-    """The output lines of a checked run; raises NotChecked."""
+    """The output lines of a checked run; raises NotChecked. holidays are parsed once and the parsed dates
+    are what business_days receives; the cached table is never altered."""
     try:
         tz = ZoneInfo(NY)
     except ZoneInfoNotFoundError as e:
         raise NotChecked(f"no tz data for {NY}") from e
     try:
         table = expiries.load_holidays()
-        [date.fromisoformat(x) for x in table["covers"]]
-        list(table["holidays"])
+        _lo, _hi = (date.fromisoformat(x) for x in table["covers"])
+        if not isinstance(table["holidays"], list):
+            raise TypeError("holidays is not a list")
+        hol = [date.fromisoformat(x) for x in table["holidays"]]
     except (OSError, ValueError, KeyError, TypeError) as e:
         raise NotChecked(f"config/holidays.json unreadable ({type(e).__name__})") from e
     sha = _git(repo, "rev-parse", "--short", ref).strip()
@@ -163,7 +168,7 @@ def _check(ref, now, repo):
     files, other = parse_listing([n for n in out.split("\0") if n])
     if not files:
         raise NotChecked(f"no journal/recaps/<date>.md on {ref}")
-    r = recap_status(files, now, table, tz)
+    r = recap_status(files, now, {**table, "holidays": hol}, tz)
     return report_lines(ref, sha, r, files, other, tz)
 
 

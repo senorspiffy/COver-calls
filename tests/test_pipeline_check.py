@@ -6248,7 +6248,8 @@ def test_mutant_rows_build_plan_bullet():
 MB_S, MB_T = "a" * 12, "b" * 12
 MB_BASE6 = f"BASE exit 0 | 6 ids | {MB_S} | 5 passed, 1 skipped"
 MB_TEMPLATE_LINE = "Mutant base: <n> ids at <sha12, from the runner's fenced BASE line>; or none (<reason>)"
-MB_SENTENCE = ("Run mutants only with `python3 scripts/mutants.py` at the committed build sha; paste its whole output "
+MB_SENTENCE = ("Run mutants only at a commit that holds both the build and its item's 05, with "
+               "`python3 scripts/mutants.py --ref <that sha>`; paste its whole output "
                "in the same fence as its `ROWS` line; put one `Mutant base:` line per run directly above that run's "
                "`Mutant rows:` marker, never between the marker and its table; copy n and the 12-hex sha from the "
                "fenced `BASE exit 0` line; a run that exits 2 is not evidence")
@@ -6258,6 +6259,20 @@ MB_AGENT = ("Run mutants only at a commit that holds both the build and its item
             "item 053), with `scripts/mutants.py --ref <that sha>` (no hand-written runner); paste its output whole; "
             "copy BASE onto `Mutant base:` and ROWS onto `Mutant rows:` (item 124).")
 MB_AGENT_OLD = "Commit the build, then run mutants"   # the round 1 wording that led to the code-only commit ab4effa
+MB_SENTENCE_OLD = "at the committed build sha"   # item 138: the template wording before alignment to MB_AGENT
+MB_COMMIT = "at a commit that holds both the build and its item's 05"
+MB_RUNNER = "scripts/mutants.py --ref <that sha>`"
+ENV_FACT_RULE = ('Environment facts (item 138): an environment fact the orchestrator gives an agent (an installed '
+                 'version, a path) is quoted as the exact command, with its interpreter and flags (e.g. `-I`), the UTC '
+                 'time it ran and its whole output, e.g. `python3 -I -c "import yaml; print(yaml.__version__, '
+                 'yaml.__file__)"` -> `<version> <path>`; the command uses the interpreter and flags of the step that '
+                 "relies on the fact and prints a module's `__file__` with its version. A fact given without its "
+                 'command and output is labelled `(unverified)`, and no step plans on it. A hand-off that repeats such '
+                 'a fact quotes the same command, time and output, never `orchestrator fact` alone. Quoting a flag '
+                 'does not recommend it: `-I` and `-E` make Python ignore every `PYTHON*` variable, item 107\'s '
+                 'bytecode guard included, so a run under either keeps both variables on the command (child '
+                 'processes started without the flag still read them), adds `-B -X pycache_prefix=<pyc dir>`, and '
+                 'prints the item-107 check line under the same flags.')
 
 
 def _mb_run(base=f"6 ids at {MB_S}", k=2, fence_base=MB_BASE6):
@@ -6447,6 +6462,26 @@ def test_mutant_base_agent_texts(f):
     text = (REPO / f).read_text(encoding="utf-8")
     assert text.count(MB_AGENT) == 1, f
     assert text.count(MB_AGENT_OLD) == 0, f
+
+
+@pytest.mark.parametrize("f", ["templates/build-report.md", "templates/verification.md",
+                               ".claude/agents/i2-builder.md", ".claude/agents/i3-verifier.md",
+                               ".claude/agents/a1-auditor.md"])
+def test_mutant_base_old_text_gone(f):
+    """Item 138 (b): the pre-alignment commit phrase is in none of the two templates and three agent texts."""
+    assert (REPO / f).read_text(encoding="utf-8").count(MB_SENTENCE_OLD) == 0, f
+
+
+def test_mutant_base_sentence_matches_agent():
+    """Item 138 (b): the template sentence and the agent sentence name the same commit and the same runner call."""
+    for part in (MB_COMMIT, MB_RUNNER):
+        assert part in MB_SENTENCE and part in MB_AGENT, part
+
+
+def test_env_fact_rule_in_run_item():
+    """Item 138 (a): the environment-fact rule is one whole line of run-item.md."""
+    lines = (REPO / ".claude" / "commands" / "run-item.md").read_text(encoding="utf-8").splitlines()
+    assert lines.count(ENV_FACT_RULE) == 1
 
 
 # Item 094 (RI-014): a single-branch clone has no ref for other branches, so OPEN BRANCHES, IN PR, RULES BRANCH,
@@ -7478,7 +7513,9 @@ def test_added_rule_template_line():
 
 def test_added_docstrings():
     """D-117 in added_hits' docstring, U-117 in the module docstring and A-127 in added_report's docstring
-    (whitespace-normalised); every `(item N)` that added_report prints is 117 or 121, as A-127 says (item 127, C1)."""
+    (whitespace-normalised); every `(item N)` that added_report prints is 117 or 121, as A-127 says (item 127, C1);
+    every `ADDED:` line it prints (9 today) ends in `(item 117)` or `(item 121)`, and 8 of them are `not computed`
+    guards, tagged or not (item 135)."""
     cp = _cp()
     assert D117 in " ".join(cp.added_hits.__doc__.split())
     assert " ".join(U117.split()) in " ".join(cp.__doc__.split())
@@ -7487,6 +7524,7 @@ def test_added_docstrings():
     func = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "added_report"]
     assert len(func) == 1
     items = []
+    texts = []
     for node in ast.walk(func[0]):
         if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "print"
                 and node.args):
@@ -7494,9 +7532,15 @@ def test_added_docstrings():
         arg = node.args[0]
         parts = arg.values if isinstance(arg, ast.JoinedStr) else [arg]
         text = "".join(v.value for v in parts if isinstance(v, ast.Constant) and isinstance(v.value, str))
+        texts.append(text)
         items += re.findall(r"\(item (\d+)\)$", text)
     assert len(items) >= 8, items
     assert set(items) == {"117", "121"}, items
+    added = [t for t in texts if t.startswith("ADDED:")]
+    guards = [t for t in added if "not computed" in t]
+    assert len(added) == 9, added
+    assert len(guards) == 8, guards
+    assert all(t.endswith(("(item 117)", "(item 121)")) for t in added), added
 
 
 # Item 120 (RI-002 near miss): one fixture per _ADDED_FLAGS entry.
@@ -7756,6 +7800,22 @@ def test_added_pathspec_env_any_value_not_computed(monkeypatch, capsys, value):
     monkeypatch.setattr(cp, "_git", _raise_git)
     assert cp.main(["--added", CALLS, "--", "calls.txt"]) == 1
     assert capsys.readouterr().out == "ADDED: not computed (GIT_LITERAL_PATHSPECS set) (item 121)\n"
+
+
+# Item 135: "any value" pin for the 117 diff env loop (RI-012, A1 127 F-2).
+@pytest.mark.parametrize("var, value", [("GIT_EXTERNAL_DIFF", "0"), ("GIT_EXTERNAL_DIFF", ""),
+                                        ("GIT_DIFF_OPTS", "0"), ("GIT_DIFF_OPTS", "")],
+                         ids=["ext-zero", "ext-empty", "opts-zero", "opts-empty"])
+def test_added_diff_env_any_value_not_computed(monkeypatch, capsys, var, value):
+    """F-env 'any value' (item 135): a diff env variable set to `0` or the empty string gives the same named line,
+    exit 1, before any git call. Over-refusal kept on purpose (A1 127 Tests 3: with --added's flags these values
+    gave the same diff as unset on git 2.43.0); reading the value is a rule change for the person."""
+    cp = _cp()
+    _no_env121(monkeypatch)
+    monkeypatch.setenv(var, value)
+    monkeypatch.setattr(cp, "_git", _raise_git)
+    assert cp.main(["--added", CALLS, "--", "calls.txt"]) == 1
+    assert capsys.readouterr().out == f"ADDED: not computed ({var} set) (item 117)\n"
 
 
 @NO_GIT
@@ -8097,6 +8157,22 @@ def test_loop_log_i3_covered_by_round_line(tmp_path):
     _loop_log_item(tmp_path / "b", 3, agent="I3")
     code, err = _log(tmp_path / "b", "I3", "999", FIELDS["I3"])
     assert code == 2 and "this would be I3 round 4 of work/999" in err, err
+
+
+def test_loop_log_counts_own_agent_only(tmp_path):
+    """137 (130 follow-up 1, logs/audit/2026-11-30-130.md L59): each agent's `--log` round counts only that
+    agent's lines. a: 3 I2 + 2 I3 lines, no Loop limit line -> I3 round 3 = LOOP_LIMIT, written.
+    b (mirror): 3 I3 + 2 I2 lines -> I2 round 3, written."""
+    _loop_log_item(tmp_path / "a", 3)
+    _log_line(tmp_path / "a", "implementation", "999", "I3", FIELDS["I3"])
+    _log_line(tmp_path / "a", "implementation", "999", "I3", FIELDS["I3"])
+    assert _log(tmp_path / "a", "I3", "999", FIELDS["I3"]) == (0, "")
+    assert _written(tmp_path / "a", "I3", "999")
+    _loop_log_item(tmp_path / "b", 3, agent="I3")
+    _log_line(tmp_path / "b", "implementation", "999", "I2", FIELDS["I2"])
+    _log_line(tmp_path / "b", "implementation", "999", "I2", FIELDS["I2"])
+    assert _log(tmp_path / "b", "I2", "999", FIELDS["I2"]) == (0, "")
+    assert _written(tmp_path / "b", "I2", "999")
 
 
 def test_loop_log_unreadable_log_refused(tmp_path):

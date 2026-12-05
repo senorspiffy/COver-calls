@@ -1,0 +1,70 @@
+# 01 Research brief - 133
+## Question
+Item 133 (EFFICIENCY, FULL, from the 125 round 3 audit follow-ups 1, 2 and 4) asks for three pins on `scripts/conjuncts.py` and `tests/test_conjuncts.py`:
+(a) rule c7: a multi-line `if (\n    a\n):` test cut by `--lines` (window on the test node), and one bare NamedExpr, Constant and BinOp test, each giving one `test@...:negate` key (kills 06 r3 i3x1, i3x7, i3x8, i3x9 and A1 a1r3-i3x7-namedexpr);
+(b) `--check` reads only the latest round's `Mutant rows:` table in 05, or the template says old tables are renamed when atoms renumber (125 Deviation 13);
+(c) pin the `|key|` (no space) row form, or the docstring says a row needs `| ` at column 0 (kills a1-pipe-space).
+For each: what the language/format sources say, what the code does today (read at the checkout, not run: R1 has no shell, item 072), what a pin would look like, and the design choices R2/R3 must make. Nothing here touches ccbot/, config/, a broker or an order.
+
+## Findings (one claim per line, each with [source URL] or UNVERIFIED)
+Prior work read: logs/recurring-issues.md (RI-002 2026-11-30 note "125 r2 ... narrow shapes unpinned -> 133"; RI-010; RI-006 for the `Mutant rows:` marker), logs/audit/2026-11-30-125.md (round 2 F-A, rounds 3 follow-ups 1-4), work/125/05 Deviation 13 (L9017), work/125/06 L5441-L5447 (i3x1-i3x11), work/125/07 Round 3 items 3-4. No earlier item covers these three pins.
+
+### Language facts the pins rest on
+F1. `ast.expr` and `ast.stmt` instances have lineno, col_offset, end_lineno, end_col_offset; lineno/end_lineno are the first and last lines of the node's source span, 1-indexed. [https://docs.python.org/3/library/ast.html]
+F2. End positions "are not required by the compiler and are therefore optional." (This is why `_pos` raises `ERROR no source segment` on a None end.) [https://docs.python.org/3/library/ast.html]
+F3. `ast.If`: "`test` holds a single node, such as a Compare node"; `ast.While`: "`test` holds the condition"; `ast.Assert`: "`test` holds the condition". [https://docs.python.org/3/library/ast.html]
+F4. The `if` and `while` conditions are the grammar nonterminal `assignment_expression` (`if_stmt: "if" assignment_expression ":" suite ...`, `while_stmt: "while" assignment_expression ":" suite ...`), so a NamedExpr is a legal bare test with or without parentheses. [https://docs.python.org/3/reference/compound_stmts.html]
+F5. `ast.NamedExpr` is the node for the walrus operator (added in 3.8); `target` and `value` are single nodes. [https://docs.python.org/3/library/ast.html]
+F6. `ast.Constant` values can be str, bytes, int, float, complex and bool, and None/Ellipsis; so `while True:` has a `Constant(value=True)` test. [https://docs.python.org/3/library/ast.html]
+F7. `ast.BinOp` is "a binary operation (like addition or division)"; `left` and `right` are any expressions. [https://docs.python.org/3/library/ast.html]
+F8. `ast.get_source_segment` returns None when any of lineno, end_lineno, col_offset, end_col_offset is missing (added in 3.8). [https://docs.python.org/3/library/ast.html]
+F9. `ast.walk` yields descendants "in no specified order"; conjuncts.py does not rely on walk order because `keys()` sorts by `_pos` (rule f). [https://docs.python.org/3/library/ast.html]
+F10. `ast.comprehension.ifs` "is a list of test expressions"; `match_case.guard` is an expression evaluated if the pattern matches. [https://docs.python.org/3/library/ast.html]
+F11. The parenthesised walrus test's segment excludes the parentheses: A1 and I3 both measured `g/test@+19.1:negate y := a.next` / `h/test@+5.1:negate y := a.next` on the build (logs/audit/2026-11-30-125.md Round 3, work/125/06 L5445). Measured by them, not by me.
+
+### (a) Rule c7 shapes, code today (scripts/conjuncts.py at the checkout)
+A1. `body_items` L204: `items += [(t, "test", ("negate",)) for t in _tests(node) if not _keyed(t) and _in(t, window)]`. The window is tested on the test node `t`, not on the If/While statement. This is what i3x1 mutates (06 L5634: "test window on the If/While stmt line, not the test node"); the exact i3x1 edit text is not quoted in 06's table, so its form is UNVERIFIED beyond that cell.
+A2. `_keyed` L177-L180 excludes only BoolOp, Compare, `UnaryOp(Not)` and a listed Call. NamedExpr, Constant and BinOp are not in it, so they get a `test` key. i3x7/i3x8/i3x9 add one of these three to the exclusion tuple (06 L5640-L5642); A1's a1r3-i3x7-namedexpr is the same edit as i3x7 (A1 r3 "adds `ast.NamedExpr` to `_keyed`'s tuple (I3's i3x7, re-run)").
+A3. Existing pins: BT (`test_bt_every_test_source`) pins Name, Attribute, Subscript, other-call (`len(m)`) and match-guard tests; `test_c7b_...` pins UnaryOp(USub); `test_w2_...` pins the window with `--lines 6-8`, where every test shares its statement's line. No fixture holds a NamedExpr, a Constant or a BinOp test, or a test on a later line than its `if`/`while` (tests/test_conjuncts.py L318-L386). This matches I3's account (06 L5444-L5445).
+A4. NOT LISTED counting for the three shapes (rule c6, L219-L226): BinOp `a + 1` counts `binop 1`, and its `1` counts `int-constant 1`. `True` is not counted, since `type(True) in (int, float)` is False (bool is its own type). NamedExpr and Attribute are not counted. These are read from the code, not run.
+A5. Proposed pin a-1 (i3x1), derived by reading the code and to be measured by I2: source `def h(a):\n    if (\n        a\n    ):\n        pass\n` (def L1, `if (` L2, `a` L3).
+  - `--lines 3-3`: build gives `h/test@+2.1:negate a`, five `NOT LISTED ... 0`, `CONJUNCTS 1`, exit 0. A statement-line window (L2 not in 3-3) gives `ERROR empty window: lines 3-3 in h`, exit 2.
+  - `--lines 2-2` (the reverse edge): build gives `ERROR empty window: lines 2-2 in h`, exit 2. The statement-line mutant prints the key, exit 0.
+  - Pinning both edges kills a mutant whichever way it moves the window. I3's probe used `--lines 3-5` with two cmp keys alongside (06 L5444). That shape also shows the fail-open (the key silently drops, exit 0).
+A6. Proposed pin a-2 (i3x7, i3x8, i3x9), derived by reading the code and to be measured by I2: source `def g(a):\n    while (y := a.next):\n        pass\n    while True:\n        pass\n    if a + 1:\n        pass\n`. Expected: `g/test@+1.1:negate y := a.next`, `g/test@+3.1:negate True`, `g/test@+5.1:negate a + 1`, `NOT LISTED other-call 0`, `subscript 0`, `binop 1`, `augassign 0`, `int-constant 1`, `CONJUNCTS 3`, exit 0. Each of the three mutants drops exactly one of the three keys, so an exact-output assert kills all three.
+  - A one-shape-per-function variant would instead turn each mutant into `ERROR empty window` (exit 2). That only shows the fail-open when other keys share the window, as I3 noted (06 L5445). The combined fixture shows the silent drop with exit 0, which is the RI-002 shape.
+A7. The request text is consistent with the code: rule c7's docstring (L24-L28) already lists the window "on the test node" and says only BoolOp/Compare/not/listed Call are "already keyed". So (a) adds tests and changes no rule text.
+
+### (b) Pooled tables and renumbered atoms
+B1. `coverage` (L423-L439) reads every "out" line of every `--check` md, and any `|` row anywhere covers its key. It also reads every column-0 `equivalent:` line, in any round's section.
+B2. Deviation 13 (05 L9017): round 3 renumbered KEY_RE atoms `.22`-`.35` to `.24`-`.37`, and new `.22`/`.23` are `test` atoms (05 L8897). I2 renamed 58 first cells in the round 1/2 tables, because with the old names `--check` "printed 12 UNKNOWN and exit 1". A1 confirmed by difflib (`renamed 58 other 4`). The rename was by hand and is not a rule in any template.
+B3. The hazard, from 07 Round 3 item 4: a stale row `coverage/re@KEY_RE.22:drop` (old meaning `@`) would cover the new `.22:drop` (`test`) even if no round 3 row ran it. Today it is harmless only because round 3 re-ran all 161 rows (Deviation 13). The 04 round 2 plan asked only for "R2 rows plus every new or renamed key row" (04 L445).
+B4. Option b1 (read only the latest table) has a measured complication: more than one `Mutant rows:` table per round is normal. 124/06 has 3 markers under `## Tests re-run (output)` and 3 under `## Tests re-run (round 2)`; 130/06 has 2 in one section; 123/06 has 2 (grep of the column-0 markers against `## ` headings at the checkout). So "the table under the last marker" would drop same-round tables and print false MISSING (fail-closed, but it would break an honest 06).
+B5. A round-scoped reader already has parts in check_pipeline.py: `RUN_HEADING = {"05": r"## Test output\b", "06": r"## Tests re-run\b"}` (L568), `_section_flags` (L1762, item 091) for "inside a read section", and `mutant_rows_problems`' table locator (L1097-L1111: marker, blank lines, header, TABLE_DELIM, body rows). The heading differs between 05 and 06, and `--check` takes any md path today, so b1 needs a rule for which heading set applies (by file name, or the union).
+B6. Under b1, the open questions are: are `equivalent:` lines read file-wide or only in the latest round? File-wide keeps the stale-name hazard for equivalents. Latest-round-only forces each round to repeat them. And a round that re-runs only some rows (the 04 r2 wording) would leave older keys MISSING, so each round's tables must hold a row for every printed key. In 125's own 05, the round 3 table re-ran every row, including the four `equivalent:` keys (rows at 05 L5726, L5744, L5748, L5749). So the dogfood `CHECK 78 of 78` would still be expected to hold under b1. That is UNVERIFIED (not run by me); I2 should measure it.
+B7. Option b2 (template text: old tables are renamed when atoms renumber) is a RULE_PATHS change (`RULE_PATHS = (".claude/", "templates/", ...)`, check_pipeline.py L600), so it needs the person's OK in PR review. It is also a text-only duty with no check, the RI-010 root cause ("duties exist only in the agent text; ... no script checks them"). b1 is a code check, but it raises the cost of every later round.
+B8. Option b3 (not in the request, for R2 to weigh): keep pooling, but make `--check` fail when one key appears as a first cell in two tables whose Mutation cells differ. This is UNVERIFIED as workable: Mutation cells are free text (05 L123 header `Key or id | Runner id | Mutation | ...`), so equal behaviour written two ways would false-flag. Listed only so R2 can reject it on the record.
+
+### (c) `|key|` rows
+C1. GFM tables: "Spaces between pipes and cell content are trimmed", and leading/trailing pipes are optional but "recommended for clarity". So `|key|KILLED|` is a valid table row whose first cell is `key`. [https://github.github.com/gfm/]
+C2. GFM: "The header row must match the delimiter row in the number of cells"; "The table is broken at the first empty line, or beginning of another block-level structure". `coverage` checks neither (any "out" `|` line counts), which the docstring already lists as rule h. [https://github.github.com/gfm/]
+C3. Code today: L431 `... if line.startswith("|") else ""`, then `re.split(r"(?<!\\)\|", line)[1].strip()`. For `|k|KILLED|` the split gives `['', 'k', 'KILLED', '']`, so cell 1 is `k` and the row covers. The docstring's rule h already says "an 'out' line starting with `|`". The a1-pipe-space mutant (`startswith("| ")`) makes such a row MISSING, so it fails closed (A1 r2).
+C4. check_pipeline's `mutant_rows_problems` also takes body rows with `startswith("|")` (L1101, L1106), so `|k|` counts as a mutant-table row there too. Pinning "`|key|` covers" keeps the two readers in agreement. The request's other option (docstring requires `| `) would contradict the current docstring, GFM (C1) and check_pipeline.
+C5. Proposed pin c-1, derived by reading the code and to be measured by I2: `_table` of P1_KEYS without `gone = P1_KEYS[5]`, plus the line `|{gone}|KILLED|`. Expect `(0, [*P1, _check_line(45, 0, 0)])`; a1-pipe-space gives `MISSING {gone}`, exit 1. The `_table` header and delimiter rows come before it, so this is also a well-formed GFM row (C2).
+
+## Numbers used (show the math)
+- i3x1, i3x7, i3x8, i3x9 are 4 I3 survivors, plus A1's a1r3-i3x7-namedexpr (the same edit as i3x7) and a1-pipe-space: 6 survivor rows to kill, from 4 distinct I3 edits + 1 A1 duplicate + 1 A1 edit (06 L5634, L5640-L5642; A1 r2/r3).
+- Pin a-2 expected `CONJUNCTS 3`: 3 bare tests (+1, +3, +5) x 1 op (`negate`) = 3 keys; NOT LISTED binop 1 (`a + 1`), int-constant 1 (`1`; `True` is bool, excluded) (A4, A6; to be measured).
+- Pin a-1: def at L1, test at L3, so loc = 3 - 1 = `+2` (rule f: `+<node lineno - def lineno>`).
+- Deviation 13: N in 22..35 is 14 atoms renamed to N+2; 58 cells renamed across the round 1 and 2 tables (05 L9017, A1 difflib). I did not recount.
+- Pin c-1: P1 has 45 keys (`_check_line(45, ...)` in every k-test), so the expected line is `CHECK 45 of 45 listed covered, 0 missing, 0 unknown`.
+
+## Fit for a ~$3k account
+Process tooling only. These are pins on the mutant-coverage lister used by I1/I2/I3; there is no change to ccbot/, config/, the screen, the broker path or any order. No effect on capital, assignment, dividends, taxes, commissions or liquidity. Cost is agent time only.
+
+## Open questions
+1. (b) Which option: b1 (latest round only, needing a round-section rule per 05/06 and an `equivalent:` scope), b2 (template text, RULE_PATHS, needs the person's OK, text-only duty), or both? If b1: are a round's several tables (B4) all read, and are `equivalent:` lines file-wide or round-scoped (B6)?
+2. (b1) Should `--check` be told the step (05/06) explicitly, or infer it from the heading set present? Today it takes any md path.
+3. (a) Should pin a-1 assert both window edges (`3-3` and `2-2`), or is one enough? I3's i3x1 edit text is not quoted, so it is UNVERIFIED which edge it fails on. Asserting both covers either.
+4. (c) Confirm the choice is the pin (C4 reasons), not the docstring change.
+5. All expected outputs in A5, A6 and C5 come from reading the code, not from running it. I2 must measure them before they become test asserts.

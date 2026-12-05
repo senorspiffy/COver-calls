@@ -105,7 +105,8 @@ RECORDED = re.compile(r"\d{4}-\d{2}-\d{2}( \(\d{3}/05\))?: (\d+) failed, (\d+) p
 
 
 class JunitError(Exception):
-    """The junit file is missing or cannot be parsed."""
+    """The junit file is missing, cannot be parsed, or holds a `<testcase>` that names no test
+    (no or empty `name`, no `classname` attribute; item 131)."""
 
 
 def junit_key(nodeid):
@@ -121,7 +122,8 @@ _RANK = {"passed": 0, "skipped": 1, "failed": 2, "error": 3}
 
 
 def read_junit(path):
-    """{(classname, name): "passed"|"failed"|"error"|"skipped"} from the <testcase> elements."""
+    """{(classname, name): "passed"|"failed"|"error"|"skipped"} from the <testcase> elements.
+    `classname=""` is read as is (pytest writes it for a whole-file report)."""
     try:
         root = ET.fromstring(Path(path).read_bytes())
     except (OSError, ET.ParseError) as e:
@@ -131,7 +133,10 @@ def read_junit(path):
         tags = {child.tag for child in tc}
         status = ("error" if "error" in tags else "failed" if "failure" in tags
                   else "skipped" if "skipped" in tags else "passed")
-        key = (tc.get("classname", ""), tc.get("name", ""))
+        # item 131 (RI-016 R2-a): an element that names no test is never a passed id
+        if not tc.get("name") or tc.get("classname") is None:
+            raise JunitError(f"<testcase> names no test: {dict(tc.attrib)}")
+        key = (tc.attrib["classname"], tc.attrib["name"])
         if key not in out or _RANK[status] > _RANK[out[key]]:
             out[key] = status
     return out
