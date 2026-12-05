@@ -14,3 +14,5 @@ Guardrail: runner prints `ROWS n`; a check (script or test) compares it with the
 RI-006 (occurrence 2).
 ## Done looks like
 A 05/06 whose stated row count differs from its table is flagged by a check.
+## Parked (person, 2026-12-05)
+Person chose "Merge all, park 122" on the decision card (2026-12-05 02:46 UTC). Not run again; no round 4. Its partial build is on main via PR #42. `I3 FAIL: 122` and `LOOP LIMIT: 122` are known lines: not errors, not to be asked about again. Reopen only if the person asks.
