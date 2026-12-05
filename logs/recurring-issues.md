@@ -190,3 +190,10 @@ Guardrail(s) added: 2026-11-30 A1 daily commit closes the comment (restores the 
 **Move to GUARDED when:** 139 is merged to main and, on a scratch worktree of main, M1 is KILLED and the 8c9d8b3 copy in place of logs/recurring-issues.md fails naming logs/recurring-issues.md:6.
 Occurrences: 1
 - 2026-11-30 | 139 | logs/recurring-issues.md L6 (since 5b11308) | `grep -c -- '-->'` = 0; found by R3 on 132 (side note), confirmed by A1
+
+## RI-017: Guardrail probe blinded by an unrelated known failure
+Status: OPEN (1 occurrence; 2026-12-05).
+Root cause: `scripts/probe_guardrails.py::_baseline` refuses every probe on a test file whose unmutated run has any failure, so one live-repo test reading main's pipeline state (person-accepted known line) turns several probes into ERROR (not checked).
+Guardrail(s) added: none yet -> 146.
+Occurrences: 1
+- 2026-12-05 | 146 | daily audit probe on cf59d3b | 5 of 10 probes `ERROR (baseline: exit 1, 1 failed, 817 passed ...)`; failing test `test_repo_pipeline_has_no_skipped_items` (122 parked, merged via #42)
