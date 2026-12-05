@@ -14,6 +14,6 @@ Date: 2026-12-05
 Root cause: `_baseline` (scripts/probe_guardrails.py) treats any failed/error test in the probe's test file as a dirty baseline and refuses every probe on that file. One live-repo test in the same file reads main's pipeline state, so a person-accepted known line (122 parked, 2026-12-05) blinds 5 of 10 guardrail probes with no per-probe reason.
 Guardrail: the baseline check only needs the probe's own target (and the tests it compares) to be clean; a known baseline failure is named, not silent. Options for R1/I1 to weigh: (a) exclude the live-repo test(s) from the probe baseline/mutant runs by node id; (b) allow baseline failures outside the target and judge HOLD on the target plus "no new failure besides target"; (c) make `test_repo_pipeline_has_no_skipped_items` accept person-parked items (request.md `## Parked (person, <date>)`). A test must show a baseline failure in an unrelated test no longer turns a probe into ERROR, while a failing target still does.
 ## Recurring issue link (RI-#, if any)
-New RI-017 (guardrail probe blinded by an unrelated known failure), 1 occurrence.
+New RI-018 (guardrail probe blinded by an unrelated known failure), 1 occurrence.
 ## Done looks like
 `probe_guardrails.py --ref origin/main` on main with 122 parked prints 10 probes, 10 hold (or names each skipped baseline test); tests pin: unrelated baseline failure -> probe still runs; target failing at baseline -> ERROR; unknown extra failure under mutation handled as today.

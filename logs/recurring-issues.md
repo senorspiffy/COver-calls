@@ -191,7 +191,7 @@ Guardrail(s) added: 2026-11-30 A1 daily commit closes the comment (restores the 
 Occurrences: 1
 - 2026-11-30 | 139 | logs/recurring-issues.md L6 (since 5b11308) | `grep -c -- '-->'` = 0; found by R3 on 132 (side note), confirmed by A1
 
-## RI-017: Guardrail probe blinded by an unrelated known failure
+## RI-018: Guardrail probe blinded by an unrelated known failure
 Status: OPEN (1 occurrence; 2026-12-05).
 Root cause: `scripts/probe_guardrails.py::_baseline` refuses every probe on a test file whose unmutated run has any failure, so one live-repo test reading main's pipeline state (person-accepted known line) turns several probes into ERROR (not checked).
 Guardrail(s) added: none yet -> 146.
