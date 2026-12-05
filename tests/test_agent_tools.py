@@ -35,36 +35,52 @@ these characters.
 
 Item 096: a column-0 frontmatter line must be blank, a `#` comment, a `key:`
 (followed by a space, a tab or the end of the line; the key does not start
-with a YAML indicator, except `-` followed by a non-space; the key also
-may not hold a `#` right after a space or tab, because YAML starts a comment
+with a YAML indicator, except `-` followed by a non-space; the key also may
+not hold a `#` right after a space or tab, because YAML starts a comment
 there (`a #b: c` has no key; `a#b: c` is the key `a#b`)), or a `- ` item
 directly after a column-0 empty-valued key or another column-0 item. Blank
 and comment lines (at any indent) are skipped. `tools:` and
 `disallowedTools:` lines are left to `_field`. Anything else is an error.
 This says nothing about what Claude Code does with such a file. Known
 fail-closed false errors: a key with an inner colon not followed by a space
-(`a:b: c`). Also rejected (YAML's reading not checked): a key with a tab
-before `#` and no value (`a\t#b:`); a column-0 item
-after the indented content of an earlier column-0 item; text split by
-`str.splitlines()` at \x0b, \x0c, \x1c, \x1d, \x1e, \x85, U+2028 or U+2029.
+(`a:b: c`). Checked against PyYAML for item 126 (versions in the Item 119
+paragraph), where the test and every loader agree: a key with a tab before
+`#` and no value, then a column-0 item (`a`, tab, `#b:` / `- x`, nk16), and
+text that `str.splitlines()` splits at a form feed into a column-0 line with
+no key (`description: a`, form feed, `b`, ag1) are rejected; a plain value
+split at a next line character, U+0085, onto an indented continuation line
+(`description: a`, U+0085, `  b`, ag2) passes and loads. Shapes where they
+disagree are named in the Item 119 paragraph, at least one measured shape for
+each of these roots: text that `str.splitlines()` splits at a form feed,
+vertical tab, U+001C, U+001D, U+001E, U+0085, U+2028 or U+2029 (under kp5
+and kf3), and a column-0 `- ` item after an indented line under an earlier
+column-0 item (under kf2). Other shapes of the same roots can disagree too,
+and not all of them are named: for example a vertical tab that ends a line
+(`name: x`, vertical tab) passes while every loader raises, and U+0085 inside
+a single-quoted value (`description: 'a`, U+0085, `b'`) is rejected while
+every loader loads (work/126/05, 06).
 
 Item 104: a plain value (after a key or `- `, not quoted, not `[`/`{`, not a
-block header) may not hold `:` followed by a space, a tab or its end,
-outside a ` #` comment. An indented line indented past a scalar-valued
-parent's node column is a continuation of that value and gets the same
-check. A key (any indent) may not be longer than 1024 characters from its
-first character to its colon. A value starting with `|` or `>` must be a
-block header (style, optional chomping `-`/`+` and indent digit 1-9 in
-either order, optional ` #` comment); the lines indented past the header
-line's node column (and blank lines) are content, skipped by these checks
-only. A key whose value is only a comment counts as empty-valued.
-`tools:`/`disallowedTools:` lines are left to `_field`. This says nothing
-about what Claude Code does with such a file. Known fail-closed false
-errors: `tools: # c` followed by a column-0 item (`_field`). Not checked
-(YAML's reading not checked): text after a closed quote or flow value on a
-continuation line; a continuation that starts with `- ` outside
-`tools:`/`disallowedTools:`; plain values starting with `@`, `%` or the
-grave accent.
+block header) may not hold `:` followed by a space, a tab or its end, outside
+a ` #` comment. An indented line indented past a scalar-valued parent's node
+column is a continuation of that value and gets the same check. A key (any
+indent) may not be longer than 1024 characters from its first character to
+its colon. A value starting with `|` or `>` must be a block header (style,
+optional chomping `-`/`+` and indent digit 1-9 in either order, optional ` #`
+comment); the lines indented past the header line's node column (and blank
+lines) are content, skipped by these checks only. A key whose value is only a
+comment counts as empty-valued. `tools:`/`disallowedTools:` lines are left to
+`_field`. This says nothing about what Claude Code does with such a file.
+Known fail-closed false errors: `tools: # c` followed by a column-0 item
+(`_field`). Checked against PyYAML for item 126, where the test and every
+loader agree: text after a closed quote on a continuation line under a quoted
+value (`description: "x"` / `  "a" b`, ag3) is rejected; a continuation that
+starts with `- ` outside `tools:`/`disallowedTools:` (`description: x` /
+`  - y`, ag4), and `@` inside a plain value or at the start of a continuation
+line (`description: a@b`, ag6; `description: x` / `  @y`, ag5) pass and load.
+Text after a closed quote or flow value on a continuation line under a plain
+value, and plain values starting with `@`, `%` or the grave accent, disagree;
+they are named in the Item 119 paragraph.
 
 Item 106: a tab on a frontmatter line is an error unless it is inside the
 quoted value that starts the value, after the first ` #` (a space, then
@@ -112,20 +128,41 @@ Each is pinned by the CASES id named with it. A `kp` id is a known pass and a
 `kf` id a known fail-closed false error. Making one agree is a fix: its id is
 then renamed and its entry here removed, and test_known_disagreements_named
 checks that the ids here and in CASES match. Measured on PyYAML 6.0.1
-(SafeLoader) and 6.0.3 (SafeLoader and CSafeLoader), items 115 and 119. Known
-passes of files PyYAML rejects (every loader raises): a key or plain line at
-the content column of an open `- ` item after a plain line there (`-` / ` b`
-/ ` c: d`, `kp1_plain_then_key_on_open_item`); a line with no `: ` at a bare
-block header's column after its content (`a:` / `  |` / `    t` / `  m`,
-`kp2_plain_at_block_header_col`); a block-scalar content line indented less
-than the first content line but past the header's key (`description: |` /
-`    a` / `  b`, `kp3_block_dedent_inside`); a whitespace-only line before
+(SafeLoader) and 6.0.3 (SafeLoader and CSafeLoader), items 115, 119 and 126.
+Known passes of files PyYAML rejects (every loader raises): a key or plain
+line at the content column of an open `- ` item after a plain line there (`-`
+/ ` b` / ` c: d`, `kp1_plain_then_key_on_open_item`); a line with no `: ` at
+a bare block header's column after its content (`a:` / `  |` / `    t` /
+`  m`, `kp2_plain_at_block_header_col`); a block-scalar content line indented
+less than the first content line but past the header's key (`description: |`
+/ `    a` / `  b`, `kp3_block_dedent_inside`); a whitespace-only line before
 block-scalar content with more spaces than the first content line (`a: |` /
-four spaces / `  x`, `kp4_block_blank_wider`). Known fail-closed false errors
-(every loader loads the file): block-scalar content one column past the dash
-of a `- |` item (`hooks:` / `- |` / ` x`, `kf1_block_item_one_col`). That
-does not show that no other file PyYAML rejects passes. This says nothing
-about what Claude Code does with such a file.
+four spaces / `  x`, `kp4_block_blank_wider`); text split by
+`str.splitlines()` at a form feed (also a vertical tab, U+001C, U+001D or
+U+001E) onto an indented continuation line (`description: a`, form feed,
+`  b`, `kp5_c0_split_continuation`), or at a form feed that ends a line
+(`name: x`, form feed); a C0 control character other than tab, LF and CR that
+`str.splitlines()` does not split at, inside a plain value (`description: a`,
+U+0001, `b`, `kp6_c0_inline`); a plain value starting with `@`
+(`description: @x`, `kp7_at_value`), `%` (`description: %x`,
+`kp8_percent_value`) or the grave accent (`kp9_grave_value`). Known
+fail-closed false errors (every loader loads the file): block-scalar content
+one column past the dash of a `- |` item (`hooks:` / `- |` / ` x`,
+`kf1_block_item_one_col`); a column-0 `- ` item right after one of these
+lines under an earlier column-0 item: a plain line at column 1 to 4 after a
+plain item (`hooks:` / `- a` / `  b` / `- c`, `kf2_col0_item_after_plain`),
+a plain line at column 3 or 4 after a compact-map item (`hooks:` / `- a: x` /
+`   b` / `- c`), a key line of the compact map at the item's node column
+(`hooks:` / `- a: x` / `  b: y` / `- c`), or a `- |` content line at the
+item's node column (`hooks:` / `- |` / `  x` / `- c`); a
+double-quoted value holding a next line character, U+0085 (also U+2028 or
+U+2029), which `str.splitlines()` splits at (`description: "a`, U+0085, `b"`,
+`kf3_nel_in_double_quote`); text after a closed quote or a closed flow value
+on a continuation line under a plain value (`description: x` / `  "a" b`,
+`kf4_text_after_quote_on_cont`; `description: x` / `  [a] b`,
+`kf5_text_after_flow_on_cont`). That does not show that no other file PyYAML
+rejects passes. That does not show that no other file PyYAML loads is
+rejected. This says nothing about what Claude Code does with such a file.
 """
 import re
 
@@ -782,12 +819,28 @@ CASES = {
     "pp6_open_item_then_key": (_fm("hooks:", "  -", "    b: c", TOOLS), {"Read", "Write"}, None),
     "kk1_plain_on_map_level": (_fm("hooks:", "  a: x", "  b", TOOLS), None, NO_KEY.format(4)),
     "kk2_plain_on_open_item": (_fm("hooks:", "-", " b", TOOLS), {"Read", "Write"}, None),
+    # Item 126: probed agreements with PyYAML (ordinary ids, not kp/kf pins).
+    "ag1_ff_split_to_col0": (_fm("description: a\x0cb", TOOLS), None, NO_KEY.format(3)),
+    "ag2_nel_continuation": (_fm("description: a\x85  b", TOOLS), {"Read", "Write"}, None),
+    "ag3_text_after_quote_quoted_parent": (_fm('description: "x"', '  "a" b', TOOLS), None, AFTER.format(3)),
+    "ag4_dash_continuation": (_fm("description: x", "  - y", TOOLS), {"Read", "Write"}, None),
+    "ag5_at_on_continuation": (_fm("description: x", "  @y", TOOLS), {"Read", "Write"}, None),
+    "ag6_at_inside_value": (_fm("description: a@b", TOOLS), {"Read", "Write"}, None),
     # Item 119: measured disagreements with PyYAML (kp = known pass, kf = known fail-closed error); making one agree is a fix: rename its id and update the module docstring.
     "kf1_block_item_one_col": (_fm("hooks:", "- |", " x", TOOLS), None, INDENT.format(4)),
     "kp1_plain_then_key_on_open_item": (_fm("hooks:", "-", " b", " c: d", TOOLS), {"Read", "Write"}, None),
     "kp2_plain_at_block_header_col": (_fm("a:", "  |", "    t", "  m", TOOLS), {"Read", "Write"}, None),
     "kp3_block_dedent_inside": (_fm("description: |", "    a", "  b", TOOLS), {"Read", "Write"}, None),
     "kp4_block_blank_wider": (_fm("a: |", " " * 4, "  x", TOOLS), {"Read", "Write"}, None),
+    "kf2_col0_item_after_plain": (_fm("hooks:", "- a", "  b", "- c", TOOLS), None, NO_KEY.format(5)),
+    "kf3_nel_in_double_quote": (_fm('description: "a\x85b"', TOOLS), None, UNCLOSED.format(2)),
+    "kf4_text_after_quote_on_cont": (_fm("description: x", '  "a" b', TOOLS), None, AFTER.format(3)),
+    "kf5_text_after_flow_on_cont": (_fm("description: x", "  [a] b", TOOLS), None, FLOW_AFTER.format(3)),
+    "kp5_c0_split_continuation": (_fm("description: a\x0c  b", TOOLS), {"Read", "Write"}, None),
+    "kp6_c0_inline": (_fm("description: a\x01b", TOOLS), {"Read", "Write"}, None),
+    "kp7_at_value": (_fm("description: @x", TOOLS), {"Read", "Write"}, None),
+    "kp8_percent_value": (_fm("description: %x", TOOLS), {"Read", "Write"}, None),
+    "kp9_grave_value": (_fm("description: `x`", TOOLS), {"Read", "Write"}, None),
 }
 
 
@@ -820,6 +873,13 @@ def test_known_disagreements_named():
             assert (tools, error) == ({"Read", "Write"}, None), f"kp entry expects an error: {c}"
         else:
             assert tools is None and error is not None, f"kf entry expects a pass: {c}"
+
+
+def test_no_unprobed_label():
+    """Item 126: no "not checked" label is left in the module docstring; each probed shape is pinned (item 119) or stated as checked."""
+    assert __doc__ is not None, "module docstring missing (run without -OO)"
+    text = " ".join(__doc__.lower().split())
+    assert "not checked" not in text, "a 'not checked' label is in the module docstring (item 126)"
 
 
 SIX = "Read, Write, Glob, Grep, WebSearch, WebFetch"

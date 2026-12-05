@@ -1,0 +1,347 @@
+"""scripts/recap_check.py (item 129, RI-003): a recap is due only for an NYSE trading day, at 05:30
+America/New_York the next day; any read failure is `RECAP: not checked (...)`, never `RECAP ABSENT: none`."""
+import importlib.util
+import json
+import os
+import shutil
+import subprocess
+from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+import pytest
+
+from conftest import REPO
+
+_spec = importlib.util.spec_from_file_location("recap_check", REPO / "scripts" / "recap_check.py")
+rc = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(rc)
+
+NO_GIT = pytest.mark.skipif(shutil.which("git") is None, reason="git not on PATH")
+
+NYT = ZoneInfo("America/New_York")
+REF = "origin/claude/project-thread-f64g3k"
+D = date.fromisoformat
+# The 12 recap dates on the recap branch at 40babdc (05 S1): 2026-11-11..11-27, no 11-26 (holiday).
+TWELVE = {D(x) for x in ("2026-11-11", "2026-11-12", "2026-11-13", "2026-11-16", "2026-11-17", "2026-11-18",
+                         "2026-11-19", "2026-11-20", "2026-11-23", "2026-11-24", "2026-11-25", "2026-11-27")}
+BAD_NAMES = ["README.md", "journal/recaps/2026-02-30.md", "journal/recaps/x2026-11-26.md",
+             "journal/recaps/2026-11-26.md.bak", "journal/recaps/sub/2026-11-26.md", "other/2026-11-26.md"]
+IDENT = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
+         "GIT_COMMITTER_EMAIL": "t@t", "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+
+A1_RECAP = ("   - Recap branch (item 129, RI-003): after `git fetch origin`, run `python3 scripts/recap_check.py "
+            "--ref origin/claude/project-thread-f64g3k` and paste its whole output under \"Recap branch\" "
+            "(templates/daily-audit.md). A recap is due only for an NYSE trading day (Mon-Fri, not in "
+            "config/holidays.json `holidays`; an `early_closes` day is a trading day), at 05:30 America/New_York "
+            "the next day (journal/RECAP_INSTRUCTIONS.md on that branch: runs Tue-Sat, covers the previous "
+            "trading day). Recompute every day with the script; never carry forward the previous report's list "
+            "or type a date's weekday. Only `RECAP ABSENT:` lines go under \"For the person\"; `RECAP NOT YET "
+            "DUE:`, `RECAP EXTRA:` and `RECAP OTHER:` are information. `RECAP: not checked (...)` is reported as "
+            "not checked, never as none. If a recap says an absent day was a market closure, keep the day "
+            "listed, quote the line, and open an item to add the date to config/holidays.json.")
+TPL_HEAD = "## Recap branch (item 129)"
+TPL_NOTE = ("<!-- Paste the whole output of python3 scripts/recap_check.py --ref "
+            "origin/claude/project-thread-f64g3k. \"RECAP: not checked (...)\" is never written as none; only "
+            "RECAP ABSENT lines go under \"For the person\". -->")
+
+
+def _utc(text):
+    return datetime.fromisoformat(text).astimezone(timezone.utc)
+
+
+def _status(files, now):
+    return rc.recap_status(set(files), _utc(now), rc.expiries.load_holidays(), NYT)
+
+
+def _counts_hold(r):
+    """RI-006: expected == present + absent, and present/absent split the expected set."""
+    assert len(r["expected"]) == len(r["present"]) + len(r["absent"])
+    assert sorted(r["present"] + r["absent"]) == r["expected"]
+
+
+def _names(files, extra=()):
+    return [f"journal/recaps/{d.isoformat()}.md" for d in sorted(files)] + list(extra)
+
+
+def _fake_git(monkeypatch, names, sha="abc1234"):
+    """main() with the recap listing `names` and no git run."""
+    def fake(repo, *args):
+        if args[0] == "rev-parse":
+            return sha + "\n"
+        assert args[0] == "ls-tree"
+        return "".join(n + "\0" for n in names)
+    monkeypatch.setattr(rc, "_git", fake)
+
+
+def _run(capsys, *argv):
+    code = rc.main(list(argv))
+    cap = capsys.readouterr()
+    return code, cap.out.splitlines(), cap.err
+
+
+def test_twelve_recaps_none_absent(monkeypatch, capsys):
+    r = _status(TWELVE, "2026-11-29T12:00+00:00")
+    _counts_hold(r)
+    assert len(r["expected"]) == 12 and len(r["present"]) == 12
+    assert r["absent"] == [] and r["not_yet_due"] == [] and r["extra"] == []
+    assert r["start"] == D("2026-11-11") and r["expected"] == sorted(TWELVE)
+    _fake_git(monkeypatch, _names(TWELVE))
+    code, out, _ = _run(capsys, "--ref", REF, "--now", "2026-11-29T12:00:00+00:00")
+    assert code == 0
+    assert out == [f"RECAP: {REF} @abc1234: expected 12 (2026-11-11..2026-11-27), present 12, absent 0",
+                   "RECAP ABSENT: none"]
+    assert not any("NOT YET DUE" in line for line in out)
+    assert not any("2026-11-21" in line or "2026-11-26" in line for line in out)
+
+
+def test_early_close_day_is_due(monkeypatch, capsys):
+    files = TWELVE - {D("2026-11-27")}
+    r = _status(files, "2026-11-28T23:00+00:00")
+    _counts_hold(r)
+    assert r["absent"] == [D("2026-11-27")]
+    assert (len(r["expected"]), len(r["present"]), len(r["absent"])) == (12, 11, 1)
+    _fake_git(monkeypatch, _names(files))
+    code, out, _ = _run(capsys, "--ref", REF, "--now", "2026-11-28T23:00:00+00:00")
+    assert code == 0
+    assert out[0].endswith("expected 12 (2026-11-11..2026-11-27), present 11, absent 1")
+    assert "RECAP ABSENT: 2026-11-27 (Fri), due 2026-11-28 10:30 UTC" in out
+    assert "RECAP ABSENT: none" not in out
+
+
+@pytest.mark.parametrize("now,absent,line", [
+    ("2026-11-28T10:29:59+00:00", [],
+     "RECAP NOT YET DUE: 2026-11-27 (Fri), due 2026-11-28 10:30 UTC, no file yet"),
+    ("2026-11-28T10:30:00+00:00", [D("2026-11-27")],
+     "RECAP ABSENT: 2026-11-27 (Fri), due 2026-11-28 10:30 UTC"),
+], ids=["10:29:59", "10:30:00"])
+def test_due_boundary(monkeypatch, capsys, now, absent, line):
+    files = TWELVE - {D("2026-11-27")}
+    r = _status(files, now)
+    _counts_hold(r)
+    assert r["absent"] == absent
+    assert r["not_yet_due"] == ([] if absent else [D("2026-11-27")])
+    _fake_git(monkeypatch, _names(files))
+    code, out, _ = _run(capsys, "--ref", REF, "--now", now)
+    assert code == 0 and line in out
+
+
+def test_real_addendum_2026_11_25(monkeypatch, capsys):
+    nine = {d for d in TWELVE if d <= D("2026-11-23")}
+    assert len(nine) == 9
+    now = "2026-11-25T01:40:00+00:00"
+    r = _status(nine, now)
+    _counts_hold(r)
+    assert len(r["expected"]) == 9 and r["absent"] == [] and r["not_yet_due"] == [D("2026-11-24")]
+    _fake_git(monkeypatch, _names(nine))
+    code, out, _ = _run(capsys, "--ref", REF, "--now", now)
+    assert code == 0 and "RECAP ABSENT: none" in out
+    assert "RECAP NOT YET DUE: 2026-11-24 (Tue), due 2026-11-25 10:30 UTC, no file yet" in out
+    ten = nine | {D("2026-11-24")}
+    r = _status(ten, now)
+    _counts_hold(r)
+    assert len(r["present"]) == 9 and r["absent"] == [] and r["extra"] == []
+    _fake_git(monkeypatch, _names(ten))
+    code, out, _ = _run(capsys, "--ref", REF, "--now", now)
+    assert code == 0
+    assert "RECAP NOT YET DUE: 2026-11-24 (Tue), due 2026-11-25 10:30 UTC, file present" in out
+
+
+def test_dst_due_0930_utc(monkeypatch, capsys):
+    r = _status({D("2027-03-12")}, "2027-03-16T09:45+00:00")
+    _counts_hold(r)
+    assert r["absent"] == [D("2027-03-15")]
+    _fake_git(monkeypatch, _names({D("2027-03-12")}))
+    code, out, _ = _run(capsys, "--ref", REF, "--now", "2027-03-16T09:45:00+00:00")
+    assert code == 0 and "RECAP ABSENT: 2027-03-15 (Mon), due 2027-03-16 09:30 UTC" in out
+
+
+def test_holiday_file_is_extra(monkeypatch, capsys):
+    now = "2026-11-29T12:00:00+00:00"
+    files = TWELVE | {D("2026-11-26")}
+    r = _status(files, now)
+    _counts_hold(r)
+    assert len(r["present"]) == 12 and r["absent"] == [] and r["extra"] == [D("2026-11-26")]
+    _fake_git(monkeypatch, _names(files))
+    code, out, _ = _run(capsys, "--ref", REF, "--now", now)
+    assert code == 0 and "RECAP EXTRA: 2026-11-26 (Thu)" in out and "RECAP ABSENT: none" in out
+    assert out[0].endswith("present 12, absent 0")
+    future = TWELVE | {D("2026-12-02")}
+    r = _status(future, now)
+    _counts_hold(r)
+    assert r["extra"] == [D("2026-12-02")] and r["absent"] == [] and len(r["present"]) == 12
+    _fake_git(monkeypatch, _names(future))
+    code, out, _ = _run(capsys, "--ref", REF, "--now", now)
+    assert code == 0 and "RECAP EXTRA: 2026-12-02 (Wed)" in out
+
+
+def test_parse_listing_names(monkeypatch, capsys):
+    dates, other = rc.parse_listing(BAD_NAMES)
+    assert dates == set() and other == BAD_NAMES
+    dates, other = rc.parse_listing(["journal/recaps/2026-11-26.md"])
+    assert dates == {D("2026-11-26")} and other == []
+    files = TWELVE - {D("2026-11-27")}
+    _fake_git(monkeypatch, _names(files, BAD_NAMES))
+    code, out, _ = _run(capsys, "--ref", REF, "--now", "2026-11-29T12:00:00+00:00")
+    assert code == 0
+    assert "RECAP OTHER: 6 file(s)" in out
+    assert "RECAP ABSENT: 2026-11-27 (Fri), due 2026-11-28 10:30 UTC" in out
+    assert not any("2026-11-26" in line or "2026-02-30" in line for line in out)
+
+
+def _repo(path, files, branch="main"):
+    """A git repo at `path` with `files` (relative names) committed on `branch`."""
+    env = {**os.environ, **IDENT}
+    subprocess.run(["git", "init", "-q", "-b", branch, str(path)], check=True, env=env)
+    for name in files:
+        (path / name).parent.mkdir(parents=True, exist_ok=True)
+        (path / name).write_text("x\n", encoding="utf-8")
+    subprocess.run(["git", "-C", str(path), "add", "-A"], check=True, env=env)
+    subprocess.run(["git", "-C", str(path), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q",
+                    "--allow-empty", "-m", "c"], check=True, env=env)
+    return env
+
+
+@NO_GIT
+@pytest.mark.parametrize("leg", ["missing-ref", "no-git-on-path"])
+def test_git_failure_not_checked(tmp_path, monkeypatch, capsys, leg):
+    _repo(tmp_path, _names(TWELVE))
+    if leg == "no-git-on-path":
+        def boom(*a, **k):
+            raise FileNotFoundError("git")
+        monkeypatch.setattr(rc.subprocess, "run", boom)
+        ref = "main"
+    else:
+        ref = "origin/nosuch"
+    code, out, _ = _run(capsys, "--ref", ref, "--now", "2026-11-29T12:00:00+00:00", "--repo", str(tmp_path))
+    assert code == 1 and len(out) == 1
+    assert out[0].startswith("RECAP: not checked (git rev-parse failed: ") and out[0].endswith(")")
+    if leg == "no-git-on-path":
+        assert out[0] == "RECAP: not checked (git rev-parse failed: FileNotFoundError)"
+    assert not any("RECAP ABSENT" in line for line in out)
+
+
+@NO_GIT
+def test_single_branch_ref_not_checked(tmp_path, capsys):
+    src = tmp_path / "src"
+    env = _repo(src, _names(TWELVE))
+    subprocess.run(["git", "-C", str(src), "branch", "second"], check=True, env=env)
+    clone = tmp_path / "clone"
+    subprocess.run(["git", "clone", "-q", "--single-branch", "--branch", "main", str(src), str(clone)],
+                   check=True, env=env)
+    code, out, _ = _run(capsys, "--ref", "origin/main", "--now", "2026-11-29T12:00:00+00:00", "--repo", str(clone))
+    assert code == 0 and out[-1] == "RECAP ABSENT: none"      # the fetched branch is read
+    code, out, _ = _run(capsys, "--ref", "origin/second", "--now", "2026-11-29T12:00:00+00:00",
+                        "--repo", str(clone))
+    assert code == 1 and len(out) == 1 and out[0].startswith("RECAP: not checked (git rev-parse failed: ")
+
+
+@NO_GIT
+@pytest.mark.parametrize("files", [["journal/recaps/README.md"], ["notes.md"]], ids=["readme-only", "no-journal"])
+def test_no_dated_file_not_checked(tmp_path, capsys, files):
+    _repo(tmp_path, files)
+    code, out, _ = _run(capsys, "--ref", "main", "--now", "2026-11-29T12:00:00+00:00", "--repo", str(tmp_path))
+    assert code == 1 and out == ["RECAP: not checked (no journal/recaps/<date>.md on main)"]
+    with pytest.raises(rc.NotChecked, match=r"^no journal/recaps/<date>\.md$"):
+        _status(set(), "2026-11-29T12:00:00+00:00")
+
+
+@pytest.mark.parametrize("files,now,line", [
+    ({D("2025-12-31"), D("2026-01-02")}, "2026-01-05T12:00:00+00:00",
+     "RECAP: not checked (holiday table covers 2026-01-01..2028-12-31; add NYSE dates for 2025)"),
+    ({D("2028-12-28")}, "2029-01-01T04:59:00+00:00", None),
+    ({D("2028-12-28")}, "2029-01-01T05:00:00+00:00",
+     "RECAP: not checked (holiday table covers 2026-01-01..2028-12-31; add NYSE dates for 2029)"),
+    ({D("2026-11-30")}, "2026-11-29T12:00:00+00:00",
+     "RECAP: not checked (no recap dated on or before 2026-11-29)"),
+], ids=["start-2025", "now-0459", "now-0500", "start-after-now"])
+def test_covers_edges_and_tz(monkeypatch, capsys, files, now, line):
+    _fake_git(monkeypatch, _names(files))
+    code, out, _ = _run(capsys, "--ref", REF, "--now", now)
+    if line is None:
+        assert code == 0
+        assert out == [f"RECAP: {REF} @abc1234: expected 2 (2028-12-28..2028-12-29), present 1, absent 1",
+                       "RECAP ABSENT: 2028-12-29 (Fri), due 2028-12-30 10:30 UTC"]
+    else:
+        assert code == 1 and out == [line]
+
+
+def test_covers_tz_missing_not_checked(monkeypatch, capsys):
+    def no_tz(key):
+        raise ZoneInfoNotFoundError(key)
+    monkeypatch.setattr(rc, "ZoneInfo", no_tz)
+    _fake_git(monkeypatch, _names(TWELVE))
+    code, out, _ = _run(capsys, "--ref", REF, "--now", "2026-11-29T12:00:00+00:00")
+    assert code == 1 and out == ["RECAP: not checked (no tz data for America/New_York)"]
+
+
+def test_recap_rule_texts():
+    a1 = (REPO / ".claude" / "agents" / "a1-auditor.md").read_text(encoding="utf-8")
+    assert a1.count(A1_RECAP) == 1
+    lines = a1.splitlines()
+    i = lines.index(A1_RECAP)
+    assert lines[i - 1].startswith("   - Run `python3 scripts/check_pipeline.py` after `git fetch origin`.")
+    assert lines[i + 1].startswith("   - Open pull requests (item 034, RI-009)")
+    tpl = (REPO / "templates" / "daily-audit.md").read_text(encoding="utf-8")
+    assert tpl.count(TPL_HEAD) == 1 and tpl.count(TPL_NOTE) == 1
+    lines = tpl.splitlines()
+    j = next(k for k, line in enumerate(lines) if line.startswith("## Log integrity"))
+    assert lines[j + 1:j + 3] == [TPL_HEAD, TPL_NOTE]
+
+
+@pytest.mark.parametrize("argv,code,err", [
+    (["--ref", REF, "--now", "2026-11-29T12:00:00"], 2, "--now needs a UTC offset"),
+    (["--ref", REF, "--now", "yesterday"], 2, "--now needs a UTC offset"),
+    (["--ref", "-x"], 2, None),
+    (["--ref=-x"], 2, "--ref must not start with '-'"),
+    (["--now", "2026-11-29T12:00:00+00:00"], 2, None),
+], ids=["naive", "unparsable", "ref-dash", "ref-eq-dash", "no-ref"])
+def test_usage_errors(monkeypatch, capsys, argv, code, err):
+    _fake_git(monkeypatch, _names(TWELVE))
+    got, out, stderr = _run(capsys, *argv)
+    assert got == code and out == []
+    if err:
+        assert err in stderr
+
+
+def test_usage_z_suffix_same_as_offset(monkeypatch, capsys):
+    _fake_git(monkeypatch, _names(TWELVE))
+    a = _run(capsys, "--ref", REF, "--now", "2026-11-29T12:00:00Z")
+    b = _run(capsys, "--ref", REF, "--now", "2026-11-29T12:00:00+00:00")
+    assert a[0] == 0 and a == b
+    assert rc._parse_now("2026-11-29T12:00Z") == datetime(2026, 11, 29, 12, 0, tzinfo=timezone.utc)
+    with pytest.raises(ValueError):
+        rc.recap_status(TWELVE, datetime(2026, 11, 29, 12, 0), rc.expiries.load_holidays(), NYT)
+
+
+def test_trading_day_counts_match_nyse_pdf():
+    hol = rc.expiries.load_holidays()["holidays"]
+    years = {y: len(rc.expiries.business_days(date(y, 1, 1), date(y, 12, 31), hol)) for y in (2026, 2027, 2028)}
+    assert years == {2026: 251, 2027: 251, 2028: 251} and sum(years.values()) == 753
+    ends = {11: (11, 30), 12: (12, 31)}
+    months = {(y, m): len(rc.expiries.business_days(date(y, m, 1), date(y, *ends[m]), hol))
+              for y in (2026, 2027, 2028) for m in (11, 12)}
+    assert months == {(2026, 11): 20, (2026, 12): 22, (2027, 11): 21, (2027, 12): 22,
+                      (2028, 11): 21, (2028, 12): 20}
+    window = rc.expiries.business_days(D("2026-11-11"), D("2026-11-27"), hol)
+    assert len(window) == 12 and set(window) == TWELVE
+
+
+def test_due_is_next_day_0530_new_york():
+    for k, wday in enumerate(("Tue", "Wed", "Thu", "Fri", "Sat")):
+        d = D("2026-11-16") + timedelta(days=k)
+        t = rc.due(d, NYT)
+        assert rc.wd(d) == ("Mon", "Tue", "Wed", "Thu", "Fri")[k]
+        assert t.date() == d + timedelta(days=1) and rc.wd(t.date()) == wday
+        assert (t.hour, t.minute) == (5, 30) and t.tzinfo is NYT
+        assert rc.fmt_utc(t) == f"{(d + timedelta(days=1)).isoformat()} 10:30 UTC"
+
+
+@pytest.mark.parametrize("exc", [OSError("gone"), json.JSONDecodeError("bad", "", 0)], ids=["oserror", "json"])
+def test_holidays_unreadable_not_checked(monkeypatch, capsys, exc):
+    def broken():
+        raise exc
+    monkeypatch.setattr(rc.expiries, "load_holidays", broken)
+    _fake_git(monkeypatch, _names(TWELVE))
+    code, out, _ = _run(capsys, "--ref", REF, "--now", "2026-11-29T12:00:00+00:00")
+    assert code == 1
+    assert out == [f"RECAP: not checked (config/holidays.json unreadable ({type(exc).__name__}))"]

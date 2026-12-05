@@ -24,8 +24,10 @@ I2_BEFORE_FIELD = "1 files changed | tests 1/1"
 
 
 def _mutant_line(item):
-    """Item 122: a fixture's good `Mutant rows:` line for its 05/06, from MUTANT_ROWS_FROM (124) on."""
-    return "Mutant rows: none (fixture)\n" if item.isdigit() and int(item) >= 124 else ""
+    """Item 122: a fixture's good `Mutant rows:` line for its 05/06, from MUTANT_ROWS_FROM (124) on. Item 124 (C10):
+    from MUTANT_BASE_FROM (131) on, the good `Mutant base: none (fixture)` line above it (check case b10: [])."""
+    base = "Mutant base: none (fixture)\n" if item.isdigit() and int(item) >= 131 else ""
+    return base + ("Mutant rows: none (fixture)\n" if item.isdigit() and int(item) >= 124 else "")
 
 
 def _scratch_line(step, item):
@@ -254,6 +256,7 @@ def test_repo_pipeline_has_no_skipped_items(tmp_path):
         "06 added in cfc0634 without VERDICT_FROM (071): judged by no Sent-back check; item 084)"], out
     assert "INCOMPLETE: none" in lines, out
     assert ("LOG BATCH: none (not checked: 083: six lines written in one batch" in out), out   # item 086 (c)
+    assert "LOOP LIMIT: none" in lines, out                # item 130
 
 
 def _tracked_bytecode(paths):
@@ -3472,14 +3475,16 @@ def test_log_plan_only_round_zero_counts(tmp_path):
     assert _written(tmp_path, "I1", "999") and _written(tmp_path, "I2", "999")
 
 
-LIST_CMD_123 = "git status --porcelain --no-renames -uall -- . ':!work' ':!logs'"
+LIST_CMD_123 = "env -u GIT_LITERAL_PATHSPECS git status --porcelain --no-renames -uall -- ':/' ':!/work' ':!/logs'"
 COUNT_CMD_123 = LIST_CMD_123 + " | grep -c ."
 RENAME_PHRASE_123 = "a renamed file counts 1 for each of its old and new paths outside work/ and logs/"
 
 
 def test_zero_count_rule_texts():
     """Item 118: i2-builder says a no-code round logs `0 files changed` only with `git exit 0`; i1-reviewer says a
-    plan-only round ends `0 files planned`. Item 123: one all-entries count with --no-renames; old prefix greps gone."""
+    plan-only round ends `0 files planned`. Item 123: one all-entries count with --no-renames; old prefix greps gone.
+    Item 128: top-magic pathspecs under `env -u GIT_LITERAL_PATHSPECS`; the cwd-relative form and "from the repo root"
+    clause are gone."""
     text = (REPO / ".claude/agents/i2-builder.md").read_text(encoding="utf-8")
     assert ("logs `0 files changed`, never the plan's or an earlier round's count" in text
             and "git exit 0" in text and "(item 118)" in text)
@@ -3489,6 +3494,9 @@ def test_zero_count_rule_texts():
     assert "(item 123)" in text
     assert "grep -c '^??'" not in text
     assert "grep -c '^ M'" not in text
+    assert "from any folder in the checkout" in text and "(item 128)" in text
+    assert "-- . ':!work' ':!logs'" not in text
+    assert "Every round, from the repo root, paste" not in text
     text = (REPO / ".claude/agents/i1-reviewer.md").read_text(encoding="utf-8")
     assert "A plan-only round" in text and "0 files planned" in text and "(item 118)" in text
 
@@ -3512,16 +3520,21 @@ def _count_repo(tmp_path):
 @NO_GIT
 @pytest.mark.parametrize("case, want", [
     ("rm-edit", 2), ("git-rm-edit", 2), ("mv-edit", 3), ("git-mv-edit", 3), ("git-mv-copies-config", 3),
-    ("git-mv-from-work", 1), ("edit-work-logs-only", 0),
+    ("git-mv-from-work", 1), ("edit-work-logs-only", 0), ("from-subdir", 2), ("from-work-dir", 2),
+    ("literal-pathspecs-env", 2),
 ], ids=["rm-edit", "git-rm-edit", "mv-edit", "git-mv-edit", "git-mv-copies-config", "git-mv-from-work",
-        "edit-work-logs-only"])
+        "edit-work-logs-only", "from-subdir", "from-work-dir", "literal-pathspecs-env"])
 def test_count_command_counts_deletes_and_renames(tmp_path, case, want):
     """Item 123: the exact count command in i2-builder step 4 counts a delete, each side of a rename (any rename
-    config) and nothing under work/ or logs/. Measured shapes: 05 S1 c1-c5, c9, c11 (git 2.43.0)."""
+    config) and nothing under work/ or logs/. Measured shapes: 05 S1 c1-c5, c9, c11 (git 2.43.0). Item 128: the same
+    count from a subfolder (`c/`), from `work/` and with GIT_LITERAL_PATHSPECS=1 exported; measured in 128 05 S1
+    rows P1b, P1c and P8 (git 2.43.0)."""
     text = (REPO / ".claude/agents/i2-builder.md").read_text(encoding="utf-8")
     assert text.count(COUNT_CMD_123) == 1
     repo = _count_repo(tmp_path)
     edit_b = lambda: (repo / "a" / "B").write_text("B\nedited\n", encoding="utf-8")
+    cwd = repo
+    env = _git_env()
     if case == "rm-edit":
         (repo / "a" / "A").unlink()
         edit_b()
@@ -3544,11 +3557,25 @@ def test_count_command_counts_deletes_and_renames(tmp_path, case, want):
             f.write("more\n")
         with open(repo / "logs" / "L", "a", encoding="utf-8") as f:
             f.write("more\n")
+    elif case in ("from-subdir", "from-work-dir", "literal-pathspecs-env"):
+        (repo / "a" / "A").unlink()
+        edit_b()
+        with open(repo / "work" / "W", "a", encoding="utf-8") as f:
+            f.write("more\n")
+        with open(repo / "logs" / "L", "a", encoding="utf-8") as f:
+            f.write("more\n")
+        if case == "from-subdir":
+            (repo / "c").mkdir()
+            cwd = repo / "c"
+        elif case == "from-work-dir":
+            cwd = repo / "work"
+        else:
+            env = {**_git_env(), "GIT_LITERAL_PATHSPECS": "1"}
     else:
         raise AssertionError(f"unknown case {case}")
-    r = subprocess.run(LIST_CMD_123, shell=True, cwd=repo, env=_git_env(), capture_output=True, text=True)
+    r = subprocess.run(LIST_CMD_123, shell=True, cwd=cwd, env=env, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
-    c = subprocess.run(COUNT_CMD_123, shell=True, cwd=repo, env=_git_env(), capture_output=True, text=True)
+    c = subprocess.run(COUNT_CMD_123, shell=True, cwd=cwd, env=env, capture_output=True, text=True)
     assert c.stdout == f"{want}\n", (r.stdout, c.stdout)
 
 
@@ -3920,16 +3947,19 @@ def test_two_suite_lines_are_incomplete(tmp_path):
 def test_unfilled_template_suite_line_is_incomplete(tmp_path):
     """S7: 05 is templates/build-report.md as shipped: its placeholder is not the field. Item 097 (N9): its
     unfilled `Scratch dir:` placeholder is an entry too (the good line _suite_item adds does not hide it).
-    Item 122 (T0): so is its unfilled `Mutant rows:` placeholder (rule c; the good fixture line does not hide it)."""
+    Item 122 (T0): so is its unfilled `Mutant rows:` placeholder (rule c; the good fixture line does not hide it).
+    Item 124 (C10): and its unfilled `Mutant base:` placeholder (B1 value entry)."""
     template = (REPO / "templates" / "build-report.md").read_text(encoding="utf-8")
     _suite_item(tmp_path, template)
     _, inc = _inc(tmp_path)
     holder = [l for l in template.splitlines() if l.startswith("Suite:")][0][len("Suite:"):].strip()
     scratch = [l for l in template.splitlines() if l.startswith("Scratch dir:")][0][len("Scratch dir:"):].strip()
     mutant = [l for l in template.splitlines() if l.startswith("Mutant rows:")][0][len("Mutant rows:"):].strip()
+    base = [l for l in template.splitlines() if l.startswith("Mutant base:")][0][len("Mutant base:"):].strip()
     assert inc == (f"INCOMPLETE: 151 ({_mismatch(holder, '1 passed in 0.01s')}; 05 Scratch dir '{scratch}' is not "
                    f"the mkdtemp form (item 097); 05 'Mutant rows:' value '{mutant}' is not a count or none "
-                   f"(<reason>) (item 122))")
+                   f"(<reason>) (item 122); 05 'Mutant base:' value '{base}' is not '<n> ids at <sha12>' or none "
+                   f"(<reason>) (item 124))")
 
 
 def test_suite_with_no_i2_line_adds_no_suite_entry(tmp_path):
@@ -4409,11 +4439,13 @@ def test_unreadable_06(tmp_path):
     assert ("150 (06 not checked (work/150/06-verification.md unreadable; item 089); no log line for I3; 06 round "
             "headings not checked (work/150/06-verification.md unreadable; item 091); 06 scratch dir not checked "
             "(work/150/06-verification.md unreadable; item 097); 06 mutant rows not checked "
-            "(work/150/06-verification.md unreadable; item 122))") in inc, out   # 091: >= 92; 097: >= 97; 122: >= 124
+            "(work/150/06-verification.md unreadable; item 122); 06 mutant base not checked "
+            "(work/150/06-verification.md unreadable; item 124))") in inc, out   # 091: >= 92; 097: >= 97; 122: >= 124; 124: >= 131
     assert ("151 (06 not checked (work/151/06-verification.md unreadable; item 089); 06 round headings not checked "
             "(work/151/06-verification.md unreadable; item 091); 06 scratch dir not checked "
             "(work/151/06-verification.md unreadable; item 097); 06 mutant rows not checked "
-            "(work/151/06-verification.md unreadable; item 122))") in inc, out
+            "(work/151/06-verification.md unreadable; item 122); 06 mutant base not checked "
+            "(work/151/06-verification.md unreadable; item 124))") in inc, out
     assert "151: UNREADABLE (work/151/06-verification.md unreadable)" in lines, out
 
 
@@ -4518,7 +4550,8 @@ def test_unreadable_05_at_suite_check(tmp_path):
     assert ("150 (05 not checked (work/150/05-build-report.md unreadable; item 089); 05 round headings not "
             "checked (work/150/05-build-report.md unreadable; item 091); 05 scratch dir not checked "
             "(work/150/05-build-report.md unreadable; item 097); 05 mutant rows not checked "
-            "(work/150/05-build-report.md unreadable; item 122))") in inc, out   # 091: 150 >= 92; 097: >= 97; 122: >= 124
+            "(work/150/05-build-report.md unreadable; item 122); 05 mutant base not checked "
+            "(work/150/05-build-report.md unreadable; item 124))") in inc, out   # 091: 150 >= 92; 097: >= 97; 122: >= 124; 124: >= 131
     assert "not computable: 150: work/150/05-build-report.md unreadable" in _pick1(out, "LOG BATCH:")[0], out
 
 
@@ -4647,6 +4680,8 @@ def test_log_i2_untimed_refused_from_090(tmp_path):
     only inside the note does not count; below it the untimed form is still written."""
     for item in ("089", "990"):
         _request(tmp_path, item)
+    with (tmp_path / "work" / "990" / "request.md").open("a", encoding="utf-8") as fh:   # item 130 (C6): 4th I2 line
+        fh.write("Loop limit: round 4 allowed (person, 2026-11-29)\n")
     code, err = _log(tmp_path, "I2", "990", "1 file changed | tests 5 passed")
     assert code == 2 and f'"{TIMED_HINT}"' in err, err
     assert _log(tmp_path, "I2", "990", "1 file changed | tests 5 passed (in 3.00s)")[0] == 2
@@ -5629,10 +5664,20 @@ def _se_mutant(step):
     return setup
 
 
+def _se_mbase(step):
+    def setup(tmp_path, cp):                                # item 124: the Mutant base `elif unsure` branch
+        d = _rh_item(tmp_path)
+        f = d / cp.STEPS[step]
+        _se_edit(f, _se_line(f, "Mutant base:"))
+        return d, None, f"{step} has no 'Mutant base:' line (item 124)"
+    return setup
+
+
 SE_CASES = [("timed05", "05", _se_timed05), ("batch05", "05", _se_batch05), ("suite05", "05", _se_suite05),
             ("rh05", "05", _se_rh05), ("rh06", "06", _se_rh06), ("scratch05", "05", _se_scratch("05")),
             ("scratch06", "06", _se_scratch("06")), ("timed05alt", "05", _se_timed05),
-            ("mutant05", "05", _se_mutant("05")), ("mutant06", "06", _se_mutant("06"))]
+            ("mutant05", "05", _se_mutant("05")), ("mutant06", "06", _se_mutant("06")),
+            ("mutantbase05", "05", _se_mbase("05")), ("mutantbase06", "06", _se_mbase("06"))]
 SE_ALT_I2 = "2 files changed | tests 3 passed in 0.02s"  # item 108: a second I2 field, patched per test
 SE_PARAMS = [pytest.param(case, step, setup, mode, id=f"{case}-{mode}")
              for case, step, setup in SE_CASES for mode in ("shallow", "nogit")]
@@ -5648,7 +5693,7 @@ def test_shallow_elif_branch_goes_to_unchecked(tmp_path, monkeypatch, case, step
     timed05alt patches FIELDS['I2']."""
     cp = _cp()
     for cutoff in (cp.SUITE_FROM, cp.TIMED_FROM, cp.ROUND_HEADING_FROM, cp.SCRATCH_FROM, cp.ROUND_BUILD_FROM,
-                   cp.MUTANT_ROWS_FROM):
+                   cp.MUTANT_ROWS_FROM, cp.MUTANT_BASE_FROM):
         assert int(RH_ID) >= cutoff, cutoff                 # RI-001: the fixture ID clears every cutoff
     if case == "timed05alt":
         monkeypatch.setitem(FIELDS, "I2", SE_ALT_I2)
@@ -6057,16 +6102,20 @@ def test_mutant_rows_template_line_is_rule_c():
 
 
 def _mr_item(root, body, step="05", item=RH_ID):
-    """A complete item (_rh_item) whose 05 or 06 has its fixture `Mutant rows:` line replaced by `body`."""
+    """A complete item (_rh_item) whose 05 or 06 has its fixture `Mutant rows:` line replaced by `body`. Item 124
+    (C10): when `body` has its own column-0 `Mutant base:` line, the fixture's `Mutant base:` line goes too."""
     d = _rh_item(root, item=item)
     f = d / STEP_NAMES[step]
-    kept = [l for l in f.read_text(encoding="utf-8").splitlines(keepends=True) if not l.startswith("Mutant rows:")]
+    drop = ("Mutant rows:", "Mutant base:") if any(l.startswith("Mutant base:") for l in body.splitlines()) \
+        else ("Mutant rows:",)
+    kept = [l for l in f.read_text(encoding="utf-8").splitlines(keepends=True) if not l.startswith(drop)]
     f.write_text("".join(kept) + body, encoding="utf-8")
     return d
 
 
 @pytest.mark.parametrize("step, body, entry", [
-    ("05", _mr(24, ids=_mr_ids(23), rows=24), _mr_e2(24, 23)),
+    ("05", "Mutant base: 24 ids at aaaaaaaaaaaa\n" + _mr(24, ids=_mr_ids(23)) + _mr_fence(
+        "BASE exit 0 | 24 ids | aaaaaaaaaaaa | 24 passed, 0 skipped", "ROWS 24 OK 24"), _mr_e2(24, 23)),
     ("06", "", "06 has no 'Mutant rows:' line (item 122)"),
 ], ids=["05-b", "06-f"])
 def test_mutant_rows_incomplete_05_06(tmp_path, step, body, entry):
@@ -6193,6 +6242,211 @@ def test_mutant_rows_agent_texts(f, clause):
 def test_mutant_rows_build_plan_bullet():
     """Item 122 T7: templates/build-plan.md asks for mutant ids, never a typed total."""
     assert (REPO / "templates/build-plan.md").read_text(encoding="utf-8").splitlines().count(MR_PLAN_BULLET) == 1
+
+
+# Item 124 (RI-016): `Mutant base:` vs the runner's fenced `BASE exit 0` line (mutant_base_problems, B1-B6).
+MB_S, MB_T = "a" * 12, "b" * 12
+MB_BASE6 = f"BASE exit 0 | 6 ids | {MB_S} | 5 passed, 1 skipped"
+MB_TEMPLATE_LINE = "Mutant base: <n> ids at <sha12, from the runner's fenced BASE line>; or none (<reason>)"
+MB_SENTENCE = ("Run mutants only with `python3 scripts/mutants.py` at the committed build sha; paste its whole output "
+               "in the same fence as its `ROWS` line; put one `Mutant base:` line per run directly above that run's "
+               "`Mutant rows:` marker, never between the marker and its table; copy n and the 12-hex sha from the "
+               "fenced `BASE exit 0` line; a run that exits 2 is not evidence")
+MB_06_CLAUSE = "; 05's BASE line is quoted in prose, never in a fence (item 124)."
+MB_AGENT = ("Run mutants only at a commit that holds both the build and its item's 05 (I2 commits each code change "
+            "together with its 05 change, never code alone, so `check_pipeline.py` prints no `UNTRACKED CHANGE:` entry; "
+            "item 053), with `scripts/mutants.py --ref <that sha>` (no hand-written runner); paste its output whole; "
+            "copy BASE onto `Mutant base:` and ROWS onto `Mutant rows:` (item 124).")
+MB_AGENT_OLD = "Commit the build, then run mutants"   # the round 1 wording that led to the code-only commit ab4effa
+
+
+def _mb_run(base=f"6 ids at {MB_S}", k=2, fence_base=MB_BASE6):
+    """One runner run in a 05: `Mutant base: <base>` (none: no line), `Mutant rows: k`, a blank line, the k-row
+    table, a blank line, then the fence with `fence_base` (None: no BASE line) and `ROWS k`."""
+    head = f"Mutant base: {base}\n" if base is not None else ""
+    return (head + f"Mutant rows: {k}\n\n{_mr_table(_mr_ids(k))}\n"
+            + _mr_fence(*([fence_base] if fence_base is not None else []), f"ROWS {k}"))
+
+
+def _mb_none(step="05"):
+    return f"{step} has no 'Mutant base:' line (item 124)"
+
+
+def _mb_v(v, step="05"):
+    return f"{step} 'Mutant base:' value '{v}' is not '<n> ids at <sha12>' or none (<reason>) (item 124)"
+
+
+def _mb_b3(k_r, k_b, step="05"):
+    return f"{step} has {k_r} 'Mutant rows:' count line(s) and {k_b} 'Mutant base:' count line(s) (item 124)"
+
+
+def _mb_b5(k_b, b, step="05"):
+    return f"{step} has {k_b} 'Mutant base:' count line(s) and {b} fenced BASE line(s) (item 124)"
+
+
+def _mb_b6(v, line, i, n, sha, step="05"):
+    return f"{step} 'Mutant base: {v}' on line {line} but BASE line {i} says {n} ids at {sha} (item 124)"
+
+
+MB_B4 = "05 has 'Mutant base:' counts but no mutant rows (item 124)"
+MB_B5N = "05 has 'Mutant base: none' and fenced BASE line(s) (item 124)"
+MB_RUN1 = _mb_run(f"6 ids at {MB_S}", 2, MB_BASE6)
+MB_RUN2 = _mb_run(f"7 ids at {MB_T}", 3, f"BASE exit 0 | 7 ids | {MB_T} | 7 passed, 0 skipped")
+MB_SWAP = (_mb_run(f"6 ids at {MB_S}", 2, f"BASE exit 0 | 7 ids | {MB_T} | 7 passed, 0 skipped")
+           + _mb_run(f"7 ids at {MB_T}", 3, MB_BASE6))
+MB_SWAP_L2 = MB_SWAP.splitlines().index(f"Mutant base: 7 ids at {MB_T}") + 1
+MB_CASES = [
+    ("b1", "05", _mb_run(), []),
+    ("b2", "05", _mb_run(base=None), [_mb_none()]),
+    ("b3", "05", MB_TEMPLATE_LINE + "\n" + _mb_run(base=None), [_mb_v(MB_TEMPLATE_LINE[len("Mutant base: "):])]),
+    ("b4", "05", f"Mutant base: 0 ids at {MB_S}\n", [_mb_v(f"0 ids at {MB_S}")]),
+    ("b5", "05", _mb_run(fence_base=f"BASE exit 0 | 7 ids | {MB_S} | 6 passed, 1 skipped"),
+     [_mb_b6(f"6 ids at {MB_S}", 1, 1, 7, MB_S)]),
+    ("b6", "05", _mb_run(fence_base=f"BASE exit 0 | 6 ids | {MB_T} | 5 passed, 1 skipped"),
+     [_mb_b6(f"6 ids at {MB_S}", 1, 1, 6, MB_T)]),
+    ("b7", "05", _mb_run(fence_base="BASE ERROR (exit 1, 1 failed, 736 passed, 0 errors, 0 skipped)"), [_mb_b5(1, 0)]),
+    ("b8", "05", _mb_run(fence_base=None) + MB_BASE6 + "\n", [_mb_b5(1, 0)]),
+    ("b9", "05", _mb_run(fence_base=f"x BASE exit 0 | 6 ids | {MB_S}"), [_mb_b5(1, 0)]),
+    ("b10", "05", "Mutant rows: none (docs)\nMutant base: none (docs)\n", []),
+    ("b11", "05", f"Mutant rows: none (docs)\nMutant base: 6 ids at {MB_S}\n", [MB_B4, _mb_b5(1, 0)]),
+    ("b12", "05", _mb_run(base="none (docs)", fence_base=None), [_mb_b3(1, 0)]),
+    ("b13", "05", MB_RUN1 + MB_RUN2, []),
+    ("b13-swapped", "05", MB_SWAP, [_mb_b6(f"6 ids at {MB_S}", 1, 1, 7, MB_T),
+                                    _mb_b6(f"7 ids at {MB_T}", MB_SWAP_L2, 2, 6, MB_S)]),
+    ("b14", "05", "Mutant rows: none (docs)\nMutant base: none (docs)\n" + _mr_fence(MB_BASE6), [MB_B5N]),
+    ("b15-a", "06", _mb_run(), []),
+    ("b15-b", "06", _mb_run(base=None), [_mb_none("06")]),
+    ("b16", "05", _mb_run(fence_base="    " + MB_BASE6), []),
+    ("b17", "05", _mb_run(base=None) + f"```\nMutant base: 6 ids at {MB_S}\n```\n", [_mb_none()]),
+    ("b17i", "05", f"  Mutant base: 6 ids at {MB_S}\n" + _mb_run(base=None), [_mb_none()]),
+    ("b19", "05", _mb_run(base=f"0 ids at {MB_S}"), [_mb_v(f"0 ids at {MB_S}")]),
+]
+
+
+@pytest.mark.parametrize("step, text, want", [c[1:] for c in MB_CASES], ids=[c[0] for c in MB_CASES])
+def test_mutant_base_fixtures(step, text, want):
+    """Item 124 (03 step 4, 04 C11): mutant_base_problems on each fixture text gives exactly the expected list.
+    b17i: an indented marker is no marker (column 0); b19: a bad value returns the B1 entry only (early return)."""
+    assert _cp().mutant_base_problems(text, step) == want
+
+
+def test_mutant_base_b18_line_between_marker_and_table():
+    """Item 124 b18: a `Mutant base:` line between the `Mutant rows:` marker and its table breaks 122's table rule
+    (pins the template's placement clause)."""
+    text = (f"Mutant rows: 2\nMutant base: 6 ids at {MB_S}\n\n{_mr_table(_mr_ids(2))}\n"
+            + _mr_fence(MB_BASE6, "ROWS 2"))
+    assert _cp().mutant_rows_problems(text, "05") == [_mr_e1(2)]
+
+
+def _mb_item(root, body, step="05", item=RH_ID):
+    """A complete item (_rh_item) whose 05 or 06 has its fixture `Mutant rows:`/`Mutant base:` lines replaced by
+    `body`."""
+    d = _rh_item(root, item=item)
+    f = d / STEP_NAMES[step]
+    kept = [l for l in f.read_text(encoding="utf-8").splitlines(keepends=True)
+            if not l.startswith(("Mutant rows:", "Mutant base:"))]
+    f.write_text("".join(kept) + body, encoding="utf-8")
+    return d
+
+
+@pytest.mark.parametrize("step", ["05", "06"])
+def test_mutant_base_incomplete_05_06(tmp_path, step):
+    """Item 124: shape b2 (no `Mutant base:` line) in 05 and in 06 through check_pipeline's INCOMPLETE line, exit 1."""
+    _mb_item(tmp_path, _mb_run(base=None), step=step)
+    code, inc, out = _rh_inc(tmp_path)
+    assert inc == f"INCOMPLETE: {RH_ID} ({_mb_none(step)})" and code == 1, out
+
+
+@pytest.mark.parametrize("item, entry", [("131", True), ("130", False)], ids=["FROM", "FROM-1"])
+def test_mutant_base_cutoff_boundary(tmp_path, item, entry):
+    """Item 124: shape b2 at MUTANT_BASE_FROM (131) is an entry; at 130 (>= every other cutoff) no check."""
+    cp = _cp()
+    assert cp.MUTANT_BASE_FROM == 131
+    for cutoff in (cp.SUITE_FROM, cp.TIMED_FROM, cp.ROUND_HEADING_FROM, cp.SCRATCH_FROM, cp.ROUND_BUILD_FROM,
+                   cp.MUTANT_ROWS_FROM):
+        assert 130 >= cutoff, cutoff                        # RI-001: only MUTANT_BASE_FROM decides 130
+    _mb_item(tmp_path, _mb_run(base=None), item=item)
+    code, inc, out = _rh_inc(tmp_path)
+    want = f"INCOMPLETE: 131 ({_mb_none()})" if entry else "INCOMPLETE: none"
+    assert inc == want, out
+
+
+@NO_GIT
+@pytest.mark.parametrize("seen", [False, True], ids=["G-not-seen", "G-seen"])
+def test_mutant_base_gate_follows_rule_file_of_05_commit(tmp_path, seen):
+    """Item 124: shape b2 in 05 added in a commit whose rule file has no MUTANT_BASE_FROM: RULE NOT SEEN, no entry
+    (item 084 gate). With the constant there: the INCOMPLETE entry and RULE NOT SEEN none."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "main")
+    rules = ("TESTS_FORMAT_FROM = 76\nVERDICT_FROM = 71\nSUITE_FROM = 87\nTIMED_FROM = 90\nROUND_HEADING_FROM = 92\n"
+             "SCRATCH_FROM = 97\nROUND_BUILD_FROM = 99\nMUTANT_ROWS_FROM = 124\n")
+    _write(repo, "scripts/check_pipeline.py", rules + ("MUTANT_BASE_FROM = 131\n" if seen else ""))
+    _mb_item(repo, _mb_run(base=None))
+    root = _commit(repo, "150 built")
+    _, out = _run(repo, "check_pipeline.py", "--untracked-from", root, "--today", RH_DAY)
+    if seen:
+        assert _pick(out, "INCOMPLETE:") == f"INCOMPLETE: {RH_ID} ({_mb_none()})", out
+        assert _pick(out, "RULE NOT SEEN:") == "RULE NOT SEEN: none", out
+    else:
+        assert _pick(out, "INCOMPLETE:") == "INCOMPLETE: none", out
+        assert _pick(out, "RULE NOT SEEN:") == (f"RULE NOT SEEN: {RH_ID} (05 added in {root[:7]} without "
+                                                "MUTANT_BASE_FROM (124): judged by no Mutant base check; item 084)"), out
+
+
+def test_mutant_base_unreadable_05_not_checked(tmp_path):
+    """Item 124 (C9): a non-UTF-8 05 is `05 mutant base not checked (<why>; item 124)` and is on UNREADABLE."""
+    d = _rh_item(tmp_path)
+    (d / "05-build-report.md").write_bytes(b"Mutant base: \xff\n")
+    code, inc, out = _rh_inc(tmp_path)
+    path = f"work/{RH_ID}/05-build-report.md"
+    assert f"05 mutant base not checked ({path} unreadable; item 124)" in inc, out
+    assert f"UNREADABLE: {path} (not UTF-8 at byte 13)" in out.splitlines(), out
+    assert code == 1, out
+
+
+def test_mutant_base_absent_step_file_no_entry(tmp_path):
+    """Item 124: an item with 01-04 only has no 05/06, so no Mutant base entry (classify reports it)."""
+    _item(tmp_path, RH_ID, ALL[:4], date=RH_DAY)
+    _, inc, out = _rh_inc(tmp_path)
+    assert "Mutant base" not in inc and "mutant base" not in inc, out
+
+
+def test_mutant_base_no_anchor_env_is_strict(tmp_path):
+    """Item 124: with env set (no git, shallow, ...) _rule_seen reads no anchor and the rule applies."""
+    cp = _cp()
+    d = _mb_item(tmp_path, _mb_run(base=None))
+    assert _mb_none() in cp.incomplete(d, logs=tmp_path / "logs", env="no git")
+
+
+@pytest.mark.parametrize("f", ["templates/build-report.md", "templates/verification.md"])
+def test_mutant_base_template_lines(f):
+    """Item 124 (C5): the placeholder once, no other `Mutant base:` line, directly above 122's `Mutant rows:`
+    placeholder; the sentence once; the 06 clause in verification.md only."""
+    text = (REPO / f).read_text(encoding="utf-8")
+    lines = text.splitlines()
+    assert [l for l in lines if l.startswith("Mutant base:")] == [MB_TEMPLATE_LINE], f
+    assert lines.index(MB_TEMPLATE_LINE) + 1 == lines.index(MR_TEMPLATE_LINE), f
+    assert text.count(MB_SENTENCE) == 1, f
+    assert text.count(MB_06_CLAUSE) == (1 if f.endswith("verification.md") else 0), f
+    assert lines[lines.index(MB_TEMPLATE_LINE) - 1].startswith(MB_SENTENCE), f
+
+
+@pytest.mark.parametrize("f, step", [("templates/build-report.md", "05"), ("templates/verification.md", "06")])
+def test_mutant_base_template_is_b1_value_entry(f, step):
+    """Item 124 b3: the unfilled template as a 05/06 gives the B1 value entry for its placeholder only."""
+    text = (REPO / f).read_text(encoding="utf-8")
+    assert _cp().mutant_base_problems(text, step) == [_mb_v(MB_TEMPLATE_LINE[len("Mutant base: "):], step)]
+
+
+@pytest.mark.parametrize("f", [".claude/agents/i2-builder.md", ".claude/agents/i3-verifier.md",
+                               ".claude/agents/a1-auditor.md"])
+def test_mutant_base_agent_texts(f):
+    """Item 124 (RI-010): the runner duty is in the i2, i3 and a1 agent texts once each, and the round 1 wording
+    ("commit the build" alone, which gave the code-only commit ab4effa, item 053) is in none of them."""
+    text = (REPO / f).read_text(encoding="utf-8")
+    assert text.count(MB_AGENT) == 1, f
+    assert text.count(MB_AGENT_OLD) == 0, f
 
 
 # Item 094 (RI-014): a single-branch clone has no ref for other branches, so OPEN BRANCHES, IN PR, RULES BRANCH,
@@ -6599,6 +6853,8 @@ SITE_ROWS = [
      f"{_PC}::test_scratch_dir_cutoff_boundary[FROM]", f"{_PC}::test_scratch_dir_cutoff_boundary[FROM-1]"),
     ("MUTANT_ROWS@incomplete", "incomplete", "MUTANT_ROWS_FROM",
      f"{_PC}::test_mutant_rows_cutoff_boundary[FROM]", f"{_PC}::test_mutant_rows_cutoff_boundary[FROM-1]"),
+    ("MUTANT_BASE@incomplete", "incomplete", "MUTANT_BASE_FROM",
+     f"{_PC}::test_mutant_base_cutoff_boundary[FROM]", f"{_PC}::test_mutant_base_cutoff_boundary[FROM-1]"),
     ("VERDICT@incomplete", "incomplete", "VERDICT_FROM",
      f"{_PC}::test_from_cutoff_boundary[VERDICT-FROM]", f"{_PC}::test_from_cutoff_boundary[VERDICT-FROM-1]"),
     ("LOG_CHECK@log_time", "late_log_lines", "LOG_CHECK_FROM",
@@ -6634,7 +6890,7 @@ def _site_want():
 def test_from_site_census():
     """Item 109: the `*_FROM` comparison sites in scripts/check_pipeline.py are exactly SITE_ROWS, and every kill
     names a top-level test function in its file; exactly one kill is a documented equivalent mutant (S7 FROM-1)."""
-    assert len(SITE_ROWS) == 18                              # item 122: 17 + 1 (MUTANT_ROWS@incomplete)
+    assert len(SITE_ROWS) == 19                              # item 124: 18 + 1 (MUTANT_BASE@incomplete)
     got = _from_sites((REPO / "scripts/check_pipeline.py").read_text(encoding="utf-8"))
     assert got == _site_want(), (got - _site_want(), _site_want() - got)
     tests = {}
@@ -6889,6 +7145,7 @@ D117 = ("Line-based: a call written over two or more lines is not seen, so a 0 f
         "that base's diff matches the pattern, not that the branch adds no caller of any shape (items 117, 121).")
 U117 = ("python3 scripts/check_pipeline.py --added '<regex>' -- <literal path or directory>...   (lines each open "
         "branch added since its merge base with HEAD; no globs or pathspec magic, items 117, 121)")
+A127 = "prints one `ADDED: ... not computed (...) (item 117 or 121)` line, exit 1"
 CALLS = r"^\s*\(\w+, \w+, \w+\) = f\("
 T117 = "(a, b, c) = f(x)"
 NEW117 = "(d, e, g) = f(y)"
@@ -7220,10 +7477,26 @@ def test_added_rule_template_line():
 
 
 def test_added_docstrings():
-    """D-117 in added_hits' docstring and U-117 in the module docstring (whitespace-normalised)."""
+    """D-117 in added_hits' docstring, U-117 in the module docstring and A-127 in added_report's docstring
+    (whitespace-normalised); every `(item N)` that added_report prints is 117 or 121, as A-127 says (item 127, C1)."""
     cp = _cp()
     assert D117 in " ".join(cp.added_hits.__doc__.split())
     assert " ".join(U117.split()) in " ".join(cp.__doc__.split())
+    assert A127 in " ".join(cp.added_report.__doc__.split())
+    tree = ast.parse((REPO / "scripts/check_pipeline.py").read_text(encoding="utf-8"))
+    func = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "added_report"]
+    assert len(func) == 1
+    items = []
+    for node in ast.walk(func[0]):
+        if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "print"
+                and node.args):
+            continue
+        arg = node.args[0]
+        parts = arg.values if isinstance(arg, ast.JoinedStr) else [arg]
+        text = "".join(v.value for v in parts if isinstance(v, ast.Constant) and isinstance(v.value, str))
+        items += re.findall(r"\(item (\d+)\)$", text)
+    assert len(items) >= 8, items
+    assert set(items) == {"117", "121"}, items
 
 
 # Item 120 (RI-002 near miss): one fixture per _ADDED_FLAGS entry.
@@ -7471,6 +7744,20 @@ def test_added_pathspec_env_table_matches_tuple():
     assert len(PATHSPEC_ENV_IDS) == len(set(PATHSPEC_ENV_IDS)) == len(cp._PATHSPEC_ENV)
 
 
+# Item 127: "any value" pin for the pathspec env loop (RI-012, A1 E-2).
+@pytest.mark.parametrize("value", ["0", ""], ids=["zero", "empty"])
+def test_added_pathspec_env_any_value_not_computed(monkeypatch, capsys, value):
+    """Step 6 'any value' (item 127): `0` and the empty string, which git itself reads as off (parse.c
+    git_env_bool), give the same named line, exit 1, before any git call. Over-refusal on purpose; following
+    git's reading is a rule change for the person."""
+    cp = _cp()
+    _no_env121(monkeypatch)
+    monkeypatch.setenv("GIT_LITERAL_PATHSPECS", value)
+    monkeypatch.setattr(cp, "_git", _raise_git)
+    assert cp.main(["--added", CALLS, "--", "calls.txt"]) == 1
+    assert capsys.readouterr().out == "ADDED: not computed (GIT_LITERAL_PATHSPECS set) (item 121)\n"
+
+
 @NO_GIT
 def test_added_directory_path_counts(tmp_path, monkeypatch, capsys):
     """Step 7a: a directory argument passes the pre-check and counts the line added under it."""
@@ -7521,9 +7808,11 @@ def test_added_empty_or_outside_path_not_computed(tmp_path, monkeypatch, capsys,
     assert "origin/fix:" not in lines[0]
 
 
-@pytest.mark.parametrize("arg", ["scripts", "tests"])
+@pytest.mark.parametrize("arg", ["scripts", "tests", "a:b.txt"], ids=["scripts", "tests", "colon-inside"])
 def test_added_real_path_args_pass_precheck(monkeypatch, capsys, arg):
-    """04 C2 (Feasibility): the two args of the 8 logged uses get past the pre-check to the branch read."""
+    """04 C2 (Feasibility): the two args of the 8 logged uses, and `a:b.txt` (a `:` not at position 0, which git
+    reads as part of a literal path: pathspec.c parse_element_magic; item 127), get past the pre-check to the
+    branch read."""
     cp = _cp()
     _no_env121(monkeypatch)
     monkeypatch.setattr(cp, "_git", _raise_git)
@@ -7549,3 +7838,341 @@ def test_research_handoff_rule_vs_fixtures_line():
     end = next(i for i, l in enumerate(lines)
                if i > s and (l.startswith("## ") or l.startswith("`check_handoff output")))
     assert s < t < end
+
+
+# Item 130 (RI-007): the loop limit. A round of a step is one log line of it; rounds 4.. need the person's line.
+LOOP_REQ = "# Work item {item}\nScope: FULL\nDate: 2026-11-29\n"
+LOOP_FORM_TEXT = "Loop limit: round <N> allowed (person, <YYYY-MM-DD>)"
+LOOP_NO_LINE = f"no `{LOOP_FORM_TEXT}` line in request.md for round(s)"
+LOOP_BAD = f"Loop limit: line(s) not in the form `{LOOP_FORM_TEXT}`"
+LOOP_OK4 = "Loop limit: round 4 allowed (person, 2026-11-29)\n"
+LOOP_OK5 = "Loop limit: round 5 allowed (person, 2026-11-29)\n"
+
+
+def _loop(root, counts=(("I2", 4),), req="", item="999", fields=None):
+    """An item 130 fixture: work/<item>/request.md (+ req) and `n` well-formed log lines per agent, in
+    logs/<team>/2026-11-28.md (never --log's UTC-today file)."""
+    d = root / "work" / item
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "request.md").write_text(LOOP_REQ.format(item=item) + req, encoding="utf-8")
+    for agent, n in counts:
+        log = root / "logs" / ("research" if agent[0] == "R" else "implementation") / "2026-11-28.md"
+        log.parent.mkdir(parents=True, exist_ok=True)
+        with log.open("a", encoding="utf-8") as fh:
+            for i in range(n):                                    # R1 at 10:0x ... I3 at 10:5x
+                fh.write(f"10:{10 * list(AGENTS.values()).index(agent) + i:02d} | {agent} | {item} | "
+                         f"{(fields or {}).get(agent, FIELDS[agent])}\n")
+
+
+def _loop_run(root):
+    code, out = _run(root, "check_pipeline.py", "--today", "2026-11-29")
+    return code, _pick(out, "LOOP LIMIT:"), out
+
+
+def test_loop_limit_boundary_3_and_4(tmp_path):
+    """130 F1/F2 (c1): 3 I2 lines need no line; a 4th is round 4 and is flagged, exit 1."""
+    _loop(tmp_path / "a", (("I2", 3),))
+    code, line, out = _loop_run(tmp_path / "a")
+    assert (code, line) == (0, "LOOP LIMIT: none"), out
+    _loop(tmp_path / "b")
+    code, line, out = _loop_run(tmp_path / "b")
+    assert line == f"LOOP LIMIT: 999 (round 4: I2; {LOOP_NO_LINE} 4; item 130)", out
+    assert code == 1, out
+
+
+def test_loop_limit_one_line_per_round(tmp_path):
+    """130 F3/F4/F5 (c2): a round 4 line clears 4 lines; with 5 lines it clears round 4 only, and a round 5 line
+    clears round 5 only."""
+    _loop(tmp_path / "f3", req=LOOP_OK4)
+    assert _loop_run(tmp_path / "f3")[:2] == (0, "LOOP LIMIT: none")
+    _loop(tmp_path / "f4", (("I2", 5),), req=LOOP_OK4)
+    code, line, out = _loop_run(tmp_path / "f4")
+    assert (code, line) == (1, f"LOOP LIMIT: 999 (round 5: I2; {LOOP_NO_LINE} 5; item 130)"), out
+    _loop(tmp_path / "f5", (("I2", 5),), req=LOOP_OK5)
+    code, line, out = _loop_run(tmp_path / "f5")
+    assert (code, line) == (1, f"LOOP LIMIT: 999 (round 4: I2; {LOOP_NO_LINE} 4; item 130)"), out
+
+
+def test_loop_limit_done_fixture_4_send_backs(tmp_path):
+    """130 F6 (request's Done): I2 x5 after I3 FAIL x3 and a 07 `A1 result: FAIL` (4 send-backs), no line: rounds 4
+    and 5 are flagged."""
+    _loop(tmp_path, (("I2", 5), ("I3", 3)), fields={"I3": "FAIL | sent to audit: no"})
+    (tmp_path / "work" / "999" / "07-audit-task.md").write_text("x\nA1 result: FAIL (test)\n", encoding="utf-8")
+    code, line, out = _loop_run(tmp_path)
+    assert line == f"LOOP LIMIT: 999 (round 4: I2; round 5: I2; {LOOP_NO_LINE} 4, 5; item 130)", out
+    assert code == 1, out
+
+
+def test_loop_limit_one_line_covers_every_step(tmp_path):
+    """130 F7 (c3): I2 4 + I3 4 lines (after an I1 line) and one round 4 line: none. Without it, one entry names
+    both steps."""
+    _loop(tmp_path / "a", (("I1", 1), ("I2", 4), ("I3", 4)), req=LOOP_OK4)
+    assert _loop_run(tmp_path / "a")[:2] == (0, "LOOP LIMIT: none")
+    _loop(tmp_path / "b", (("I2", 4), ("I3", 4)))
+    assert _loop_run(tmp_path / "b")[1] == f"LOOP LIMIT: 999 (round 4: I2, I3; {LOOP_NO_LINE} 4; item 130)"
+
+
+def test_loop_limit_counts_r_steps_and_unions_agents(tmp_path):
+    """130 F8 (c7): R3 with 4 lines is flagged (all six agents); with I2 3 + R3 4 the R3 round still counts
+    (union, not one agent)."""
+    _loop(tmp_path / "a", (("R3", 4),))
+    code, line, out = _loop_run(tmp_path / "a")
+    assert (code, line) == (1, f"LOOP LIMIT: 999 (round 4: R3; {LOOP_NO_LINE} 4; item 130)"), out
+    _loop(tmp_path / "b", (("I2", 3), ("R3", 4)))
+    assert _loop_run(tmp_path / "b")[1] == f"LOOP LIMIT: 999 (round 4: R3; {LOOP_NO_LINE} 4; item 130)"
+
+
+def test_loop_limit_line_in_05_does_not_count(tmp_path):
+    """130 F9 (c4): the right line in 05, not request.md, still leaves round 4 flagged."""
+    _loop(tmp_path)
+    (tmp_path / "work" / "999" / "05-build-report.md").write_text("x\n" + LOOP_OK4, encoding="utf-8")
+    code, line, out = _loop_run(tmp_path)
+    assert line == f"LOOP LIMIT: 999 (round 4: I2; {LOOP_NO_LINE} 4; item 130)", out
+    assert code == 1, out
+
+
+def test_loop_limit_malformed_line_counts_as_round(tmp_path):
+    """130 F10 (c6): 3 good I2 lines + 1 malformed one (time 99:99, bad fields) is round 4."""
+    _loop(tmp_path, (("I2", 3),))
+    with (tmp_path / "logs" / "implementation" / "2026-11-28.md").open("a", encoding="utf-8") as fh:
+        fh.write("99:99 | I2 | 999 | see 05\n")
+    code, line, out = _loop_run(tmp_path)
+    assert line == f"LOOP LIMIT: 999 (round 4: I2; {LOOP_NO_LINE} 4; item 130)", out
+    assert code == 1, out
+
+
+def test_loop_limit_unreadable_log_not_checked(tmp_path):
+    """130 F11 (c8): an unreadable log file: `not checked`, never none, exit 1."""
+    _loop(tmp_path, (("I2", 1),))
+    (tmp_path / "logs" / "implementation" / "2026-11-27.md").write_bytes(b"\xff\xfe")
+    code, line, out = _loop_run(tmp_path)
+    assert line == "LOOP LIMIT: not checked (logs/implementation/2026-11-27.md unreadable; item 130)", out
+    assert code == 1, out
+
+
+def test_loop_limit_duplicates_and_other_ids(tmp_path):
+    """130 F12 (c12, gap iii): 4 identical I2 lines with no send-back are 4 rounds (fails safe). F13: another ID's
+    lines are not counted for this one."""
+    d = tmp_path / "a"
+    _loop(d, (("I2", 0),))
+    log = d / "logs" / "implementation" / "2026-11-28.md"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    log.write_text(f"10:00 | I2 | 999 | {FIELDS['I2']}\n" * 4, encoding="utf-8")
+    assert _loop_run(d)[1] == f"LOOP LIMIT: 999 (round 4: I2; {LOOP_NO_LINE} 4; item 130)"
+    e = tmp_path / "b"
+    _loop(e, (("I2", 4),), item="998")
+    _loop(e, (("I2", 3),), item="999")
+    code, line, out = _loop_run(e)
+    assert line == f"LOOP LIMIT: 998 (round 4: I2; {LOOP_NO_LINE} 4; item 130)", out
+
+
+@NO_GIT
+def test_loop_limit_open_branch_not_checked(tmp_path):
+    """130 F14 (c9, gap i): an open-branch item with 4 I2 lines on the branch is not reported: open_branches copies
+    only work/<item>/, so LOOP LIMIT is HEAD only and no BRANCH line names it."""
+    repo = _repo_with_open_branch(tmp_path)
+    _git(repo, "checkout", "-q", "-b", "loop", "main")
+    _loop(repo, item="170")
+    _git(repo, "add", "-A"); _git(repo, "commit", "-q", "-m", "loop")
+    _git(repo, "push", "-q", "origin", "loop")
+    _git(repo, "checkout", "-q", "main")
+    code, out = _run(repo, "check_pipeline.py", "--untracked-from", _root(repo), "--today", "2026-11-29")
+    assert "  origin/loop: items 170; merges cleanly" in out, out
+    assert _pick(out, "LOOP LIMIT:") == "LOOP LIMIT: none", out
+    assert not [l for l in out.splitlines() if l.startswith("BRANCH") and "170" in l], out
+
+
+def test_loop_limit_unlogged_handoff_loops_not_counted(tmp_path):
+    """130 F15 (c11, gap ii): R3 with 3 log lines and a 03 naming 2 more check_handoff loops (no log line) is
+    not flagged: only log lines are rounds."""
+    _loop(tmp_path, (("R1", 1), ("R2", 1), ("R3", 3)))
+    for name in ("01-research.md", "02-improvements.md"):
+        (tmp_path / "work" / "999" / name).write_text("x\n", encoding="utf-8")
+    (tmp_path / "work" / "999" / "03-handoff.md").write_text(
+        "Status: READY\ncheck_handoff FAIL (loop 4), check_handoff FAIL (loop 5), then PASS\n", encoding="utf-8")
+    code, line, out = _loop_run(tmp_path)
+    assert (code, line) == (0, "LOOP LIMIT: none"), out
+
+
+def test_loop_limit_no_logs_dir_is_none(tmp_path):
+    """130 F16 (C1): no logs/ folder at all: no rounds ran, a real zero: none, exit 0."""
+    _loop(tmp_path, ())
+    assert not (tmp_path / "logs").exists()
+    code, line, out = _loop_run(tmp_path)
+    assert (code, line) == (0, "LOOP LIMIT: none"), out
+
+
+def test_loop_limit_unreadable_request_not_checked(tmp_path):
+    """130 F17 (C1): 4 I2 lines and a request.md that is not UTF-8: the not-checked entry, never none, exit 1."""
+    _loop(tmp_path)
+    (tmp_path / "work" / "999" / "request.md").write_bytes(b"# Work item 999\n\xff\n")
+    code, line, out = _loop_run(tmp_path)
+    assert line == "LOOP LIMIT: 999 (not checked: work/999/request.md unreadable; item 130)", out
+    assert code == 1, out
+
+
+def test_loop_limit_bad_line_only(tmp_path):
+    """130 F18: a bad Loop limit: line with no round needed is still an entry, exit 1."""
+    _loop(tmp_path, (("I2", 1),), req="Loop limit: round 2 allowed (person)\n")
+    code, line, out = _loop_run(tmp_path)
+    assert (code, line) == (1, f"LOOP LIMIT: 999 (1 {LOOP_BAD}; item 130)"), out
+
+
+@pytest.mark.parametrize("case, text, bad", [
+    ("N1 fenced", "```\nLoop limit: round 4 allowed (person, 2026-11-29)\n```\n", 0),
+    ("N2 indented", "  Loop limit: round 4 allowed (person, 2026-11-29)\n", 0),
+    ("N3 comment", "<!-- Loop limit: round 4 allowed (person, 2026-11-29) -->\n", 0),
+    ("N3b quoted", "The person wrote Loop limit: round 4 allowed (person, 2026-11-29) in review.\n", 0),
+    ("N4 Person", "Loop limit: round 4 allowed (Person, 2026-11-29)\n", 1),
+    ("N5 I2", "Loop limit: round 4 allowed (I2, 2026-11-29)\n", 1),
+    ("N6 no date", "Loop limit: round 4 allowed (person)\n", 1),
+    ("N7 arabic digit", "Loop limit: round ٤ allowed (person, 2026-11-29)\n", 1),
+    ("N8 leading zero", "Loop limit: round 04 allowed (person, 2026-11-29)\n", 1),
+    ("N9 month 13", "Loop limit: round 4 allowed (person, 2026-13-45)\n", 1),
+    ("N9b Feb 30", "Loop limit: round 4 allowed (person, 2026-02-30)\n", 1),
+    ("N10 text after", "Loop limit: round 4 allowed (person, 2026-11-29) per the card\n", 1),
+    ("N11 basic date", "Loop limit: round 4 allowed (person, 20261129)\n", 1),
+])
+def test_loop_limit_negative_forms(tmp_path, case, text, bad):
+    """130 N1-N11 (c4, c5): each form allows nothing; N4-N11 are bad lines, N1-N3b are never read. With 4 I2 lines
+    the item is still flagged."""
+    assert _cp()._loop_allowed(LOOP_REQ.format(item="999") + text) == (set(), bad), case
+    _loop(tmp_path, req=text)
+    code, line, out = _loop_run(tmp_path)
+    tail = f"; {bad} {LOOP_BAD}" if bad else ""
+    assert line == f"LOOP LIMIT: 999 (round 4: I2; {LOOP_NO_LINE} 4{tail}; item 130)", (case, out)
+    assert code == 1, out
+
+
+def test_loop_allowed_positive_forms():
+    """130: the form with trailing spaces or a tab counts; several rounds are read; ASCII digits only."""
+    cp = _cp()
+    text = ("# x\nLoop limit: round 4 allowed (person, 2026-11-29)  \nLoop limit: round 12 allowed (person, "
+            "2026-12-01)\t\n")
+    assert cp._loop_allowed(text) == ({4, 12}, 0)
+    assert cp._loop_allowed("# x\n") == (set(), 0)
+
+
+def _loop_log_item(root, n, req="", agent="I2", fields=None):
+    """--log fixture: work/999/request.md (+ req) and n lines of agent in 2000-01-01.md (_log_line)."""
+    _request(root, "999")
+    if req:
+        with (root / "work" / "999" / "request.md").open("a", encoding="utf-8") as fh:
+            fh.write(req)
+    for _ in range(n):
+        _log_line(root, "research" if agent[0] == "R" else "implementation", "999", agent,
+                  fields or FIELDS[agent])
+
+
+LOOP_REFUSED4 = ("--log refused: this would be I2 round 4 of work/999, past run-item's 3-loop limit; the person's "
+                 "go-ahead goes in work/999/request.md as \"Loop limit: round 4 allowed (person, <YYYY-MM-DD>)\" "
+                 "(item 130)")
+
+
+def test_loop_log_refused_without_line(tmp_path):
+    """130 L1 (c10): a 4th I2 line with no Loop limit line: exit 2, nothing written, the form printed with n = 4."""
+    _loop_log_item(tmp_path, 3)
+    code, err = _log(tmp_path, "I2", "999", FIELDS["I2"])
+    assert code == 2, err
+    assert err.strip() == LOOP_REFUSED4, err
+    assert _cp().LOOP_FORM.replace("<N>", "4") in err
+    assert not _written(tmp_path, "I2", "999")
+
+
+def test_loop_log_written_with_line(tmp_path):
+    """130 L2: the same with a round 4 line: written. L3: a round 5 line only: refused."""
+    _loop_log_item(tmp_path / "a", 3, LOOP_OK4)
+    assert _log(tmp_path / "a", "I2", "999", FIELDS["I2"]) == (0, "")
+    assert _written(tmp_path / "a", "I2", "999")
+    _loop_log_item(tmp_path / "b", 3, LOOP_OK5)
+    code, err = _log(tmp_path / "b", "I2", "999", FIELDS["I2"])
+    assert (code, err.strip()) == (2, LOOP_REFUSED4), err
+    assert not _written(tmp_path / "b", "I2", "999")
+
+
+def test_loop_log_i3_covered_by_round_line(tmp_path):
+    """130 L4 (c3): a 4th I3 line with a round 4 line is written; without it, refused."""
+    _loop_log_item(tmp_path / "a", 3, LOOP_OK4, agent="I3")
+    assert _log(tmp_path / "a", "I3", "999", FIELDS["I3"]) == (0, "")
+    _loop_log_item(tmp_path / "b", 3, agent="I3")
+    code, err = _log(tmp_path / "b", "I3", "999", FIELDS["I3"])
+    assert code == 2 and "this would be I3 round 4 of work/999" in err, err
+
+
+def test_loop_log_unreadable_log_refused(tmp_path):
+    """130 L5: an unreadable log file, item not sent back: exit 2, round not counted, nothing written."""
+    _loop_log_item(tmp_path, 1)
+    (tmp_path / "logs" / "implementation" / "2000-01-02.md").write_bytes(b"\xff\xfe")
+    code, err = _log(tmp_path, "I2", "999", FIELDS["I2"])
+    assert code == 2, err
+    assert err.strip() == ("--log refused: logs/implementation/2000-01-02.md unreadable; round not counted "
+                           "(item 130)"), err
+    assert sorted(f.name for f in (tmp_path / "logs" / "implementation").iterdir()) == ["2000-01-01.md",
+                                                                                         "2000-01-02.md"]
+
+
+def test_loop_log_unreadable_request_refused_at_4_not_at_3(tmp_path):
+    """130 L6: k = 3 and request.md not UTF-8: refused (round not counted). L8: k = 2 with the same request.md:
+    written, because request.md is not read below round 4."""
+    for name, n in (("l6", 3), ("l8", 2)):
+        _loop_log_item(tmp_path / name, n)
+        (tmp_path / name / "work" / "999" / "request.md").write_bytes(b"# Work item 999\n\xff\n")
+    code, err = _log(tmp_path / "l6", "I2", "999", FIELDS["I2"])
+    assert (code, err.strip()) == (2, "--log refused: work/999/request.md unreadable; round not counted (item 130)")
+    assert _log(tmp_path / "l8", "I2", "999", FIELDS["I2"]) == (0, "")
+    assert _written(tmp_path / "l8", "I2", "999")
+
+
+def test_loop_log_refusal_order_090_first(tmp_path):
+    """130 L7: T17's shape (sent back, unreadable log) with 3 I2 lines: the 090 message wins; 130's is not shown."""
+    _request(tmp_path, "999")
+    _steps(tmp_path, "999", ("01", "02", "03", "04", "05", "06"))
+    (tmp_path / "work" / "999" / "06-verification.md").write_text("Verdict: FAIL (round 1)\nx\n", encoding="utf-8")
+    _log_line(tmp_path, "implementation", "999", "I3", "FAIL | sent to audit: no")
+    for _ in range(3):
+        _log_line(tmp_path, "implementation", "999", "I2", FIELDS["I2"])
+    (tmp_path / "logs" / "implementation" / "2000-01-02.md").write_bytes(b"\xff\xfe")
+    code, err = _log(tmp_path, "I2", "999", FIELDS["I2"])
+    assert (code, err.strip()) == (2, "--log refused: logs/implementation/2000-01-02.md unreadable; order not "
+                                      "checked (item 090)"), err
+
+
+def test_loop_form_in_rule_files():
+    """130 C5: LOOP_FORM is the one form text: verbatim in run-item.md, templates/request.md and the docstring; the
+    template line sits in an HTML comment, so _md_lines drops it (no bad line, nothing allowed)."""
+    cp = _cp()
+    assert cp.LOOP_FORM == LOOP_FORM_TEXT
+    assert cp.LOOP_LABEL == "Loop limit:" and cp.LOOP_LIMIT == 3
+    run_item = (REPO / ".claude" / "commands" / "run-item.md").read_text(encoding="utf-8")
+    template = (REPO / "templates" / "request.md").read_text(encoding="utf-8")
+    assert f"`{cp.LOOP_FORM}`" in run_item and "(item 130)" in run_item
+    assert cp.LOOP_FORM in template
+    assert cp._loop_allowed(template) == (set(), 0)
+    assert cp.LOOP_FORM in cp.__doc__
+
+
+def test_loop_limit_doc_names_gaps():
+    """130 (c9, c11, c12, c13): the docstring states the rule and names gaps (i)-(iii) and item 130."""
+    doc = _cp().__doc__
+    assert "LOOP LIMIT (item 130, exit 1" in doc
+    for part in ("(i) HEAD only", "(ii) check_handoff loops on R3 with no log line",
+                 "(iii) a duplicate same-step line counts as a round", "format check, not proof",
+                 "never copied from a relayed agent message", "`person` is case-sensitive"):
+        assert part in doc, part
+
+
+def test_loop_limit_on_repo_data():
+    """130 C4 (Feasibility, RI-001): the dated count of 2026-11-29 on the repo's logs: 122 has 4+ I2 and I3 lines,
+    002 has 3 I1/I2/I3, 069 3 I2, 070 3 I3; every reported ID has some step with 4+ lines."""
+    cp = _cp()
+    lines, unreadable = cp._item_lines(REPO / "logs")
+    assert unreadable == []
+    k = Counter((i, r[1]) for i, rows in lines.items() for r in rows)
+    assert k[("122", "I2")] >= 4 and k[("122", "I3")] >= 4
+    assert (k[("002", "I1")], k[("002", "I2")], k[("002", "I3")]) == (3, 3, 3)
+    assert k[("069", "I2")] == 3 and k[("070", "I3")] == 3
+    entries, nc = cp.loop_limit_items(REPO / "logs", REPO / "work")
+    assert nc is None
+    for e in entries:
+        item = e.split(" ", 1)[0]
+        assert any(k[(item, a)] >= 4 for a in ("R1", "R2", "R3", "I1", "I2", "I3")), e

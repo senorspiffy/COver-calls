@@ -11,7 +11,7 @@ A check that another branch adds X (a caller, a key, a rule) counts only the lin
 ## Guardrail tests
 - Feasibility: <rule> → <test pinning its count>
 - Missing inputs: <input> → <absent-case test>
-- Compound checks: <check, file:line> → one mutant per conjunct, each with the fixture it fails (assert or crash), or equivalent: <reason> (item 114)
+- Compound checks: <file>::<function> [lines A-B] → I2 pastes, whole and fenced, the output of python3 scripts/conjuncts.py <file> <function> [--lines A-B] and of the same command with --check 05; one mutant row per printed key (first cell = the key), each with the fixture it fails (assert or crash), or a column-0 equivalent: <key> <reason>; each NOT LISTED kind with n > 0 gets hand rows or "none: <reason>" (items 114, 125)
 - Info rows: <probe info row> → the 03 text or fixture it supports; a measured result that contradicts text 03 fixed word for word (a docstring, a label, a count) is a Deviation that sends 03 back to R3, the same as a fixture mismatch (item 119)
 - Guard flags: <tuple, file:line> → one mutant per entry, each with a fixture that sets the config the flag overrides and a leg showing that config takes effect without the flag, or EQUIVALENT (pinned by <test id>): <reason, from a measured run>; a test asserts the table of entries equals the tuple (item 120)
 - Mutant ids: list the ids only, never a typed total; I2/I3 copy the count from the runner's ROWS line (item 122)
