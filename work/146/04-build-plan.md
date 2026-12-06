@@ -174,3 +174,103 @@ Checked against every open or ESCALATED entry in logs/recurring-issues.md (read 
   - RI-015: env line per run in checks 2-5.
 
 Log fields: FIT WITH CHANGES | 2 files planned
+
+## Round 2 (2026-12-06, I1, after I3 FAIL round 1)
+Input: work/146/06-verification.md (Verdict FAIL r1, sent back to I1: problem 1, survivors a02 and r24 on lines 146 added, with proposed fixtures k9 and k10 measured in I3's scratch Q0-Q2; problem 2, the column-0 question; problem 3, r20, information only). I re-read 03, this 04's round 1 above, 05 (build ea74f41, table L671-L739, survivor bullets L743-L753, Deviations L856-L862), scripts/probe_guardrails.py L33-L117 (PROBES and BASELINE_EXCLUDE as built), the scripts/conjuncts.py docstring rule h (L53-L60) and logs/recurring-issues.md. No shell. Scratch dir (given by the orchestrator, mkdtemp): /tmp/sp/i1-146-r2-cur5p4s5 (not used; no files written there).
+
+Fit verdict (round 2): FIT WITH CHANGES. Same scope as round 1: tooling only, no ccbot/, config/, order or sizing path, and no rule the person follows (001 slack, tolerance, cap) changes, so no rule text update. Round 2 is test-only. **scripts/probe_guardrails.py does not change** (the code is line-for-line the round 1 plan and I3 found no code error). Only tests/test_probe_guardrails.py changes. Because the code file is byte-equal to ea74f41, every conjunct key, every anchor and every line offset in round 1 stays valid.
+
+**Base for round 2.** I2 builds on HEAD of daily-fixes/2026-12-05 (contains ea74f41 and I3's 06). 05 gets a new round heading (ROUND_BUILD_HEADING form, item 098) and names that HEAD sha.
+
+### Extra research (round 2)
+4. **Why a02 survives, and the edge a test must hit.** Python compares str values "lexicographically using the numerical Unicode code points (the result of the built-in function `ord()`) of their characters" ([Python reference, 6.10.1 Value comparisons](https://docs.python.org/3/reference/expressions.html), read 2026-12-06). So under a02 (`== test_file` -> `<=`), an id is applied to every test file whose path is at or after the id's file part in code-point order. A test kills a02 only if a foreign id's file part sorts **before** the probe's test file. In round 1, k2 (`tests/test_mod.py` against `tests/test_known.py`: `m` > `k`, so it sorts after) and the pin (`tests/test_pipeline_check.py` against `tests/test_mod.py`: `p` > `m`, after) both test only the after side. `tests/test_a.py` against `tests/test_known.py` (`a` < `k`) is the before side (k9). a03 (`>=`) is already killed by k2, which is the after side.
+5. **Real-data edge of the same filter (RI-001 count, read 2026-12-06 from scripts/probe_guardrails.py L33-L101 on this branch).** The 10 shipped PROBES use 5 distinct test files: tests/test_realtest.py (2 probes), tests/test_diff_reports.py (1), tests/test_missing_inputs.py (1), tests/test_pipeline_check.py (5) and tests/test_webull_sandbox.py (1). Compared with the shipped id's file part tests/test_pipeline_check.py, 2 of the 4 other files sort after it (`r`, `w` > `p`: realtest, webull_sandbox, 3 probes). Under a02 the shipped id would be applied there and named on their baseline lines (05 L745 says the same). The other 2 sort before it (`d`, `m` < `p`: diff_reports, missing_inputs, 2 probes). Under a03 the id would be applied there. Both counts are non-zero, so a pin over the 4 real files catches a02 and a03 on the shipped data as well as in the fixtures (R2-C2).
+6. **Why r24 survives.** In `_run_probe`, `problem` comes from the cached baseline. A dirty baseline already sets `problem = "exit 1, <counts>"`. Without the `problem is None` conjunct, the `target excluded` line overwrites that text whenever the target starts with an applied id. k4 and k7 have a clean baseline, so they cannot tell the two apart. A fixture needs a dirty baseline **and** an excluded target at once. In tests/test_known_bad.py, test_bad fails while test_live is deselected, and test_live is the target (k10). 03 step 1e fixes the order (dirty before target excluded), so k10 pins a rule from 03, not a new one.
+
+### R2-C1: fixtures k9 and k10 (06 problem 1)
+Two rows are added to `_EXCLUDE_CASES` (the parametrized `test_baseline_exclude_cases`, one `main()` call per case through `_main_x`, and `_worktrees(root) == 1` as for every case). The expected texts are I3's, measured on the unmutated build in I3's scratch run Q0 (06 L107-L108: `10 passed, 23 deselected`, i.e. k1-k10 all pass), and each one is re-derived by hand below. Neither text was copied from probe output without a trace (item 119).
+
+| Case | Probe | exclude | Expected |
+|---|---|---|---|
+| k9 (a02, before-side mirror of k2) | test_file tests/test_known.py, target tests/test_known.py::test_ok (as k1) | {"tests/test_a.py::test_live": "other file"} | Line has `ERROR (baseline: exit 1, 1 failed, 2 passed, 0 errors, 0 skipped)`. `deselected` is not in out (whole out). Exit 1 |
+| k10 (r24, 03 step 1e order) | test_file tests/test_known_bad.py, target tests/test_known_bad.py::test_live | {"tests/test_known_bad.py::test_live": "fixture"} | Line has `ERROR (baseline: exit 1, 1 failed, 1 passed, 0 errors, 0 skipped)`. `target excluded` is not in out. Exit 1 |
+
+No new FILES entry: tests/test_a.py does not exist and is not created. The id only needs a file part that sorts before tests/test_known.py. pytest 9.1.1 accepts a `--deselect` id for a missing file and deselects nothing; I3's Q1 run under a02 shows the baseline still runs with `1 failed, 2 passed` (06 L110).
+
+Fixture traces (Self-check):
+- k9, unmutated: `"tests/test_a.py" == "tests/test_known.py"` is False, so `ids = []`. No deselect, and all 3 tests run: test_ok and test_also pass, test_live fails. rc 1, 1 failed, 2 passed, so the baseline is dirty and the probe gets ERROR with that text. `named` is `""`, so the baseline line has no `deselected`. No other line holds the word: the probe line holds `ERROR (baseline: ...)`, `pytest not run` and the TOTAL. Under a02: `"tests/test_a.py" <= "tests/test_known.py"` is True (`a` < `k`), so ids = [the id]. pytest deselects nothing (the id names no node in tests/test_known.py), so the verdict text is the same, but the baseline line gains `; deselected tests/test_a.py::test_live (other file)`. The `deselected` assertion fails, which is I3's Q1 (06 L110-L111).
+- k10, unmutated: ids = [`tests/test_known_bad.py::test_live`]. The baseline deselects test_live. test_ok passes and test_bad fails, so rc 1, 1 failed, 1 passed, dirty, and `problem = "exit 1, 1 failed, 1 passed, 0 errors, 0 skipped"`. In `_run_probe`, `problem is None` is False, so the `target excluded` line does not fire, and the probe line is `ERROR (baseline: exit 1, ...)`. Under r24: `any(target.startswith(id))` is True, so `problem = "target excluded"`, and both assertions fail, which is I3's Q2 (06 L114-L115). The baseline is the same one k3 uses (same file, same exclude), so the counts match k3's measured `1 failed, 1 passed`.
+
+### R2-C2: pin over the real test files (research 5)
+Add to `test_baseline_exclude_shipped`, after the existing `applied_ids` assertions:
+- `others = {p["test_file"] for p in pg.PROBES} - {"tests/test_pipeline_check.py"}`
+- `assert len(others) == 4` (RI-001: the dated count from research 5, pinned)
+- `assert all(pg.applied_ids(pg.BASELINE_EXCLUDE, f) == [] for f in sorted(others))`
+
+Unmutated: none of the 4 equals the shipped file part, so each gives `[]`. Under a02, tests/test_realtest.py and tests/test_webull_sandbox.py give `[the id]` and the assertion fails. Under a03, tests/test_diff_reports.py and tests/test_missing_inputs.py do. This adds assertions, not test ids, so the count of new ids is still 11 (k9, k10 and the 9 from round 1). The existing `applied_ids(..., "tests/test_mod.py") == []` stays. If a later item adds a probe on a new test file, `len(others) == 4` fails loudly. That is intended: the new file's sort side must be looked at.
+
+### R2-C3: answer to 06 problem 2 (does a SURVIVED row plus an indented bullet count as the "column-0 equivalent"?)
+**No.** The Compound checks rule above gives each printed key one of two things: a mutant row "with the fixture it fails", or "a column-0 equivalent: <key> <reason>". A SURVIVED row names no failing fixture, so it meets neither branch. An indented bullet is not column 0. `conjuncts.py --check` exits 0 on a SURVIVED row because rule h counts any table row whose first cell is the key (conjuncts.py L58-L59). That is the mechanical floor, not the plan's rule. The round 2 plan text is:
+- Each row keeps its runner Outcome (SURVIVED stays SURVIVED; the table is still copied from the runner).
+- For each printed key whose row is SURVIVED and which I2 judges equivalent, 05 also has one line at column 0, outside any fence, in the form conjuncts.py rule h parses: `equivalent: <key> <reason>`, with a non-blank reason. Item 133: `--check` reads only the last run section (after the last `## Test output` opener), so the round 2 run section must hold the full mutant table **and** these lines. Lines left in round 1's section do not count.
+- The reason must hold for every input the code can get at that line, not "on these fixtures". If a reason only holds for the fixtures, the key is not equivalent: it becomes a named gap (as r20 below), written back, not an `equivalent:` line.
+- Keys this applies to at ea74f41 (from 05 L677-L715; the code is unchanged, so they are the same at the round 2 build): on a 146 line, `_run_probe/call@+41.1:lstrip` (r27). On unchanged lines: `_baseline/or@+17.1:swap` (b05), `_baseline/opnd@+17.1:drop` (b06), `_baseline/cmp@+17.1:lt` (b08), `_baseline/cmp@+17.1:gt` (b09), `_baseline/opnd@+17.2:drop` (b10), `_run_probe/call@+17.1:rstrip` (r09), `_run_probe/call@+19.1:drop` (r10), `_run_probe/call@+22.1:rstrip` (r11), `_run_probe/call@+26.1:drop` (r12) and `_run_probe/opnd@+33.1:drop` (r16). That is 11 lines. 05 L748-L753 has reasons for each. For b05/b06/b10, I2 states the general form: on that line rc is 0 or 1 (the `elif` above returns for anything else), and pytest exits 1 exactly when a test failed or errored, which junit records as `failed`/`error`. 05's "on these fixtures" wording does not meet the rule above.
+- `_run_probe/cmp@+33.1:lt` (r20) is **not** equivalent, so it gets no `equivalent:` line. It is a real gap on a line unchanged since 078 (06 problem 3) and outside 146's scope (03 Not in scope, and the person's rule of 2026-12-04 against self-made follow-ups). Its SURVIVED row stays, and 05 names it in one plain sentence as the one stated exception to this rule. A1 notes it for the person.
+- The hand rows ai1, ao1 and ro1 are NOT LISTED rows, not printed keys (their ids do not fullmatch KEY_RE). The column-0 rule does not apply to them. Their survivor bullets stay as reasons. I3's note on ro1 (equivalent only for ids that hold `::` and a full file part, and the shipped dict is pinned whole) is copied into ro1's bullet.
+
+### Tests and checks (round 2; I2 runs each with the env line, RI-015)
+1. `python3 -m pytest --version`: paste.
+2. `git diff --stat ea74f41 <r2 build sha> -- scripts/probe_guardrails.py` prints nothing (paste). This shows the code is unchanged.
+3. `python3 -B -m pytest -q -p no:cacheprovider tests/test_probe_guardrails.py`: all pass. Expected `33 passed` (22 parent + 11).
+4. Mutants: re-run the whole round 1 row set at the round 2 build sha with scripts/mutants.py (`--paths tests/test_probe_guardrails.py`): the 48 conjunct key rows, M1-M10 and the 9 NOT LISTED hand rows, with anchors unchanged (the code file is byte-equal). Each row's anchor must still occur once. BASE exit 0 with 33 ids on every row (RI-016). Expected: a02 KILLED, failing at least k9 and test_baseline_exclude_shipped (R2-C2). r24 KILLED, failing at least k10. a03 still KILLED, now also by the R2-C2 pin. Every round 1 KILLED row stays KILLED, because a test-only change cannot un-kill one. If any other outcome changes, 05 says so. Copy `Mutant base:` and `Mutant rows:` from the runner's BASE and ROWS lines (RI-006). Do not type them.
+5. Compound checks: paste, whole and fenced, `conjuncts.py scripts/probe_guardrails.py <fn>` and the same command with `--check work/146/05-build-report.md` for `_baseline`, `applied_ids` and `_run_probe`. Each must exit 0 with the round 2 section in place, and that section holds the full table and the 11 `equivalent:` lines (R2-C3).
+6. Done line: not re-run if check 2 prints nothing. The probe reads scripts/probe_guardrails.py, which did not change, and I3's 06 (L80-L84) measured 10 of 10 hold at 87201dc. If check 2 prints anything, re-run check 4 of round 1 on a full clone and paste it.
+7. Full suite: `python3 -B -m pytest -q -p no:cacheprovider`. Expected: passed = parent passed + 11 (1663 + 11 = 1674 if the parent is still cf59d3b's count). The only failure allowed is test_repo_pipeline_has_no_skipped_items (122 parked). tests/test_mutants.py passes. Paste the pytest line as printed.
+8. `python3 scripts/check_pipeline.py`: paste the line for 146.
+
+### Rule trace (round 2 additions)
+| 03 rule or 06 finding | Plan line, or DROPPED: <reason> |
+|---|---|
+| Step 1c "exact" file-part match, before-side edge (06 problem 1, a02) | R2-C1 k9; R2-C2 pin over 4 real files; mutant a02 |
+| Step 1d "none when no id applies", for a foreign id that sorts before | k9 (`deselected` not in out) |
+| Step 1e order: dirty baseline before `target excluded` (06 problem 1, r24) | R2-C1 k10; mutant r24 |
+| Missing inputs: entry for another file, both sort sides | k2 (after), k9 (before), R2-C2 (real files, both sides) |
+| Feasibility (RI-001): real files on each side of the shipped id's file part, 2 after and 2 before (4 others of 5, read 2026-12-06) | R2-C2 `len(others) == 4` and the `all(...)` assertion |
+| 06 problem 2, column-0 equivalent | R2-C3: No. 11 `equivalent:` lines in the round 2 run section, r20 the named exception |
+| 06 problem 3, r20 | DROPPED from the build: out of scope (03 Not in scope, unchanged since 078; person's rule against self-made follow-ups); named in 05 for A1 |
+| Step 2 count (round 1: 9 new ids) | Changed: 11 (k1-k10 and the pin); checks 3 and 7 |
+| Rule the person follows (001) | none changed; no rule text update |
+
+### Guardrail tests (round 2, replaces the round 1 block where they differ)
+- Feasibility: shipped file-part filter on 5 of 10 probes → pin `sum(...) == 5` (unchanged). Before and after sides of the filter on real files, 2 and 2 of 4 → R2-C2. Fixture before-side → k9, fixture after-side → k2.
+- Missing inputs: other-file entry → k2, k9, R2-C2; excluded id that runs → k6; excluded id that matches nothing → k8; excluded target → k4, k7; excluded target with a dirty baseline → k10; missing junit → existing classify and `l` tests; shallow clone → round 1 check 4 (round 2 check 6 if re-run).
+- Compound checks: scripts/probe_guardrails.py::_baseline, ::applied_ids and ::_run_probe → I2 pastes, whole and fenced, the output of python3 scripts/conjuncts.py scripts/probe_guardrails.py <function> and of the same command with --check 05. Each printed key gets one mutant row (first cell = the key) with the fixture it fails (assert or crash), or a column-0 equivalent: <key> <reason>. A SURVIVED row with an indented bullet does not count as equivalent (R2-C3). The one named exception is `_run_probe/cmp@+33.1:lt` (r20, out of scope). Each NOT LISTED kind with n > 0 gets hand rows or "none: <reason>" (items 114, 125). M1-M10 are kept.
+- Info rows: unchanged from round 1.
+- Guard flags: none.
+- Mutant ids: M1-M10, the 48 conjunct key rows (a02 → k9 and the pin, r24 → k10) and the 9 NOT LISTED hand rows. I2 and I3 copy the count from the runner's ROWS line.
+
+### Expected result (round 2)
+- tests/test_probe_guardrails.py: 33 passed (k1-k10, the pin with R2-C2, and the 22 existing tests).
+- Mutants: BASE exit 0 with 33 ids. a02 and r24 KILLED. M1-M10 KILLED. The only SURVIVED key rows are the 11 R2-C3 keys, each with a column-0 `equivalent:` line, plus r20, the named out-of-scope gap. ai1, ao1 and ro1 stay SURVIVED with their reasons.
+- `conjuncts.py --check work/146/05-build-report.md` exits 0 for all three functions.
+- scripts/probe_guardrails.py is byte-equal to ea74f41. The Done line is unchanged: 10 of 10 hold, as measured by I3 on origin/main bfb46fd.
+- Full suite: parent passed + 11. The only failure is the known 122 line.
+
+### Recurring issues checked (round 2)
+Re-read logs/recurring-issues.md on 2026-12-06. Checked each OPEN or ESCALATED entry:
+- RI-001 (ESCALATED): the filter edge now has a dated non-zero count on real data (2 after and 2 before, of 4 other files), pinned by R2-C2. Fixture counts are derived by hand in the traces.
+- RI-014 (OPEN): a Done-line re-run, if needed, is on a full clone with the flag pasted (check 6).
+- RI-016 (OPEN): mutants run through scripts/mutants.py at the round 2 build sha, with the same 33 ids on every row and BASE exit 0.
+- RI-017 (OPEN): this section adds no HTML comment, and nothing under logs/recurring-issues.md, templates/ or .claude/ is edited.
+- RI-018 (OPEN, this item): round 2 closes the two unpinned new lines, which I3 named as the blocker for A1's GUARDED call.
+
+Also checked (GUARDED):
+- RI-002: no value is defaulted. k9 shows that a foreign id never turns into a `deselected` claim, and k10 shows that a dirty baseline is never relabelled.
+- RI-006: counts come from the ROWS and BASE lines.
+- RI-010: the log line goes through `--log`.
+- RI-012: k9 is a negative with the pattern elsewhere: the same name `test_live` under another file part that sorts before. Classification stays by exact file part and node-id prefix.
+- RI-015: env line on every run.
+
+Sources (round 2): https://docs.python.org/3/reference/expressions.html (6.10.1 Value comparisons, read 2026-12-06); work/146/06-verification.md Q0-Q2 (I3 measurements).
+
+Log fields: FIT WITH CHANGES | 1 files planned
