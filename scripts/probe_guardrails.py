@@ -7,6 +7,7 @@ Setup errors (no git, bad ref, scratch inside the repo, worktree add failed) exi
 The repo's working files are never opened for writing: all edits happen in a detached
 worktree inside a TemporaryDirectory outside the repo, removed in `finally` (RI-009).
 Results come from pytest's exit code and junit XML only, never from its text output (RI-012).
+Ids in BASELINE_EXCLUDE whose file part is the probe's test file are deselected in both the baseline and the mutant run and named on the baseline line; an excluded target, or an excluded id that still runs, is an ERROR; any other baseline failure is an ERROR (RI-018, item 146).
 
     python3 scripts/probe_guardrails.py [--ref HEAD] [--repo <root>] [--timeout 600]
 """
@@ -103,6 +104,20 @@ REQUIRED = ("id", "ri", "file", "anchor", "replacement", "test_file", "target")
 # Item 082: the shape of a `recorded` value (.fullmatch); group 2 is the failed count.
 RECORDED = re.compile(r"\d{4}-\d{2}-\d{2}( \(\d{3}/05\))?: (\d+) failed, (\d+) passed")
 
+# Item 146 (RI-018): node ids deselected from a probe's baseline and mutant runs, applied only when the
+# part before the first `::` is the probe's test_file. Pinned whole by test_baseline_exclude_shipped.
+BASELINE_EXCLUDE = {
+    "tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items":
+        "reads the live repo's pipeline state (scripts/check_pipeline.py on HEAD's work/ and logs/, and"
+        " refs/stash); not a probe target; fails while person-parked item 122 shows I3 FAIL: 122 and"
+        " LOOP LIMIT: 122; RI-018, item 146",
+}
+
+
+def applied_ids(exclude, test_file):
+    """Item 146: the ids in `exclude` whose part before the first `::` is test_file exactly."""
+    return [i for i in exclude if i.split("::", 1)[0] == test_file]
+
 
 class JunitError(Exception):
     """The junit file is missing, cannot be parsed, or holds a `<testcase>` that names no test
@@ -170,10 +185,12 @@ def _child_env():
     return env
 
 
-def run_pytest(wt, test_file, junit, timeout):
-    """(returncode or None, timed out: bool, seconds) for one pytest run of test_file in wt."""
+def run_pytest(wt, test_file, junit, timeout, deselect=()):
+    """(returncode or None, timed out: bool, seconds) for one pytest run of test_file in wt.
+    `deselect` ids go on the command line as --deselect=<id> (item 146; PYTEST_ADDOPTS stays stripped)."""
     cmd = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-rfE",
            f"--rootdir={wt}", f"--junit-xml={junit}", test_file]
+    cmd += [f"--deselect={i}" for i in deselect]
     t0 = time.monotonic()
     try:
         r = subprocess.run(cmd, cwd=wt, env=_child_env(), capture_output=True, text=True,
@@ -239,10 +256,11 @@ def _bad_lines(results):
             for (c, n), s in sorted((results or {}).items()) if s in ("failed", "error")]
 
 
-def _baseline(wt, scratch, n, test_file, timeout):
+def _baseline(wt, scratch, n, test_file, timeout, exclude):
     """(results or None, problem text or None) for the unmutated test file; prints its line."""
+    ids = applied_ids(exclude, test_file)
     junit = scratch / f"base-{n}.xml"
-    rc, timed_out, secs = run_pytest(wt, test_file, junit, timeout)
+    rc, timed_out, secs = run_pytest(wt, test_file, junit, timeout, deselect=ids)
     results, problem = None, None
     if timed_out:
         problem = f"timeout {timeout} s"
@@ -257,14 +275,19 @@ def _baseline(wt, scratch, n, test_file, timeout):
         bad = sum(1 for s in results.values() if s in ("failed", "error"))
         if rc != 0 or bad:
             problem = f"exit {rc}, {_counts(results)}"
+        else:
+            ran = [i for i in ids if junit_key(i) in results]
+            if ran:
+                problem = f"excluded id ran: {ran[0]}"
     shown = _counts(results) if results is not None else f"n/a ({problem})"
-    print(f"baseline {test_file}: {shown}; {secs:.1f} s", flush=True)
+    named = "".join(f"; deselected {i} ({exclude[i]})" for i in ids)
+    print(f"baseline {test_file}: {shown}{named}; {secs:.1f} s", flush=True)
     for line in _bad_lines(results):
         print(line, flush=True)
     return results, problem
 
 
-def _run_probe(p, wt, scratch, sha, n, timeout, baselines, modules):
+def _run_probe(p, wt, scratch, sha, n, timeout, baselines, modules, exclude):
     """(verdict, results, extra) for one probe. extra holds the code-check text."""
     if p.get("module"):
         code = f"code check: {p['module']} not checked"
@@ -301,9 +324,12 @@ def _run_probe(p, wt, scratch, sha, n, timeout, baselines, modules):
             return f"ERROR (code under test is {where})", None, code, False
         code = f"code check: {p['module']} is {p['file']} in the worktree"
     tf = p["test_file"]
+    ids = applied_ids(exclude, tf)
     if tf not in baselines:
-        baselines[tf] = _baseline(wt, scratch, len(baselines), tf, timeout)
+        baselines[tf] = _baseline(wt, scratch, len(baselines), tf, timeout, exclude)
     base, problem = baselines[tf]
+    if problem is None and any(p["target"].startswith(i) for i in ids):
+        problem = "target excluded"
     if problem is None:
         status = base.get(junit_key(p["target"]))
         if status is None:
@@ -315,14 +341,14 @@ def _run_probe(p, wt, scratch, sha, n, timeout, baselines, modules):
     junit = scratch / f"probe-{n}.xml"
     try:
         path.write_bytes(mutated.encode("utf-8"))
-        rc, timed_out, _ = run_pytest(wt, tf, junit, timeout)
+        rc, timed_out, _ = run_pytest(wt, tf, junit, timeout, deselect=ids)
     finally:
         path.write_bytes(original)
     verdict, results = classify(rc, junit, p["target"], timeout if timed_out else None)
     return verdict, results, code, True
 
 
-def main(argv=None, probes=PROBES):
+def main(argv=None, probes=PROBES, exclude=BASELINE_EXCLUDE):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--ref", default="HEAD")
     ap.add_argument("--repo", default=str(Path(__file__).resolve().parents[1]))
@@ -353,13 +379,13 @@ def main(argv=None, probes=PROBES):
             _git(repo, "worktree", "prune")
             return 2
         try:
-            return _probe_all(probes, args, wt, scratch, sha, t_start)
+            return _probe_all(probes, args, wt, scratch, sha, t_start, exclude)
         finally:
             _git(repo, "worktree", "remove", "--force", str(wt))
             _git(repo, "worktree", "prune")
 
 
-def _probe_all(probes, args, wt, scratch, sha, t_start):
+def _probe_all(probes, args, wt, scratch, sha, t_start, exclude):
     print(f"ref {args.ref} = {sha}", flush=True)
     if "PYTEST_ADDOPTS" in os.environ:
         print(f"PYTEST_ADDOPTS ignored: {os.environ['PYTEST_ADDOPTS']!r}", flush=True)
@@ -376,7 +402,7 @@ def _probe_all(probes, args, wt, scratch, sha, t_start):
                                              None, "", False)
         else:
             verdict, results, code, wrote = _run_probe(p, wt, scratch, sha, n, args.timeout,
-                                                       baselines, modules)
+                                                       baselines, modules, exclude)
         if wrote and not worktree_clean(wt):
             verdict, stopped = "ERROR (worktree not restored)", True
         secs = time.monotonic() - t0

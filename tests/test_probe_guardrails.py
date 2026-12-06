@@ -5,6 +5,7 @@ Every test but the git-free ones runs main() on a small committed fixture repo. 
 import hashlib
 import importlib.util
 import json
+import re
 import shutil
 import subprocess
 import tempfile
@@ -33,6 +34,11 @@ FILES = {
     "tests/test_xfail.py": 'import pytest\n\n\n@pytest.mark.xfail(strict=True, reason="x")\ndef test_x():\n'
                            '    pass\n\n\ndef test_ok():\n    assert True\n',
     "pkg/data.json": '{"a": 1}\n',
+    # item 146 (RI-018): a test file with one known failure (test_live) for BASELINE_EXCLUDE cases
+    "tests/test_known.py": "from pkg import mod\n\n\ndef test_ok():\n    assert mod.f() == 1\n\n\n"
+                           "def test_also():\n    assert mod.f() == 1\n\n\ndef test_live():\n    assert False\n",
+    "tests/test_known_bad.py": "from pkg import mod\n\n\ndef test_ok():\n    assert mod.f() == 1\n\n\n"
+                               "def test_live():\n    assert False\n\n\ndef test_bad():\n    assert False\n",
 }
 
 
@@ -83,6 +89,12 @@ def _worktrees(root):
 
 def _main(root, capsys, probes, *extra):
     code = pg.main(["--repo", str(root), *extra], probes=probes)
+    return code, capsys.readouterr().out
+
+
+def _main_x(root, capsys, probes, exclude):
+    """Item 146: main() with a fixture BASELINE_EXCLUDE dict in place of the shipped one."""
+    code = pg.main(["--repo", str(root)], probes=probes, exclude=exclude)
     return code, capsys.readouterr().out
 
 
@@ -373,3 +385,97 @@ def test_recorded_trailing_newline_is_unreadable():
     would accept it (`$` matches before a final newline), fullmatch does not."""
     assert pg._recorded_marker({"recorded": "2026-01-01: 1 failed, 1 passed\n"}, {"t": "failed"}) \
         == " (recorded unreadable)"
+
+
+_KNOWN = {"test_file": "tests/test_known.py", "target": "tests/test_known.py::test_ok"}
+_KNOWN_X = {"tests/test_known.py::test_live": "fixture"}
+# Item 146 (RI-018) cases: (probe kwargs, exclude, substrings of out, substrings of the probe line,
+# substrings absent from out, exit code). k6 also patches run_pytest to drop `deselect`.
+_EXCLUDE_CASES = {
+    "k1": (_KNOWN, _KNOWN_X,
+           ["baseline tests/test_known.py: 0 failed, 2 passed, 0 errors, 0 skipped;"
+            " deselected tests/test_known.py::test_live (fixture); "],
+           ["2 failed, 0 passed, 0 errors, 0 skipped", "HOLDS"], ["test_known::test_live"], 0),
+    "k2": (_KNOWN, {"tests/test_mod.py::test_live": "other file"}, [],
+           ["ERROR (baseline: exit 1, 1 failed, 2 passed, 0 errors, 0 skipped)"], [], 1),
+    "k3": ({"test_file": "tests/test_known_bad.py", "target": "tests/test_known_bad.py::test_ok"},
+           {"tests/test_known_bad.py::test_live": "fixture"}, ["    FAILED tests.test_known_bad::test_bad"],
+           ["ERROR (baseline: exit 1, 1 failed, 1 passed, 0 errors, 0 skipped)"],
+           ["FAILED tests.test_known_bad::test_live"], 1),
+    "k4": ({"test_file": "tests/test_known.py", "target": "tests/test_known.py::test_live"}, _KNOWN_X, [],
+           ["ERROR (baseline: target excluded)", "pytest not run"], [], 1),
+    "k5": ({"test_file": "tests/test_red.py", "target": "tests/test_red.py::test_bad"},
+           {"tests/test_red.py::test_ok": "fixture"}, [],
+           ["ERROR (baseline: exit 1, 1 failed, 0 passed, 0 errors, 0 skipped)"], [], 1),
+    "k6": ({}, {"tests/test_mod.py::test_g": "fixture"}, [],
+           ["ERROR (baseline: excluded id ran: tests/test_mod.py::test_g)"], [], 1),
+    "k7": ({"test_file": "tests/test_known.py", "target": "tests/test_known.py::test_live"},
+           {"tests/test_known.py::test_li": "prefix"},
+           ["baseline tests/test_known.py: 0 failed, 2 passed, 0 errors, 0 skipped;"
+            " deselected tests/test_known.py::test_li (prefix); "],
+           ["ERROR (baseline: target excluded)"], [], 1),
+    "k8": ({}, {"tests/test_mod.py::test_nosuch": "absent"},
+           ["baseline tests/test_mod.py: 0 failed, 2 passed, 0 errors, 0 skipped;"
+            " deselected tests/test_mod.py::test_nosuch (absent); "],
+           ["1 failed, 1 passed", "HOLDS"], [], 0),
+    "k9": (_KNOWN, {"tests/test_a.py::test_live": "other file"}, [],
+           ["ERROR (baseline: exit 1, 1 failed, 2 passed, 0 errors, 0 skipped)"], ["deselected"], 1),
+    "k10": ({"test_file": "tests/test_known_bad.py", "target": "tests/test_known_bad.py::test_live"},
+            {"tests/test_known_bad.py::test_live": "fixture"}, [],
+            ["ERROR (baseline: exit 1, 1 failed, 1 passed, 0 errors, 0 skipped)"], ["target excluded"], 1),
+}
+
+
+@NO_GIT
+@pytest.mark.parametrize("case", sorted(_EXCLUDE_CASES))
+def test_baseline_exclude_cases(tmp_path, capsys, monkeypatch, case):
+    """Item 146 (RI-018): BASELINE_EXCLUDE ids are deselected only on their own test file, in both runs,
+    named on the baseline line; an excluded target (pytest's prefix rule, k7) or an excluded id that still
+    runs (k6) is an ERROR; any other baseline failure stays an ERROR (k3, k5); an id that matches nothing
+    is only named (k8, measured on the installed pytest)."""
+    kw, exclude, in_out, in_line, not_in_out, want = _EXCLUDE_CASES[case]
+    if case == "k6":
+        real = pg.run_pytest
+
+        def wrapper(wt, test_file, junit, timeout, deselect=()):
+            return real(wt, test_file, junit, timeout)
+        monkeypatch.setattr(pg, "run_pytest", wrapper)
+    root = _fixture(tmp_path)
+    code, out = _main_x(root, capsys, [_probe(case, **kw)], exclude)
+    line = _line(out, case)
+    for s in in_out:
+        assert s in out, out
+    for s in in_line:
+        assert s in line, out
+    for s in not_in_out:
+        assert s not in out, out
+    if case == "k2":
+        base = [ln for ln in out.splitlines() if ln.startswith("baseline ")]
+        assert len(base) == 1 and "deselected" not in base[0], out
+    assert code == want, out
+    assert _worktrees(root) == 1
+
+
+def test_baseline_exclude_shipped():
+    """Item 146 (RI-018) pin: the shipped dict whole (RI-012), each id names one existing test with no
+    longer-named sibling, no PROBES target starts with it (pytest's prefix rule), the reason names RI-018 and
+    146; the file-part filter applies to 5 of 10 shipped probes (03 Feasibility)."""
+    the_id = "tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items"
+    reason = ("reads the live repo's pipeline state (scripts/check_pipeline.py on HEAD's work/ and logs/, and"
+              " refs/stash); not a probe target; fails while person-parked item 122 shows I3 FAIL: 122 and"
+              " LOOP LIMIT: 122; RI-018, item 146")
+    assert pg.BASELINE_EXCLUDE == {the_id: reason}
+    for i, why in pg.BASELINE_EXCLUDE.items():
+        file, name = i.split("::", 1)
+        assert (REPO / file).is_file(), i
+        text = (REPO / file).read_bytes().decode("utf-8")
+        assert text.count(f"def {name}(") == 1, i
+        assert re.findall(r"def " + re.escape(name) + r"\w", text) == [], i
+        assert not any(p["target"].startswith(i) for p in pg.PROBES), i
+        assert "RI-018" in why and "146" in why, i
+    assert sum(p["test_file"] == "tests/test_pipeline_check.py" for p in pg.PROBES) == 5
+    assert pg.applied_ids(pg.BASELINE_EXCLUDE, "tests/test_pipeline_check.py") == [the_id]
+    assert pg.applied_ids(pg.BASELINE_EXCLUDE, "tests/test_mod.py") == []
+    others = {p["test_file"] for p in pg.PROBES} - {"tests/test_pipeline_check.py"}
+    assert len(others) == 4
+    assert all(pg.applied_ids(pg.BASELINE_EXCLUDE, f) == [] for f in sorted(others))
