@@ -192,8 +192,8 @@ Occurrences: 1
 - 2026-11-30 | 139 | logs/recurring-issues.md L6 (since 5b11308) | `grep -c -- '-->'` = 0; found by R3 on 132 (side note), confirmed by A1
 
 ## RI-018: Guardrail probe blinded by an unrelated known failure
-Status: OPEN (1 occurrence; 2026-12-05).
+Status: GUARDED (1 occurrence; 2026-12-06). 2026-12-06: 146 merged (PR #45, merge commit 58635f9; I3 PASS r2, A1 PASS logs/audit/2026-12-06-146.md). Daily audit on main 58635f9 (full clone): `probe_guardrails.py --ref origin/main` -> baseline `0 failed, 817 passed ...; deselected tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items`, `TOTAL: 10 probes, 10 hold, 0 not held, 0 anchor missing, 0 error; 683.3 s`, exit 0. a02/r24/M1 KILLED by A1 at b5cba7c; scripts/ and tests/ on main are byte-equal to b5cba7c (`git diff --stat b5cba7c origin/main -- scripts tests` empty). Limits (parked, person's 2026-12-04 rule): b05/b06/b08/b10 rc/junit disagreement and r20 are named gaps on unchanged lines; BASELINE_EXCLUDE to be looked at again when 122 closes.
 Root cause: `scripts/probe_guardrails.py::_baseline` refuses every probe on a test file whose unmutated run has any failure, so one live-repo test reading main's pipeline state (person-accepted known line) turns several probes into ERROR (not checked).
-Guardrail(s) added: none yet -> 146.
+Guardrail(s) added: 146: `BASELINE_EXCLUDE` (exact one entry, file-part filter), `--deselect` in baseline and mutant runs, named on the baseline line; tests k1-k10 + test_baseline_exclude_shipped in tests/test_probe_guardrails.py.
 Occurrences: 1
 - 2026-12-05 | 146 | daily audit probe on cf59d3b | 5 of 10 probes `ERROR (baseline: exit 1, 1 failed, 817 passed ...)`; failing test `test_repo_pipeline_has_no_skipped_items` (122 parked, merged via #42)
