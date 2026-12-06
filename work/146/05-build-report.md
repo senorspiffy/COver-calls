@@ -909,6 +909,825 @@ Connectivity (round 2): k9 and k10 are rows of the existing `_EXCLUDE_CASES` tab
 
 `python3 scripts/check_pipeline.py` before the build commit (exit 1): `122: I3 FAIL (FULL; sent back to I2, ...)`, `146: I3 FAIL (FULL; sent back to I1, needs a later PASS round in 06 (item 071))`, `I3 FAIL: 122, 146`, `LOOP LIMIT: 122 (round 4: ...)`, `UNTRACKED CHANGE: none`. 146's line is the expected send-back state (item 071), not a defect of this build.
 
+Bytecode guard for the mutant run (item 107):
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/sp/i2-146-r2-z57mti9p/pyc-7k5t4rph python3 -c 'import sys; print(sys.dont_write_bytecode, sys.pycache_prefix)'
+True /tmp/sp/i2-146-r2-z57mti9p/pyc-7k5t4rph
+```
+
+Check 4 (mutants), run after the build commit `0ddae7faad1ba783ef3732e9ea470d28567a9906` (0ddae7f: tests/test_probe_guardrails.py and this file's `### Round 2 build` part, made with commit_step.py, 0 log lines; items 053/124). Runner: `scripts/mutants.py` from the checkout (`git diff --stat HEAD -- scripts/mutants.py` printed nothing at 0ddae7f). It makes its own detached worktree in a TemporaryDirectory under `/tmp/sp/i2-146-r2-z57mti9p/mut` and its own pyc prefix per run (its `ENV True` lines). Rows file `/tmp/sp/i2-146-r2-z57mti9p/gen/rows.json` and cell file `/tmp/sp/i2-146-r2-z57mti9p/gen/meta.json`: round 1's files (`/tmp/sp/i2-146-r1-2wacn8vm/gen/`, read only, copied unchanged), and round 1's generator `gen_rows.py` (copied) re-run on this checkout printed `rows 67` (it exits 1 unless each anchor occurs exactly once in scripts/probe_guardrails.py) and wrote files byte-equal to the copies (`cmp`: SAME). Every round 1 row is re-run at the new sha: the 48 conjunct key rows, M1-M10 and the 9 NOT LISTED hand rows. Selection: tests/test_probe_guardrails.py only (`--paths`). Command (01:14:23 to 01:53:29 UTC): `(ulimit -v 3000000; PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/sp/i2-146-r2-z57mti9p/pyc-7k5t4rph python3 scripts/mutants.py --ref 0ddae7f --rows /tmp/sp/i2-146-r2-z57mti9p/gen/rows.json --paths tests/test_probe_guardrails.py --scratch /tmp/sp/i2-146-r2-z57mti9p/mut --timeout 300)`, exit 0 (the last line, `mutants exit 0`, is my `echo` of the exit code). The table's Outcome and Failed cells are copied from the runner output by `/tmp/sp/i2-146-r2-z57mti9p/gen/mktable.py` (round 1's, copied unchanged). Whole runner output:
+```
+REF 0ddae7f = 0ddae7faad1ba783ef3732e9ea470d28567a9906
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == 0ddae7faad1b:pyproject.toml
+FILE scripts/probe_guardrails.py sha256 bb0702571f0fa3f73506004cada22854b10f70d9b32ab633a164dfec8575822e == 0ddae7faad1b:scripts/probe_guardrails.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == 0ddae7faad1b:tests/conftest.py
+FILE tests/test_probe_guardrails.py sha256 afd1474bd16ba3173dbadb05cebe3bc22d0afb979e9837a4c5482593da994a22 == 0ddae7faad1b:tests/test_probe_guardrails.py
+CLEAN 0 lines
+SELECT tests/test_probe_guardrails.py
+ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-base-_csxqg4l
+BASE exit 0 | 33 ids | 0ddae7faad1b | 33 passed, 0 skipped
+b01 KILLED | 18 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-0-4myo2mwn
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k10]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k1]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k2]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k3]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k4]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k5]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k6]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k7]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k8]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k9]
+    FAILED tests.test_probe_guardrails::test_holds_exits_0
+    FAILED tests.test_probe_guardrails::test_mixed_run_reports_every_probe
+    FAILED tests.test_probe_guardrails::test_recorded_failed_count_differs_is_marked
+    FAILED tests.test_probe_guardrails::test_recorded_failed_count_same_is_not_marked
+    FAILED tests.test_probe_guardrails::test_recorded_with_trailing_text_is_unreadable
+    FAILED tests.test_probe_guardrails::test_skip_entry_and_json_cases
+    FAILED tests.test_probe_guardrails::test_timeout
+    FAILED tests.test_probe_guardrails::test_unrestored_worktree_stops
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+b02 KILLED | 17 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-1-lgoyoew3
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k10]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k1]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k2]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k3]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k4]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k5]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k6]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k7]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k8]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k9]
+    FAILED tests.test_probe_guardrails::test_holds_exits_0
+    FAILED tests.test_probe_guardrails::test_mixed_run_reports_every_probe
+    FAILED tests.test_probe_guardrails::test_recorded_failed_count_differs_is_marked
+    FAILED tests.test_probe_guardrails::test_recorded_failed_count_same_is_not_marked
+    FAILED tests.test_probe_guardrails::test_recorded_with_trailing_text_is_unreadable
+    FAILED tests.test_probe_guardrails::test_skip_entry_and_json_cases
+    FAILED tests.test_probe_guardrails::test_unrestored_worktree_stops
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+b03 KILLED | 9 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-2-ei8qxzou
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k10]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k2]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k3]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k5]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k6]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k9]
+    FAILED tests.test_probe_guardrails::test_mixed_run_reports_every_probe
+    FAILED tests.test_probe_guardrails::test_skip_entry_and_json_cases
+    FAILED tests.test_probe_guardrails::test_timeout
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+b04 KILLED | 12 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-3-zpw4vove
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k1]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k4]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k6]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k7]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k8]
+    FAILED tests.test_probe_guardrails::test_holds_exits_0
+    FAILED tests.test_probe_guardrails::test_mixed_run_reports_every_probe
+    FAILED tests.test_probe_guardrails::test_recorded_failed_count_differs_is_marked
+    FAILED tests.test_probe_guardrails::test_recorded_failed_count_same_is_not_marked
+    FAILED tests.test_probe_guardrails::test_recorded_with_trailing_text_is_unreadable
+    FAILED tests.test_probe_guardrails::test_skip_entry_and_json_cases
+    FAILED tests.test_probe_guardrails::test_unrestored_worktree_stops
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+b05 SURVIVED | 0 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-4-vqfjxa9f
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+b06 SURVIVED | 0 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-5-nmfe1lx3
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+b07 KILLED | 12 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-6-vz6hielv
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k1]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k4]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k6]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k7]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k8]
+    FAILED tests.test_probe_guardrails::test_holds_exits_0
+    FAILED tests.test_probe_guardrails::test_mixed_run_reports_every_probe
+    FAILED tests.test_probe_guardrails::test_recorded_failed_count_differs_is_marked
+    FAILED tests.test_probe_guardrails::test_recorded_failed_count_same_is_not_marked
+    FAILED tests.test_probe_guardrails::test_recorded_with_trailing_text_is_unreadable
+    FAILED tests.test_probe_guardrails::test_skip_entry_and_json_cases
+    FAILED tests.test_probe_guardrails::test_unrestored_worktree_stops
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+b08 SURVIVED | 0 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-7-3u1da3sa
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+b09 SURVIVED | 0 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-8-u6l0plj1
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+b10 SURVIVED | 0 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-9-1b3hrb6q
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+b11 KILLED | 5 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-10-gutmw1re
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k1]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k4]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k6]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k7]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k8]
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+b12 KILLED | 12 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-11-rqgjzipg
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k1]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k4]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k6]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k7]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k8]
+    FAILED tests.test_probe_guardrails::test_holds_exits_0
+    FAILED tests.test_probe_guardrails::test_mixed_run_reports_every_probe
+    FAILED tests.test_probe_guardrails::test_recorded_failed_count_differs_is_marked
+    FAILED tests.test_probe_guardrails::test_recorded_failed_count_same_is_not_marked
+    FAILED tests.test_probe_guardrails::test_recorded_with_trailing_text_is_unreadable
+    FAILED tests.test_probe_guardrails::test_skip_entry_and_json_cases
+    FAILED tests.test_probe_guardrails::test_unrestored_worktree_stops
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+b13 KILLED | 3 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-12-m8x85awu
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k1]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k7]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k8]
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+a01 KILLED | 11 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-13-a5qmq28q
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k10]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k1]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k2]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k3]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k4]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k5]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k6]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k7]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k8]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k9]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_shipped
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+a02 KILLED | 2 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-14-lvvnid13
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k9]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_shipped
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+a03 KILLED | 2 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-15-kelr31ws
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k2]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_shipped
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+r01 KILLED | 19 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-16-_1imgupc
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k10]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k1]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k2]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k3]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k4]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k5]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k6]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k7]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k8]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k9]
+    FAILED tests.test_probe_guardrails::test_holds_exits_0
+    FAILED tests.test_probe_guardrails::test_mixed_run_reports_every_probe
+    FAILED tests.test_probe_guardrails::test_recorded_failed_count_differs_is_marked
+    FAILED tests.test_probe_guardrails::test_recorded_failed_count_same_is_not_marked
+    FAILED tests.test_probe_guardrails::test_recorded_with_trailing_text_is_unreadable
+    FAILED tests.test_probe_guardrails::test_recorded_without_live_results_is_na
+    FAILED tests.test_probe_guardrails::test_skip_entry_and_json_cases
+    FAILED tests.test_probe_guardrails::test_timeout
+    FAILED tests.test_probe_guardrails::test_unrestored_worktree_stops
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+r02 KILLED | 18 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-17-epm5si9n
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k10]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k1]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k2]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k3]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k4]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k5]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k6]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k7]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k8]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k9]
+    FAILED tests.test_probe_guardrails::test_holds_exits_0
+    FAILED tests.test_probe_guardrails::test_mixed_run_reports_every_probe
+    FAILED tests.test_probe_guardrails::test_recorded_failed_count_differs_is_marked
+    FAILED tests.test_probe_guardrails::test_recorded_failed_count_same_is_not_marked
+    FAILED tests.test_probe_guardrails::test_recorded_with_trailing_text_is_unreadable
+    FAILED tests.test_probe_guardrails::test_skip_entry_and_json_cases
+    FAILED tests.test_probe_guardrails::test_timeout
+    FAILED tests.test_probe_guardrails::test_unrestored_worktree_stops
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+r03 KILLED | 19 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-18-r4fgjyag
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k10]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k1]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k2]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k3]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k4]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k5]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k6]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k7]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k8]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k9]
+    FAILED tests.test_probe_guardrails::test_holds_exits_0
+    FAILED tests.test_probe_guardrails::test_mixed_run_reports_every_probe
+    FAILED tests.test_probe_guardrails::test_recorded_failed_count_differs_is_marked
+    FAILED tests.test_probe_guardrails::test_recorded_failed_count_same_is_not_marked
+    FAILED tests.test_probe_guardrails::test_recorded_with_trailing_text_is_unreadable
+    FAILED tests.test_probe_guardrails::test_recorded_without_live_results_is_na
+    FAILED tests.test_probe_guardrails::test_skip_entry_and_json_cases
+    FAILED tests.test_probe_guardrails::test_timeout
+    FAILED tests.test_probe_guardrails::test_unrestored_worktree_stops
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+r04 KILLED | 1 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-19-62xef01i
+    FAILED tests.test_probe_guardrails::test_mixed_run_reports_every_probe
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+r05 KILLED | 2 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-20-o8uqosr2
+    FAILED tests.test_probe_guardrails::test_mixed_run_reports_every_probe
+    FAILED tests.test_probe_guardrails::test_recorded_without_live_results_is_na
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+r06 KILLED | 18 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-21-37beyaud
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k10]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k1]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k2]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k3]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k4]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k5]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k6]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k7]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k8]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k9]
+    FAILED tests.test_probe_guardrails::test_holds_exits_0
+    FAILED tests.test_probe_guardrails::test_mixed_run_reports_every_probe
+    FAILED tests.test_probe_guardrails::test_recorded_failed_count_differs_is_marked
+    FAILED tests.test_probe_guardrails::test_recorded_failed_count_same_is_not_marked
+    FAILED tests.test_probe_guardrails::test_recorded_with_trailing_text_is_unreadable
+    FAILED tests.test_probe_guardrails::test_skip_entry_and_json_cases
+    FAILED tests.test_probe_guardrails::test_timeout
+    FAILED tests.test_probe_guardrails::test_unrestored_worktree_stops
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+r07 KILLED | 2 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-22-jkds2m8h
+    FAILED tests.test_probe_guardrails::test_mixed_run_reports_every_probe
+    FAILED tests.test_probe_guardrails::test_skip_entry_and_json_cases
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+r08 KILLED | 18 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-23-e6zfnu_1
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k10]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k1]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k2]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k3]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k4]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k5]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k6]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k7]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k8]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k9]
+    FAILED tests.test_probe_guardrails::test_holds_exits_0
+    FAILED tests.test_probe_guardrails::test_mixed_run_reports_every_probe
+    FAILED tests.test_probe_guardrails::test_recorded_failed_count_differs_is_marked
+    FAILED tests.test_probe_guardrails::test_recorded_failed_count_same_is_not_marked
+    FAILED tests.test_probe_guardrails::test_recorded_with_trailing_text_is_unreadable
+    FAILED tests.test_probe_guardrails::test_skip_entry_and_json_cases
+    FAILED tests.test_probe_guardrails::test_timeout
+    FAILED tests.test_probe_guardrails::test_unrestored_worktree_stops
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+r09 SURVIVED | 0 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-24-9_nzweuu
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+r10 SURVIVED | 0 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-25-1z54kocb
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+r11 SURVIVED | 0 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-26-ciyo9aub
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+r12 SURVIVED | 0 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-27-ogxsr4z8
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+r13 KILLED | 17 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-28-wwpdhiia
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k10]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k1]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k2]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k3]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k4]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k5]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k6]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k7]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k8]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k9]
+    FAILED tests.test_probe_guardrails::test_mixed_run_reports_every_probe
+    FAILED tests.test_probe_guardrails::test_recorded_failed_count_differs_is_marked
+    FAILED tests.test_probe_guardrails::test_recorded_failed_count_same_is_not_marked
+    FAILED tests.test_probe_guardrails::test_recorded_with_trailing_text_is_unreadable
+    FAILED tests.test_probe_guardrails::test_skip_entry_and_json_cases
+    FAILED tests.test_probe_guardrails::test_timeout
+    FAILED tests.test_probe_guardrails::test_unrestored_worktree_stops
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+r14 KILLED | 2 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-29-qkgg80ne
+    FAILED tests.test_probe_guardrails::test_holds_exits_0
+    FAILED tests.test_probe_guardrails::test_mixed_run_reports_every_probe
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+r15 KILLED | 1 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-30-261be6xr
+    FAILED tests.test_probe_guardrails::test_mixed_run_reports_every_probe
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+r16 SURVIVED | 0 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-31-eve37sjw
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+r17 KILLED | 2 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-32-x12vmuzr
+    FAILED tests.test_probe_guardrails::test_holds_exits_0
+    FAILED tests.test_probe_guardrails::test_mixed_run_reports_every_probe
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+r18 KILLED | 1 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-33-42zi6mz2
+    FAILED tests.test_probe_guardrails::test_mixed_run_reports_every_probe
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+r19 KILLED | 2 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-34-5svdt2vy
+    FAILED tests.test_probe_guardrails::test_holds_exits_0
+    FAILED tests.test_probe_guardrails::test_mixed_run_reports_every_probe
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+r20 SURVIVED | 0 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-35-fy2ru3ey
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+r21 KILLED | 1 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-36-zabstqwq
+    FAILED tests.test_probe_guardrails::test_mixed_run_reports_every_probe
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+r22 KILLED | 18 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-37-ee7lgbse
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k10]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k1]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k2]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k3]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k4]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k5]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k6]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k7]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k8]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k9]
+    FAILED tests.test_probe_guardrails::test_holds_exits_0
+    FAILED tests.test_probe_guardrails::test_mixed_run_reports_every_probe
+    FAILED tests.test_probe_guardrails::test_recorded_failed_count_differs_is_marked
+    FAILED tests.test_probe_guardrails::test_recorded_failed_count_same_is_not_marked
+    FAILED tests.test_probe_guardrails::test_recorded_with_trailing_text_is_unreadable
+    FAILED tests.test_probe_guardrails::test_skip_entry_and_json_cases
+    FAILED tests.test_probe_guardrails::test_timeout
+    FAILED tests.test_probe_guardrails::test_unrestored_worktree_stops
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+r23 KILLED | 10 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-38-j4084v8v
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k10]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k1]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k8]
+    FAILED tests.test_probe_guardrails::test_holds_exits_0
+    FAILED tests.test_probe_guardrails::test_mixed_run_reports_every_probe
+    FAILED tests.test_probe_guardrails::test_recorded_failed_count_differs_is_marked
+    FAILED tests.test_probe_guardrails::test_recorded_failed_count_same_is_not_marked
+    FAILED tests.test_probe_guardrails::test_recorded_with_trailing_text_is_unreadable
+    FAILED tests.test_probe_guardrails::test_skip_entry_and_json_cases
+    FAILED tests.test_probe_guardrails::test_unrestored_worktree_stops
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+r24 KILLED | 1 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-39-5q12ha3s
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k10]
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+r25 KILLED | 3 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-40-gkw7_hz3
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k10]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k4]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k7]
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+r26 KILLED | 9 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-41-59e6_wlv
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k1]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k8]
+    FAILED tests.test_probe_guardrails::test_holds_exits_0
+    FAILED tests.test_probe_guardrails::test_mixed_run_reports_every_probe
+    FAILED tests.test_probe_guardrails::test_recorded_failed_count_differs_is_marked
+    FAILED tests.test_probe_guardrails::test_recorded_failed_count_same_is_not_marked
+    FAILED tests.test_probe_guardrails::test_recorded_with_trailing_text_is_unreadable
+    FAILED tests.test_probe_guardrails::test_skip_entry_and_json_cases
+    FAILED tests.test_probe_guardrails::test_unrestored_worktree_stops
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+r27 SURVIVED | 0 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-42-2tugrsx1
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+r28 KILLED | 7 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-43-sljid0g7
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k10]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k4]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k5]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k7]
+    FAILED tests.test_probe_guardrails::test_mixed_run_reports_every_probe
+    FAILED tests.test_probe_guardrails::test_skip_entry_and_json_cases
+    FAILED tests.test_probe_guardrails::test_timeout
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+r29 KILLED | 9 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-44-5pd7mwjq
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k1]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k8]
+    FAILED tests.test_probe_guardrails::test_holds_exits_0
+    FAILED tests.test_probe_guardrails::test_mixed_run_reports_every_probe
+    FAILED tests.test_probe_guardrails::test_recorded_failed_count_differs_is_marked
+    FAILED tests.test_probe_guardrails::test_recorded_failed_count_same_is_not_marked
+    FAILED tests.test_probe_guardrails::test_recorded_with_trailing_text_is_unreadable
+    FAILED tests.test_probe_guardrails::test_skip_entry_and_json_cases
+    FAILED tests.test_probe_guardrails::test_unrestored_worktree_stops
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+r30 KILLED | 9 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-45-nbx3qxeq
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k1]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k8]
+    FAILED tests.test_probe_guardrails::test_holds_exits_0
+    FAILED tests.test_probe_guardrails::test_mixed_run_reports_every_probe
+    FAILED tests.test_probe_guardrails::test_recorded_failed_count_differs_is_marked
+    FAILED tests.test_probe_guardrails::test_recorded_failed_count_same_is_not_marked
+    FAILED tests.test_probe_guardrails::test_recorded_with_trailing_text_is_unreadable
+    FAILED tests.test_probe_guardrails::test_skip_entry_and_json_cases
+    FAILED tests.test_probe_guardrails::test_unrestored_worktree_stops
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+r31 KILLED | 18 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-46-fplmpmab
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k10]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k1]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k2]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k3]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k4]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k5]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k6]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k7]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k8]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k9]
+    FAILED tests.test_probe_guardrails::test_holds_exits_0
+    FAILED tests.test_probe_guardrails::test_mixed_run_reports_every_probe
+    FAILED tests.test_probe_guardrails::test_recorded_failed_count_differs_is_marked
+    FAILED tests.test_probe_guardrails::test_recorded_failed_count_same_is_not_marked
+    FAILED tests.test_probe_guardrails::test_recorded_with_trailing_text_is_unreadable
+    FAILED tests.test_probe_guardrails::test_skip_entry_and_json_cases
+    FAILED tests.test_probe_guardrails::test_timeout
+    FAILED tests.test_probe_guardrails::test_unrestored_worktree_stops
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+r32 KILLED | 8 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-47-f8_unhck
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k1]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k8]
+    FAILED tests.test_probe_guardrails::test_holds_exits_0
+    FAILED tests.test_probe_guardrails::test_mixed_run_reports_every_probe
+    FAILED tests.test_probe_guardrails::test_recorded_failed_count_differs_is_marked
+    FAILED tests.test_probe_guardrails::test_recorded_failed_count_same_is_not_marked
+    FAILED tests.test_probe_guardrails::test_recorded_with_trailing_text_is_unreadable
+    FAILED tests.test_probe_guardrails::test_skip_entry_and_json_cases
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+M1 KILLED | 6 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-48-3rimuz1y
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k10]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k1]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k3]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k4]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k5]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k7]
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+M2 KILLED | 3 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-49-hnqfovw4
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k2]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k9]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_shipped
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+M3 KILLED | 1 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-50-_1rs4q9_
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k1]
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+M4 KILLED | 2 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-51-ztkifd2k
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k4]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k7]
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+M5 KILLED | 1 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-52-k1xux6f8
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k7]
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+M6 KILLED | 7 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-53-i9htltqo
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k10]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k2]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k3]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k5]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k9]
+    FAILED tests.test_probe_guardrails::test_mixed_run_reports_every_probe
+    FAILED tests.test_probe_guardrails::test_skip_entry_and_json_cases
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+M7 KILLED | 1 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-54-pkqzakpu
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k6]
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+M8 KILLED | 1 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-55-gnqb2rxu
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_shipped
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+M9 KILLED | 3 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-56-57p86n5l
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k1]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k7]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k8]
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+M10 KILLED | 6 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-57-xks61roq
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k10]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k1]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k3]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k4]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k5]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k7]
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+bo1 KILLED | 2 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-58-thveyp4r
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k2]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k9]
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+bo2 KILLED | 1 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-59-q35m_4ge
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k6]
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+bs1 KILLED | 3 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-60-sjdx7_r4
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k1]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k7]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k8]
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+bi1 KILLED | 1 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-61-aqz6jqyi
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k6]
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+as1 KILLED | 9 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-62-j7m9lvk1
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k10]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k1]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k3]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k4]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k5]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k6]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k7]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k8]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_shipped
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+ai1 SURVIVED | 0 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-63-rjkfq7za
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+ao1 SURVIVED | 0 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-64-vfnau798
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+ro1 SURVIVED | 0 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-65-necq6t8h
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+ro2 KILLED | 8 failed of 33 ids | ENV True /tmp/sp/i2-146-r2-z57mti9p/mut/tmp_9sp0us_/pyc-66-9cyikbnd
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k10]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k1]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k3]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k4]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k5]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k6]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k7]
+    FAILED tests.test_probe_guardrails::test_baseline_exclude_cases[k8]
+RESTORED scripts/probe_guardrails.py sha256 bb0702571f0f
+ROWS 67
+mutants exit 0
+```
+
+Mutant base: 33 ids at 0ddae7faad1b
+Mutant rows: 67
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| _baseline/test@+6.1:negate | b01 | `if timed_out:` -> `if not timed_out:` | KILLED | 18 ids, first test_baseline_exclude_cases[k10], test_baseline_exclude_cases[k1] |
+| _baseline/cmp@+8.1:in | b02 | `rc not in (0, 1)` -> `in` | KILLED | 17 ids, first test_baseline_exclude_cases[k10], test_baseline_exclude_cases[k1] |
+| _baseline/cmp@+15.1:is | b03 | `if results is not None:` -> `is None` | KILLED | 9 ids, first test_baseline_exclude_cases[k10], test_baseline_exclude_cases[k2] |
+| _baseline/cmp@+16.1:not-in | b04 | `s in ("failed", "error")` -> `not in` | KILLED | 12 ids, first test_baseline_exclude_cases[k1], test_baseline_exclude_cases[k4] |
+| _baseline/or@+17.1:swap | b05 | `rc != 0 or bad` -> `and` | SURVIVED | none |
+| _baseline/opnd@+17.1:drop | b06 | drop `rc != 0` | SURVIVED | none |
+| _baseline/cmp@+17.1:eq | b07 | `rc != 0` -> `==` | KILLED | 12 ids, first test_baseline_exclude_cases[k1], test_baseline_exclude_cases[k4] |
+| _baseline/cmp@+17.1:lt | b08 | `rc != 0` -> `<` | SURVIVED | none |
+| _baseline/cmp@+17.1:gt | b09 | `rc != 0` -> `>` | SURVIVED | none |
+| _baseline/opnd@+17.2:drop | b10 | drop `bad` | SURVIVED | none |
+| _baseline/cmp@+20.1:not-in | b11 | `junit_key(i) in results` -> `not in` | KILLED | 5 ids, first test_baseline_exclude_cases[k1], test_baseline_exclude_cases[k4] |
+| _baseline/test@+21.1:negate | b12 | `if ran:` -> `if not ran:` | KILLED | 12 ids, first test_baseline_exclude_cases[k1], test_baseline_exclude_cases[k4] |
+| _baseline/cmp@+23.1:is | b13 | `shown` IfExp `results is not None` -> `is None` | KILLED | test_baseline_exclude_cases[k1], test_baseline_exclude_cases[k7], test_baseline_exclude_cases[k8] |
+| applied_ids/cmp@+2.1:ne | a01 | `== test_file` -> `!=` | KILLED | 11 ids, first test_baseline_exclude_cases[k10], test_baseline_exclude_cases[k1] |
+| applied_ids/cmp@+2.1:le | a02 | `== test_file` -> `<=` | KILLED | test_baseline_exclude_cases[k9], test_baseline_exclude_shipped |
+| applied_ids/cmp@+2.1:ge | a03 | `== test_file` -> `>=` | KILLED | test_baseline_exclude_cases[k2], test_baseline_exclude_shipped |
+| _run_probe/test@+2.1:negate | r01 | `if p.get("module"):` (code text) -> `if not` | KILLED | 19 ids, first test_baseline_exclude_cases[k10], test_baseline_exclude_cases[k1] |
+| _run_probe/not@+7.1:drop | r02 | `if not path.is_file()` -> `if path.is_file()` | KILLED | 18 ids, first test_baseline_exclude_cases[k10], test_baseline_exclude_cases[k1] |
+| _run_probe/cmp@+12.1:eq | r03 | `count != 1` -> `==` | KILLED | 19 ids, first test_baseline_exclude_cases[k10], test_baseline_exclude_cases[k1] |
+| _run_probe/cmp@+12.1:lt | r04 | `count != 1` -> `<` | KILLED | test_mixed_run_reports_every_probe |
+| _run_probe/cmp@+12.1:gt | r05 | `count != 1` -> `>` | KILLED | test_mixed_run_reports_every_probe, test_recorded_without_live_results_is_na |
+| _run_probe/cmp@+15.1:ne | r06 | `mutated == text` -> `!=` | KILLED | 18 ids, first test_baseline_exclude_cases[k10], test_baseline_exclude_cases[k1] |
+| _run_probe/cmp@+15.1:le | r07 | `mutated == text` -> `<=` | KILLED | test_mixed_run_reports_every_probe, test_skip_entry_and_json_cases |
+| _run_probe/cmp@+15.1:ge | r08 | `mutated == text` -> `>=` | KILLED | 18 ids, first test_baseline_exclude_cases[k10], test_baseline_exclude_cases[k1] |
+| _run_probe/call@+17.1:rstrip | r09 | `p["file"].endswith(".py")` -> `.rstrip().endswith` | SURVIVED | none |
+| _run_probe/call@+19.1:drop | r10 | `str(path)` -> `path` | SURVIVED | none |
+| _run_probe/call@+22.1:rstrip | r11 | `p["file"].endswith(".json")` -> `.rstrip().endswith` | SURVIVED | none |
+| _run_probe/call@+26.1:drop | r12 | `str(e)` -> `e` | SURVIVED | none |
+| _run_probe/test@+28.1:negate | r13 | `if p.get("module"):` (code check) -> `if not` | KILLED | 17 ids, first test_baseline_exclude_cases[k10], test_baseline_exclude_cases[k1] |
+| _run_probe/cmp@+30.1:in | r14 | `mkey not in modules` -> `in` | KILLED | test_holds_exits_0, test_mixed_run_reports_every_probe |
+| _run_probe/or@+33.1:swap | r15 | `not ok or ...` -> `and` | KILLED | test_mixed_run_reports_every_probe |
+| _run_probe/opnd@+33.1:drop | r16 | drop `not ok` | SURVIVED | none |
+| _run_probe/not@+33.1:drop | r17 | `not ok` -> `ok` | KILLED | test_holds_exits_0, test_mixed_run_reports_every_probe |
+| _run_probe/opnd@+33.2:drop | r18 | drop `Path(where) != path.resolve()` | KILLED | test_mixed_run_reports_every_probe |
+| _run_probe/cmp@+33.1:eq | r19 | `Path(where) != ...` -> `==` | KILLED | test_holds_exits_0, test_mixed_run_reports_every_probe |
+| _run_probe/cmp@+33.1:lt | r20 | `Path(where) != ...` -> `<` | SURVIVED | none |
+| _run_probe/cmp@+33.1:gt | r21 | `Path(where) != ...` -> `>` | KILLED | test_mixed_run_reports_every_probe |
+| _run_probe/cmp@+38.1:in | r22 | `tf not in baselines` -> `in` | KILLED | 18 ids, first test_baseline_exclude_cases[k10], test_baseline_exclude_cases[k1] |
+| _run_probe/and@+41.1:swap | r23 | `problem is None and any(...)` -> `or` | KILLED | 10 ids, first test_baseline_exclude_cases[k10], test_baseline_exclude_cases[k1] |
+| _run_probe/opnd@+41.1:drop | r24 | drop `problem is None` | KILLED | test_baseline_exclude_cases[k10] |
+| _run_probe/cmp@+41.1:is-not | r25 | `problem is None` -> `is not None` (target excluded line) | KILLED | test_baseline_exclude_cases[k10], test_baseline_exclude_cases[k4], test_baseline_exclude_cases[k7] |
+| _run_probe/opnd@+41.2:drop | r26 | drop `any(...startswith...)` | KILLED | 9 ids, first test_baseline_exclude_cases[k1], test_baseline_exclude_cases[k8] |
+| _run_probe/call@+41.1:lstrip | r27 | `p["target"].startswith(i)` -> `.lstrip().startswith` | SURVIVED | none |
+| _run_probe/cmp@+43.1:is-not | r28 | `if problem is None:` (status block) -> `is not None` | KILLED | 7 ids, first test_baseline_exclude_cases[k10], test_baseline_exclude_cases[k4] |
+| _run_probe/cmp@+45.1:is-not | r29 | `status is None` -> `is not None` | KILLED | 9 ids, first test_baseline_exclude_cases[k1], test_baseline_exclude_cases[k8] |
+| _run_probe/cmp@+47.1:eq | r30 | `status != "passed"` -> `==` | KILLED | 9 ids, first test_baseline_exclude_cases[k1], test_baseline_exclude_cases[k8] |
+| _run_probe/cmp@+49.1:is | r31 | `if problem is not None:` (return) -> `is None` | KILLED | 18 ids, first test_baseline_exclude_cases[k10], test_baseline_exclude_cases[k1] |
+| _run_probe/test@+57.1:negate | r32 | classify IfExp `if timed_out` -> `if not timed_out` | KILLED | 8 ids, first test_baseline_exclude_cases[k1], test_baseline_exclude_cases[k8] |
+| M1 | M1 | no --deselect on the command line | KILLED | 6 ids, first test_baseline_exclude_cases[k10], test_baseline_exclude_cases[k1] |
+| M2 | M2 | applied_ids returns every id | KILLED | test_baseline_exclude_cases[k2], test_baseline_exclude_cases[k9], test_baseline_exclude_shipped |
+| M3 | M3 | mutant run without deselect | KILLED | test_baseline_exclude_cases[k1] |
+| M4 | M4 | no `target excluded` check | KILLED | test_baseline_exclude_cases[k4], test_baseline_exclude_cases[k7] |
+| M5 | M5 | target excluded by equality, not startswith | KILLED | test_baseline_exclude_cases[k7] |
+| M6 | M6 | no dirty-baseline check | KILLED | 7 ids, first test_baseline_exclude_cases[k10], test_baseline_exclude_cases[k2] |
+| M7 | M7 | no `excluded id ran` check | KILLED | test_baseline_exclude_cases[k6] |
+| M8 | M8 | extra shipped entry | KILLED | test_baseline_exclude_shipped |
+| M9 | M9 | baseline line names no deselected id | KILLED | test_baseline_exclude_cases[k1], test_baseline_exclude_cases[k7], test_baseline_exclude_cases[k8] |
+| M10 | M10 | baseline run without deselect | KILLED | 6 ids, first test_baseline_exclude_cases[k10], test_baseline_exclude_cases[k1] |
+| bo1 | bo1 | _baseline NOT LISTED other-call: `applied_ids(exclude, test_file)` -> `list(exclude)` | KILLED | test_baseline_exclude_cases[k2], test_baseline_exclude_cases[k9] |
+| bo2 | bo2 | _baseline NOT LISTED other-call: `junit_key(i)` -> `i` | KILLED | test_baseline_exclude_cases[k6] |
+| bs1 | bs1 | _baseline NOT LISTED subscript: `exclude[i]` -> `i` | KILLED | test_baseline_exclude_cases[k1], test_baseline_exclude_cases[k7], test_baseline_exclude_cases[k8] |
+| bi1 | bi1 | _baseline NOT LISTED int-constant: `ran[0]` -> `ran[1]` | KILLED | test_baseline_exclude_cases[k6] |
+| as1 | as1 | applied_ids NOT LISTED subscript: `[0]` -> `[-1]` | KILLED | 9 ids, first test_baseline_exclude_cases[k10], test_baseline_exclude_cases[k1] |
+| ai1 | ai1 | applied_ids NOT LISTED int-constant: maxsplit `1` -> `2` | SURVIVED | none |
+| ao1 | ao1 | applied_ids NOT LISTED other-call: `split("::", 1)` -> `split(":", 1)` | SURVIVED | none |
+| ro1 | ro1 | _run_probe NOT LISTED other-call: `applied_ids(exclude, tf)` -> `list(exclude)` | SURVIVED | none |
+| ro2 | ro2 | _run_probe NOT LISTED other-call: `_baseline(..., exclude)` -> `{}` | KILLED | 8 ids, first test_baseline_exclude_cases[k10], test_baseline_exclude_cases[k1] |
+
+Outcomes (counted with `grep -c` on the table): 52 KILLED, 15 SURVIVED, 0 ERROR. BASE exit 0 with 33 ids, and every row ran the same 33 ids (`grep -c "IDS CHANGED"` on the runner output printed 0). Against round 1's table (script compare of the Outcome cells, matched by runner id): only a02 and r24 changed, both SURVIVED -> KILLED; every other row has its round 1 outcome. M1-M10 all KILLED.
+- a02 (`applied_ids/cmp@+2.1:le`) KILLED, failing test_baseline_exclude_cases[k9] and test_baseline_exclude_shipped (R2-C2), as 04 check 4 expects.
+- r24 (`_run_probe/opnd@+41.1:drop`) KILLED, failing test_baseline_exclude_cases[k10], as 04 expects.
+- a03 (`applied_ids/cmp@+2.1:ge`) still KILLED (k2 and test_baseline_exclude_shipped; the pin already failed it in round 1 through the `tests/test_mod.py` assertion, and R2-C2 adds tests/test_diff_reports.py and tests/test_missing_inputs.py).
+- r25 now also fails k10 (3 ids), M2 now also fails k9 (3 ids); outcome unchanged.
+
+Survivors and their status (R2-C3). Each SURVIVED row keeps its runner Outcome. Of the 12 SURVIVED key rows, 11 get a column-0 `equivalent:` line below; the reasons are stated for every input the code can get at that line, not for these fixtures (two limits are put to I3 in Deviations, round 2). The one stated exception is `_run_probe/cmp@+33.1:lt` (r20): not equivalent, a real gap on a line unchanged since 078 (a wrong module file that sorts after the probed file would pass as the right one), outside 146's scope (03 Not in scope; the person's rule of 2026-12-04 against self-made follow-ups); it gets no `equivalent:` line and is named here for A1. The hand rows ai1, ao1 and ro1 are NOT LISTED rows, not printed keys, so the column-0 rule does not apply; their reasons:
+- ai1 (maxsplit 1 -> 2): `split("::", n)[0]` is the same text for every n >= 1.
+- ao1 (`split(":", 1)`): the same as `split("::", 1)[0]` for every file part with no `:`; no repo test path has one.
+- ro1 (`ids = list(exclude)` in `_run_probe`): the extra ids are other files' ids. A `--deselect` id `F2::...` matches only node ids that start with `F2::`, so it deselects nothing from this test file, and a target starts with `F2::` only if its file part is F2, which no shipped target has. I3's note (06 round 1): this holds only for ids that hold `::` and a full file part, and the shipped dict is pinned whole by test_baseline_exclude_shipped.
+
+equivalent: _run_probe/call@+41.1:lstrip `.lstrip()` changes only a target with leading whitespace. Outside tests the code gets its probes only from PROBES (main's default; the CLI has no probe option, and probes are this script's constant, not read from the ref), and test_shipped_probes_well_formed pins the 10 targets whole, each starting with `tests/`; a pytest node id never starts with whitespace.
+equivalent: _baseline/or@+17.1:swap the line is inside `if results is not None:`, reached only from the `else:` after `elif rc not in (0, 1)`, so rc is 0 or 1 there. pytest exits 1 exactly when a collected test failed or errored, and the junit file records each such test as `failed`/`error` (read_junit), so `rc != 0` and `bad` are both true or both false on every such run, and `or`/`and` agree.
+equivalent: _baseline/opnd@+17.1:drop same as _baseline/or@+17.1:swap: rc is 0 or 1 on this line and `rc != 0` is true exactly when `bad` is non-zero, so `if bad:` takes the same branch as `if rc != 0 or bad:`.
+equivalent: _baseline/cmp@+17.1:lt rc is 0 or 1 on this line (the `elif rc not in (0, 1)` above), so `rc < 0` is always False and the test reduces to `if bad:`, the same as _baseline/opnd@+17.1:drop (equivalent for the reason given there).
+equivalent: _baseline/cmp@+17.1:gt rc is 0 or 1 on this line (the `elif rc not in (0, 1)` above), and for those two values `rc > 0` and `rc != 0` are the same.
+equivalent: _baseline/opnd@+17.2:drop same as _baseline/or@+17.1:swap: rc is 0 or 1 on this line and `bad` is non-zero exactly when rc is 1, so `if rc != 0:` takes the same branch as `if rc != 0 or bad:`.
+equivalent: _run_probe/call@+17.1:rstrip `.rstrip()` changes the result only for a file name ending in `.py` plus trailing whitespace. p["file"] comes only from PROBES outside tests (this script's constant; no CLI option), and none of its 10 file names ends in whitespace (each is opened by test_shipped_probes_well_formed and ends in `.py` or `.json`).
+equivalent: _run_probe/call@+19.1:drop compile() takes a path-like filename (converted with os.fspath), and the filename only fills SyntaxError.filename, which the code does not print; msg and lineno are the same (measured on 3.11.18, 3.12.3 and 3.13.18: `invalid syntax 1` for both a str and a Path).
+equivalent: _run_probe/call@+22.1:rstrip same as _run_probe/call@+17.1:rstrip for `.json`: no PROBES file name ends in whitespace, and probes come only from PROBES outside tests.
+equivalent: _run_probe/call@+26.1:drop `json.loads` on a str (mutated is always a str here) raises only JSONDecodeError among ValueErrors, and JSONDecodeError always has `.msg`, so getattr never returns its default (measured: `JSONDecodeError True` on 3.11.18, 3.12.3 and 3.13.18).
+equivalent: _run_probe/opnd@+33.1:drop when ok is False, where is `import timeout <n> s`, `import exit <rc>` or the last stderr line of a failed import (module_file); a failed import that ends in a Python traceback has `<Exception>[: <msg>]` as its last stderr line (the one limit, a module that prints to stderr and exits with no traceback, is put to I3 in Deviations, round 2); none of these is an absolute path, and `Path(<relative text>)` never equals the absolute `path.resolve()`, so `Path(where) != path.resolve()` is True whenever `not ok` is.
+
+Check 5 (Compound checks, item 125), run on this 05 with the round 2 table and the 11 `equivalent:` lines above in place. `--check` reads only this last `## Test output` section (item 133). As a cross-check in a scratch copy (`/tmp/sp/i2-146-r2-z57mti9p/05_norows.md`, this 05 with the 11 SURVIVED rows of the `equivalent:` keys removed from this section), `--check` still printed `CHECK 13 of 13 listed covered, 0 missing, 0 unknown` for `_baseline` and `CHECK 32 of 32 listed covered, 0 missing, 0 unknown` for `_run_probe`, so each `equivalent:` line parses as covering its key on its own.
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/sp/i2-146-r2-z57mti9p/pyc-7k5t4rph python3 scripts/conjuncts.py scripts/probe_guardrails.py _baseline; echo "exit $?"
+_baseline/test@+6.1:negate timed_out
+_baseline/cmp@+8.1:in rc not in (0, 1)
+_baseline/cmp@+15.1:is results is not None
+_baseline/cmp@+16.1:not-in s in ("failed", "error")
+_baseline/or@+17.1:swap rc != 0 or bad
+_baseline/opnd@+17.1:drop rc != 0
+_baseline/cmp@+17.1:eq rc != 0
+_baseline/cmp@+17.1:lt rc != 0
+_baseline/cmp@+17.1:gt rc != 0
+_baseline/opnd@+17.2:drop bad
+_baseline/cmp@+20.1:not-in junit_key(i) in results
+_baseline/test@+21.1:negate ran
+_baseline/cmp@+23.1:is results is not None
+NOT LISTED other-call 12
+NOT LISTED subscript 2
+NOT LISTED binop 1
+NOT LISTED augassign 0
+NOT LISTED int-constant 5
+CONJUNCTS 13
+exit 0
+
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/sp/i2-146-r2-z57mti9p/pyc-7k5t4rph python3 scripts/conjuncts.py scripts/probe_guardrails.py _baseline --check work/146/05-build-report.md; echo "exit $?"
+_baseline/test@+6.1:negate timed_out
+_baseline/cmp@+8.1:in rc not in (0, 1)
+_baseline/cmp@+15.1:is results is not None
+_baseline/cmp@+16.1:not-in s in ("failed", "error")
+_baseline/or@+17.1:swap rc != 0 or bad
+_baseline/opnd@+17.1:drop rc != 0
+_baseline/cmp@+17.1:eq rc != 0
+_baseline/cmp@+17.1:lt rc != 0
+_baseline/cmp@+17.1:gt rc != 0
+_baseline/opnd@+17.2:drop bad
+_baseline/cmp@+20.1:not-in junit_key(i) in results
+_baseline/test@+21.1:negate ran
+_baseline/cmp@+23.1:is results is not None
+NOT LISTED other-call 12
+NOT LISTED subscript 2
+NOT LISTED binop 1
+NOT LISTED augassign 0
+NOT LISTED int-constant 5
+CONJUNCTS 13
+CHECK 13 of 13 listed covered, 0 missing, 0 unknown
+exit 0
+
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/sp/i2-146-r2-z57mti9p/pyc-7k5t4rph python3 scripts/conjuncts.py scripts/probe_guardrails.py applied_ids; echo "exit $?"
+applied_ids/cmp@+2.1:ne i.split("::", 1)[0] == test_file
+applied_ids/cmp@+2.1:le i.split("::", 1)[0] == test_file
+applied_ids/cmp@+2.1:ge i.split("::", 1)[0] == test_file
+NOT LISTED other-call 1
+NOT LISTED subscript 1
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 2
+CONJUNCTS 3
+exit 0
+
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/sp/i2-146-r2-z57mti9p/pyc-7k5t4rph python3 scripts/conjuncts.py scripts/probe_guardrails.py applied_ids --check work/146/05-build-report.md; echo "exit $?"
+applied_ids/cmp@+2.1:ne i.split("::", 1)[0] == test_file
+applied_ids/cmp@+2.1:le i.split("::", 1)[0] == test_file
+applied_ids/cmp@+2.1:ge i.split("::", 1)[0] == test_file
+NOT LISTED other-call 1
+NOT LISTED subscript 1
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 2
+CONJUNCTS 3
+CHECK 3 of 3 listed covered, 0 missing, 0 unknown
+exit 0
+
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/sp/i2-146-r2-z57mti9p/pyc-7k5t4rph python3 scripts/conjuncts.py scripts/probe_guardrails.py _run_probe; echo "exit $?"
+_run_probe/test@+2.1:negate p.get("module")
+_run_probe/not@+7.1:drop not path.is_file()
+_run_probe/cmp@+12.1:eq count != 1
+_run_probe/cmp@+12.1:lt count != 1
+_run_probe/cmp@+12.1:gt count != 1
+_run_probe/cmp@+15.1:ne mutated == text
+_run_probe/cmp@+15.1:le mutated == text
+_run_probe/cmp@+15.1:ge mutated == text
+_run_probe/call@+17.1:rstrip p["file"].endswith(".py")
+_run_probe/call@+19.1:drop str(path)
+_run_probe/call@+22.1:rstrip p["file"].endswith(".json")
+_run_probe/call@+26.1:drop str(e)
+_run_probe/test@+28.1:negate p.get("module")
+_run_probe/cmp@+30.1:in mkey not in modules
+_run_probe/or@+33.1:swap not ok or Path(where) != path.resolve()
+_run_probe/opnd@+33.1:drop not ok
+_run_probe/not@+33.1:drop not ok
+_run_probe/opnd@+33.2:drop Path(where) != path.resolve()
+_run_probe/cmp@+33.1:eq Path(where) != path.resolve()
+_run_probe/cmp@+33.1:lt Path(where) != path.resolve()
+_run_probe/cmp@+33.1:gt Path(where) != path.resolve()
+_run_probe/cmp@+38.1:in tf not in baselines
+_run_probe/and@+41.1:swap problem is None and any(p["target"].startswith(i) for i in ids)
+_run_probe/opnd@+41.1:drop problem is None
+_run_probe/cmp@+41.1:is-not problem is None
+_run_probe/opnd@+41.2:drop any(p["target"].startswith(i) for i in ids)
+_run_probe/call@+41.1:lstrip p["target"].startswith(i)
+_run_probe/cmp@+43.1:is-not problem is None
+_run_probe/cmp@+45.1:is-not status is None
+_run_probe/cmp@+47.1:eq status != "passed"
+_run_probe/cmp@+49.1:is problem is not None
+_run_probe/test@+57.1:negate timed_out
+NOT LISTED other-call 25
+NOT LISTED subscript 21
+NOT LISTED binop 2
+NOT LISTED augassign 0
+NOT LISTED int-constant 2
+CONJUNCTS 32
+exit 0
+
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/sp/i2-146-r2-z57mti9p/pyc-7k5t4rph python3 scripts/conjuncts.py scripts/probe_guardrails.py _run_probe --check work/146/05-build-report.md; echo "exit $?"
+_run_probe/test@+2.1:negate p.get("module")
+_run_probe/not@+7.1:drop not path.is_file()
+_run_probe/cmp@+12.1:eq count != 1
+_run_probe/cmp@+12.1:lt count != 1
+_run_probe/cmp@+12.1:gt count != 1
+_run_probe/cmp@+15.1:ne mutated == text
+_run_probe/cmp@+15.1:le mutated == text
+_run_probe/cmp@+15.1:ge mutated == text
+_run_probe/call@+17.1:rstrip p["file"].endswith(".py")
+_run_probe/call@+19.1:drop str(path)
+_run_probe/call@+22.1:rstrip p["file"].endswith(".json")
+_run_probe/call@+26.1:drop str(e)
+_run_probe/test@+28.1:negate p.get("module")
+_run_probe/cmp@+30.1:in mkey not in modules
+_run_probe/or@+33.1:swap not ok or Path(where) != path.resolve()
+_run_probe/opnd@+33.1:drop not ok
+_run_probe/not@+33.1:drop not ok
+_run_probe/opnd@+33.2:drop Path(where) != path.resolve()
+_run_probe/cmp@+33.1:eq Path(where) != path.resolve()
+_run_probe/cmp@+33.1:lt Path(where) != path.resolve()
+_run_probe/cmp@+33.1:gt Path(where) != path.resolve()
+_run_probe/cmp@+38.1:in tf not in baselines
+_run_probe/and@+41.1:swap problem is None and any(p["target"].startswith(i) for i in ids)
+_run_probe/opnd@+41.1:drop problem is None
+_run_probe/cmp@+41.1:is-not problem is None
+_run_probe/opnd@+41.2:drop any(p["target"].startswith(i) for i in ids)
+_run_probe/call@+41.1:lstrip p["target"].startswith(i)
+_run_probe/cmp@+43.1:is-not problem is None
+_run_probe/cmp@+45.1:is-not status is None
+_run_probe/cmp@+47.1:eq status != "passed"
+_run_probe/cmp@+49.1:is problem is not None
+_run_probe/test@+57.1:negate timed_out
+NOT LISTED other-call 25
+NOT LISTED subscript 21
+NOT LISTED binop 2
+NOT LISTED augassign 0
+NOT LISTED int-constant 2
+CONJUNCTS 32
+CHECK 32 of 32 listed covered, 0 missing, 0 unknown
+exit 0
+```
+
+Check 2 at the build sha (code unchanged):
+```
+$ git diff --stat ea74f41 0ddae7f -- scripts/probe_guardrails.py; echo "diff exit $?"
+diff exit 0
+```
+The runner's FILE line above gives the same sha256 for scripts/probe_guardrails.py (`bb0702571f0f...`) as round 1's at ea74f41.
+
+Check 6 (Done line): not re-run, as 04 round 2 check 6 says, because check 2 printed nothing: the probe reads scripts/probe_guardrails.py, which is byte-equal to ea74f41. The last measured result stands: `TOTAL: 10 probes, 10 hold, 0 not held, 0 anchor missing, 0 error`, exit 0, on `--ref HEAD` (ea74f41) and `--ref origin/main` (bfb46fd) in round 1 above, and I3's 06 round 1 measured 10 of 10 hold at 87201dc.
+
+Check 7 (full suite), run from the repo root at 0ddae7f plus this file's uncommitted round 2 text (01:53:51 to 01:59:27 UTC). Command: `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/sp/i2-146-r2-z57mti9p/pyc-7k5t4rph python3 -m pytest -q`; tail of the output (the dot lines above it carry one `s` and one `F`; the whole output is `/tmp/sp/i2-146-r2-z57mti9p/suite.out`):
+```
+=========================== short test summary info ============================
+FAILED tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items
+1 failed, 1674 passed, 1 skipped in 335.09s (0:05:35)
+```
+Suite: 1 failed, 1674 passed, 1 skipped in 335.09s (0:05:35)
+
+1674 = 1663 (cf59d3b's parent count, as 04 check 7 states) + 11 new ids (k1-k10 and the pin). tests/test_mutants.py passes. The one failure is `test_repo_pipeline_has_no_skipped_items` (item 122 parked). Its listing names `122: I3 FAIL`, `146: I3 FAIL (FULL; sent back to I1, ...)`, `I3 FAIL: 122, 146` and `LOOP LIMIT: 122` (items sent back; expected, item 071), `STUCK: 140, 141, 142, 143, 144, 145` (items opened 2026-11-30 with request.md only, not made by this round) and `INCOMPLETE: 146 (05 has no 'Suite:' line (item 082))`, because round 1's `Suite:` line was moved into a fence in the build commit and this round's line is written here; none is a defect of this build.
+
+Check 8 (`python3 scripts/check_pipeline.py`, after this section was written and before the I2 log line; exit 1). Lines for 146 and the summary lines that name it or are not `none`:
+```
+146: I3 FAIL (FULL; sent back to I1, needs a later PASS round in 06 (item 071))
+I3 FAIL: 122, 146
+LOOP LIMIT: 122 (round 4: I2, I3; no `Loop limit: round <N> allowed (person, <YYYY-MM-DD>)` line in request.md for round(s) 4; item 130)
+INCOMPLETE: 146 (05 Suite line does not equal the last I2 log tests field (item 082): '1 failed, 1674 passed, 1 skipped in 335.09s (0:05:35)' vs '1 failed, 1672 passed, 1 skipped in 342.33s (0:05:42)')
+UNTRACKED CHANGE: none
+STASH: none
+```
+`146: I3 FAIL` stays until I3 logs a PASS round (item 071); the INCOMPLETE line is cleared by the round 2 I2 log line written right after this file (the next command).
+
+Changed-file count at the end of round 2 (after the build commit 0ddae7f, before the log commit):
+```
+$ env -u GIT_LITERAL_PATHSPECS git status --porcelain --no-renames -uall -- ':/' ':!/work' ':!/logs'; echo "git exit $?"
+git exit 0
+$ env -u GIT_LITERAL_PATHSPECS git status --porcelain --no-renames -uall -- ':/' ':!/work' ':!/logs' | grep -c .
+0
+```
+It prints 0 because this round's one code file is already in the build commit 0ddae7f (items 053/124). The round's count is the one printed before that commit (`1`, tests/test_probe_guardrails.py, in `### Round 2 build`); the log field uses it, as round 1 did.
+
 ## Real-data effect (diff_reports output, pasted)
 not required (`git diff --stat` lists only scripts/probe_guardrails.py and tests/test_probe_guardrails.py; neither is in TRIGGER or TRIGGER_DIRS)
 
@@ -919,6 +1738,12 @@ not required (`git diff --stat` lists only scripts/probe_guardrails.py and tests
   1. `applied_ids/cmp@+2.1:le` (a02 SURVIVED): no case has a foreign id whose file part sorts before the probe's test file. Suggested case for I1: k2 mirror, e.g. exclude `{"tests/test_a.py::test_live": "other file"}` on `tests/test_known.py`; expected: the baseline line has no `deselected`, `ERROR (baseline: exit 1, 1 failed, 2 passed, 0 errors, 0 skipped)`, exit 1.
   2. `_run_probe/opnd@+41.1:drop` (r24 SURVIVED): 03 step 1e's order (dirty baseline before `target excluded`) has no fixture. Suggested case for I1: test_file `tests/test_known_bad.py`, target `tests/test_known_bad.py::test_live`, exclude `{"tests/test_known_bad.py::test_live": "fixture"}`; expected `ERROR (baseline: exit 1, 1 failed, 1 passed, 0 errors, 0 skipped)` (dirty from test_bad), not `target excluded`, exit 1.
   Neither changes a verdict (both mutants leave every probe's HOLDS/ERROR word the same); each changes printed text only. Separately, r20 (`Path(where) < path.resolve()`) survives on a pre-existing, unchanged line (item 078), outside 146's scope; named for I1/A1, no action taken.
+- Round 2 (I2, 2026-12-06): code and tests, none. tests/test_probe_guardrails.py has exactly 04 round 2's R2-C1 rows (k9, k10) and R2-C2 assertions; scripts/probe_guardrails.py is byte-equal to ea74f41. Every mutant outcome is as 04 round 2 expects (a02, r24 KILLED; the other 65 as in round 1).
+- Round 2, two limits on the `equivalent:` reasons, put to I3 (not acted on; R2-C3 leaves the equivalence judgment to I2 and names these keys, so I wrote the lines):
+  1. b05, b06, b08 and b10 (`if rc != 0 or bad:`) rest on pytest's exit-code contract (exit 1 exactly when a collected test failed or errored), as 04 R2-C3 asks. A ref whose conftest rewrites `session.exitstatus` (exit 1 with every junit testcase passed, or exit 0 with one failed) would break it: then b06/b08 (rc 1, bad 0) or b10 (rc 0, bad > 0) would read a dirty baseline as clean. No conftest in this repo does that (`grep -rn "exitstatus" tests/conftest.py` prints nothing); the probe can be run on any ref, so this is a stated assumption, not a property of the code.
+  2. r16 (drop `not ok`) rests on a failed import's last stderr line not being the absolute resolved path of the probed file. A module under test that writes exactly that path as its last stderr line and then exits non-zero would make the mutant accept a failed import as the right file. A Python traceback's last line is always `<Exception>[: <msg>]`, so only a module that prints to stderr and exits without a traceback can do this.
+  If I3 judges either limit enough to make the key not equivalent, the key becomes a named gap like r20 (R2-C3), on unchanged lines outside 146's scope.
+- Round 2, r20 (`_run_probe/cmp@+33.1:lt`) stays SURVIVED with no `equivalent:` line: the one stated exception (04 R2-C3), out of scope, named for A1.
 
 Changed-file count at the end of the round (after the build commit ea74f41, before the log commit):
 ```
@@ -942,4 +1767,19 @@ Read logs/recurring-issues.md before the build; checked this output against each
 - RI-015 (GUARDED): every pytest/probe/mutant command carried PYTHONDONTWRITEBYTECODE=1 and PYTHONPYCACHEPREFIX=<scratch>/pyc-vp7moy66; the `True <pyc dir>` line is pasted above the mutant results.
 - RI-016 (OPEN): mutants ran through scripts/mutants.py at ea74f41 (FILE hashes equal to the commit, CLEAN 0 lines, BASE exit 0, 31 ids on every row).
 - RI-017 (OPEN): this 05 adds no HTML comment; no edit to logs/recurring-issues.md, templates/ or .claude/.
-RI-018: built (scripts/probe_guardrails.py BASELINE_EXCLUDE + tests); Done line 10 hold on HEAD and origin/main; M1-M10 KILLED; 2 key survivors on new lines (a02, r24) written back to I1; A1 decides GUARDED.
+Round 1 status (superseded by the line below): built (scripts/probe_guardrails.py BASELINE_EXCLUDE + tests); Done line 10 hold on HEAD and origin/main; M1-M10 KILLED; 2 key survivors on new lines (a02, r24) written back to I1; A1 decides GUARDED.
+
+Round 2 (re-read logs/recurring-issues.md on 2026-12-06 before the build; checked against each OPEN or ESCALATED entry and the GUARDED ones 04 round 2 names):
+- RI-001 (ESCALATED): the filter edge has a dated non-zero count on real data, pinned by R2-C2 (`len(others) == 4`; a02 and a03 each fail test_baseline_exclude_shipped); fixture counts for k9/k10 are 04's hand traces, and the run matched them (33 passed).
+- RI-002 (GUARDED): nothing defaulted: k9 shows a foreign id never becomes a `deselected` claim, k10 shows a dirty baseline is never relabelled `target excluded`; missing-data grep 38 under ccbot/, 0 new.
+- RI-006 (GUARDED): `Mutant base: 33 ids at 0ddae7faad1b` and `Mutant rows: 67` copied by a script from the fenced BASE and ROWS lines; outcome counts by `grep -c` on the table; the `Suite:` line is pytest's last line as printed.
+- RI-007 (GUARDED): the code change was committed together with 05 (0ddae7f) before the mutants ran; `UNTRACKED CHANGE: none`.
+- RI-009 (GUARDED): mutants ran in the runner's worktree under my scratch dir; no edit in the main checkout outside the build; no `git stash`.
+- RI-010 (GUARDED): the log line is written with `check_pipeline.py --log`.
+- RI-012 (GUARDED): k9 is the negative with the same test name `test_live` under another file part that sorts before; classification stays by exact file part.
+- RI-014 (OPEN): no Done-line re-run was needed (check 2 empty); the repo is a full clone (`git rev-parse --is-shallow-repository` printed `false`).
+- RI-015 (GUARDED): every pytest, conjuncts and mutant command carried PYTHONDONTWRITEBYTECODE=1 and PYTHONPYCACHEPREFIX=/tmp/sp/i2-146-r2-z57mti9p/pyc-7k5t4rph; the `True <pyc dir>` line is pasted above the mutant results.
+- RI-016 (OPEN): mutants ran through scripts/mutants.py at 0ddae7f (FILE hashes equal to the commit, CLEAN 0 lines, BASE exit 0, 33 ids on every row).
+- RI-017 (OPEN): no HTML comment added; no edit to logs/recurring-issues.md, templates/ or .claude/.
+- RI-018 (OPEN, this item): the two unpinned new lines I3 named (a02, r24) are now KILLED.
+RI-018: built (scripts/probe_guardrails.py BASELINE_EXCLUDE + tests, round 1); round 2 pins a02 (k9, R2-C2) and r24 (k10), both KILLED; M1-M10 KILLED; Done line 10 hold (round 1, code unchanged since); A1 decides GUARDED.
