@@ -418,6 +418,11 @@ _EXCLUDE_CASES = {
            ["baseline tests/test_mod.py: 0 failed, 2 passed, 0 errors, 0 skipped;"
             " deselected tests/test_mod.py::test_nosuch (absent); "],
            ["1 failed, 1 passed", "HOLDS"], [], 0),
+    "k9": (_KNOWN, {"tests/test_a.py::test_live": "other file"}, [],
+           ["ERROR (baseline: exit 1, 1 failed, 2 passed, 0 errors, 0 skipped)"], ["deselected"], 1),
+    "k10": ({"test_file": "tests/test_known_bad.py", "target": "tests/test_known_bad.py::test_live"},
+            {"tests/test_known_bad.py::test_live": "fixture"}, [],
+            ["ERROR (baseline: exit 1, 1 failed, 1 passed, 0 errors, 0 skipped)"], ["target excluded"], 1),
 }
 
 
@@ -471,3 +476,6 @@ def test_baseline_exclude_shipped():
     assert sum(p["test_file"] == "tests/test_pipeline_check.py" for p in pg.PROBES) == 5
     assert pg.applied_ids(pg.BASELINE_EXCLUDE, "tests/test_pipeline_check.py") == [the_id]
     assert pg.applied_ids(pg.BASELINE_EXCLUDE, "tests/test_mod.py") == []
+    others = {p["test_file"] for p in pg.PROBES} - {"tests/test_pipeline_check.py"}
+    assert len(others) == 4
+    assert all(pg.applied_ids(pg.BASELINE_EXCLUDE, f) == [] for f in sorted(others))

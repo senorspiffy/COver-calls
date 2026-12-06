@@ -1,5 +1,6 @@
 # 05 Build report - 146
 Scratch dir: /tmp/sp/i2-146-r1-2wacn8vm
+Scratch dir: /tmp/sp/i2-146-r2-z57mti9p
 
 Round 1 (I2, 2026-12-05). Built from work/146/04-build-plan.md (FIT WITH CHANGES, C1-C4). Base: cb7b2e3 (branch daily-fixes/2026-12-05).
 
@@ -56,7 +57,10 @@ Check 5 (full suite), run from the repo root on the build files (23:47:29 to 23:
 FAILED tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items
 1 failed, 1672 passed, 1 skipped in 342.33s (0:05:42)
 ```
+Round 1's `Suite:` line (moved into this fence in round 2, item 082):
+```
 Suite: 1 failed, 1672 passed, 1 skipped in 342.33s (0:05:42)
+```
 
 Parent (main cf59d3b, logs/audit/2026-12-05.md L26): `1 failed, 1663 passed, 1 skipped`. 1663 + 9 = 1672, as 04 expects. The one failure is `test_repo_pipeline_has_no_skipped_items`, already failing on the parent: its message is check_pipeline's listing, whose only failing lines are `I3 FAIL: 122` and `LOOP LIMIT: 122` (parked item 122, item 071: expected, not a defect of this build). tests/test_mutants.py passes (no other failure).
 
@@ -849,6 +853,61 @@ TOTAL: 10 probes, 10 hold, 0 not held, 0 anchor missing, 0 error; 1037.6 s
 exit 0
 ```
 origin/main moved from cf59d3b to bfb46fd (the two daily-audit commits); `git diff --stat cf59d3b bfb46fd -- scripts tests ccbot config` printed nothing, so the probed files are cf59d3b's and 03 step 4's prediction applies as written: `0 failed, 817 passed, 0 errors, 0 skipped; deselected tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items (...)` and `TOTAL: 10 probes, 10 hold, 0 not held, 0 anchor missing, 0 error`, exit 0. Measured text matches; no Deviation for R3 (item 119). Before 146 the same run gave 5 hold, 5 error (logs/audit/2026-12-05.md). 818 -> 817 is measured (1 deselected, 817 of 817 pass). Info rows (item 082): on both refs `RI-009-037-clash-line` (`recorded 2026-11-20 (078/05): 1 failed, 89 passed (live differs)`, live 2 failed) and `RI-006-082-suite` (`recorded 2026-11-21 (082/05): 5 failed, 299 passed (live differs)`, live 6 failed) show `(live differs)`; both HOLD; information, not findings.
+
+## Test output (round 2, pasted)
+
+### Round 2 build
+Send-back: work/146/06-verification.md round 1 (I3 FAIL, a257499), problems 1-3; plan: work/146/04-build-plan.md `## Round 2` (I1, FIT WITH CHANGES, 0775bb8). Branch daily-fixes/2026-12-05, HEAD at round 2 start `0775bb89cd0eff06cfd0f633058f79e44dcb8d4f` (0775bb8, contains ea74f41 and I3's 06). Only tests/test_probe_guardrails.py changes outside work/ and logs/; scripts/probe_guardrails.py is byte-equal to ea74f41 (check 2). Order: this `### Round 2 build` part and the test file in one commit with `scripts/commit_step.py` (0 log lines), then `scripts/mutants.py --ref <that sha>`, then the rest of this section, the full suite and the log line.
+
+Changes (tests/test_probe_guardrails.py, 2 new test ids, 31 -> 33; expected texts are 04 R2-C1's, which I1 traced by hand and I3 measured in Q0):
+- R2-C1: `_EXCLUDE_CASES` gains `k9` (probe `_KNOWN`, exclude `{"tests/test_a.py::test_live": "other file"}`, probe line has `ERROR (baseline: exit 1, 1 failed, 2 passed, 0 errors, 0 skipped)`, `deselected` absent from the whole out, exit 1) and `k10` (test_file tests/test_known_bad.py, target `tests/test_known_bad.py::test_live`, exclude `{"tests/test_known_bad.py::test_live": "fixture"}`, probe line has `ERROR (baseline: exit 1, 1 failed, 1 passed, 0 errors, 0 skipped)`, `target excluded` absent from out, exit 1). Both run through the existing parametrized `test_baseline_exclude_cases` (one `main()` call via `_main_x`, `_worktrees(root) == 1`). No new FILES entry; tests/test_a.py is not created.
+- R2-C2: `test_baseline_exclude_shipped` gains, after the existing `applied_ids` assertions, `others = {p["test_file"] for p in pg.PROBES} - {"tests/test_pipeline_check.py"}`, `assert len(others) == 4` and `assert all(pg.applied_ids(pg.BASELINE_EXCLUDE, f) == [] for f in sorted(others))`, as written in 04.
+- Nothing else changes (no docstring, helper or FILES edit).
+
+File listing (items 123/128), from the repo root before the build commit:
+```
+$ env -u GIT_LITERAL_PATHSPECS git status --porcelain --no-renames -uall -- ':/' ':!/work' ':!/logs'; echo "git exit $?"
+ M tests/test_probe_guardrails.py
+git exit 0
+$ env -u GIT_LITERAL_PATHSPECS git status --porcelain --no-renames -uall -- ':/' ':!/work' ':!/logs' | grep -c .
+1
+$ git diff --stat
+ tests/test_probe_guardrails.py | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+```
+1 file changed, made by this round; no listed path from another item. Log field: `1 files changed`.
+
+Environment (RI-015, item 107), pyc dir made by the mkdtemp command inside this round's scratch dir:
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/sp/i2-146-r2-z57mti9p/pyc-7k5t4rph python3 -c 'import sys; print(sys.dont_write_bytecode, sys.pycache_prefix)'
+True /tmp/sp/i2-146-r2-z57mti9p/pyc-7k5t4rph
+```
+
+Check 1 (pytest version):
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/sp/i2-146-r2-z57mti9p/pyc-7k5t4rph python3 -m pytest --version
+pytest 9.1.1
+```
+
+Check 2 (code unchanged), run before the build commit against HEAD 0775bb8 (the commit holds no code change, so the same holds at the build sha; re-run after the commit below):
+```
+$ git diff --stat ea74f41 HEAD -- scripts/probe_guardrails.py; echo "diff exit $?"
+diff exit 0
+```
+
+Check 3 (the test file):
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/sp/i2-146-r2-z57mti9p/pyc-7k5t4rph python3 -B -m pytest -q -p no:cacheprovider tests/test_probe_guardrails.py
+.................................                                        [100%]
+33 passed in 38.29s
+```
+33 = 22 parent + 11 (k1-k10 and the pin), as 04 check 3 expects.
+
+Missing-data grep (repo root): `grep -rnE "fillna|nan_to_num|or 0|else 0|pd\.notna\(.*\) and|is not None and|max\(1,|min\(1,|\.get\([^)]*, 0\)" ccbot/ | wc -l` printed `38`, as in round 1; `git diff --stat HEAD -- ccbot/` printed nothing, so 0 new or changed hits. `git diff -U0 HEAD -- tests/test_probe_guardrails.py | grep -nE "^\+.*(fillna|nan_to_num|or 0|else 0|is not None and|max\(1,|min\(1,|: (float|int) = [0-9]|TODO|FIXME| > | < )"` printed nothing (exit 1). 014 patterns: no dataclass field and no `>`/`<` test added.
+
+Connectivity (round 2): k9 and k10 are rows of the existing `_EXCLUDE_CASES` table, so `test_baseline_exclude_cases` collects them (33 ids above); the R2-C2 assertions sit in the collected pin. Each new row or assertion is aimed at a named mutant (a02, r24; runner below). No new function, file, input or output. The two branches I3 named (a foreign id whose file part sorts before the test file; a dirty baseline with an excluded target) now each end in a pinned result.
+
+`python3 scripts/check_pipeline.py` before the build commit (exit 1): `122: I3 FAIL (FULL; sent back to I2, ...)`, `146: I3 FAIL (FULL; sent back to I1, needs a later PASS round in 06 (item 071))`, `I3 FAIL: 122, 146`, `LOOP LIMIT: 122 (round 4: ...)`, `UNTRACKED CHANGE: none`. 146's line is the expected send-back state (item 071), not a defect of this build.
 
 ## Real-data effect (diff_reports output, pasted)
 not required (`git diff --stat` lists only scripts/probe_guardrails.py and tests/test_probe_guardrails.py; neither is in TRIGGER or TRIGGER_DIRS)
