@@ -8,3 +8,4 @@ I3 PASS (round 2; round 1 FAIL to I1: survivors a02, r24 and the column-0 questi
 6. **Mutant re-run on main.** After merge, a02 (`== test_file` -> `<=` in `applied_ids`) must fail test_baseline_exclude_cases[k9] and test_baseline_exclude_shipped, and r24 (drop `problem is None` in `_run_probe`) must fail test_baseline_exclude_cases[k10]. M1 (no `--deselect` on the command line) must fail k1, k3, k4, k5, k7 and k10.
 7. **Suite on main.** test_probe_guardrails.py should give 33 passed. The full suite's only failure should be test_repo_pipeline_has_no_skipped_items (122 parked). Here it was `1 failed, 1674 passed, 1 skipped`.
 8. **No rule text.** No rule the person follows (001) changes, and no template or agent file is edited.
+A1 result: PASS (2026-12-06, logs/audit/2026-12-06-146.md)
