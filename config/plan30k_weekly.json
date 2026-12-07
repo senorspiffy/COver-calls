@@ -1,0 +1,22 @@
+{
+  "_about": "Real-money plan rehearsal, weekly part: OXY 100 sh with weekly calls (V2); KGC is the bench if OXY fails the screen. $6,500, one name. Run with --variant V2 --state-dir state_plan30k_weekly --out reports_plan30k_weekly. Monthly part: config/plan30k.json. Weekly calls aim at delta 0.225 (band 0.20-0.25, tolerance 0.15-0.30), the plan's weekly rule, untested in the backtest.",
+  "universe": [
+    "OXY",
+    "KGC"
+  ],
+  "broker": "webull-paper",
+  "tickers_file": "config/tickers.json",
+  "earnings_gap_days": 70,
+  "cash": 6500,
+  "max_positions": 1,
+  "max_single_name_frac": 1.0,
+  "target_delta": 0.225,
+  "band": [
+    0.2,
+    0.25
+  ],
+  "tolerance": [
+    0.15,
+    0.3
+  ]
+}

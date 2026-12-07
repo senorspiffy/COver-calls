@@ -74,3 +74,17 @@ def test_quality_account_14_names_8000_each():
     assert all(t in facts and facts[t]["sources"] for t in cfg["universe"])
     day = Day(dt.date(2026, 11, 13), 20.0, q=0.0)
     assert all(enrich(day, t, facts, cfg).earnings_known for t in cfg["universe"])
+
+
+def test_plan30k_accounts_total_30000_and_fit_100_share_lots():
+    """Real-money plan rehearsal (2026-12-07): monthly core + bench, weekly OXY; $30,000 together."""
+    mo, wk = _cfg("plan30k.json"), _cfg("plan30k_weekly.json")
+    assert mo["cash"] + wk["cash"] == 30000
+    assert mo["universe"][:4] == ["BMY", "VZ", "BAC", "CSX"] and mo["max_positions"] == 4
+    assert wk["universe"][0] == "OXY" and wk["max_positions"] == 1
+    cap = mo["max_single_name_frac"] * mo["cash"]
+    for price in (62.0, 48.0, 50.0, 53.0):          # core names, Dec 2026 closes rounded up
+        assert price * 100 <= cap < price * 200     # exactly one lot each
+    assert (wk["cash"] - wk["cash_buffer"]) // (56.0 * 100) == 1   # OXY one lot
+    facts = load_facts(mo)
+    assert all(t in facts and facts[t]["sources"] for t in mo["universe"] + wk["universe"])
