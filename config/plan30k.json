@@ -1,0 +1,10 @@
+{
+  "_about": "Real-money plan rehearsal, monthly part (thread 'Plan real-money $30k covered calls', 2026-12-07, person said yes). Core BMY, VZ, BAC, CSX (100 sh each), then bench USB, MDLZ, PFE, KGC fill a slot in universe order when one opens or a core name fails the screen. $23,500, up to 4 names, ~$7,050 cap each (keeps ~$2.5k reserve). Monthly calls (V0). Run with --variant V0 --state-dir state_plan30k --out reports_plan30k. Weekly OXY part: config/plan30k_weekly.json. Together $30,000.",
+  "universe": ["BMY", "VZ", "BAC", "CSX", "USB", "MDLZ", "PFE", "KGC"],
+  "broker": "webull-paper",
+  "tickers_file": "config/tickers.json",
+  "earnings_gap_days": 70,
+  "cash": 23500,
+  "max_positions": 4,
+  "max_single_name_frac": 0.3
+}
