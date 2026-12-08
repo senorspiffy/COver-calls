@@ -1161,6 +1161,8 @@ def test_cutoff_missing_in_full_repo_fails(tmp_path):
     code, line = _untracked(repo, "0" * 40)
     assert code == 1
     assert line.startswith("UNTRACKED CHANGE: cutoff 0000000 not in HEAD's history (squash/rebase or wrong SHA)")
+    code, _, adopt = _adopts(repo, "0" * 40)                   # item 148 G5 (c6): walk error -> not checked
+    assert adopt.startswith("ADOPTS: not checked (cutoff 0000000 not in HEAD's history"), adopt
     _git(repo, "checkout", "-q", "-b", "side")
     _item(repo, "151", ["01-research.md"], date="2026-11-11")
     side = _commit(repo, "side")
@@ -8639,6 +8641,167 @@ def test_adopt_t16_git_grep_or_show_failure_not_checked(tmp_path, monkeypatch):
     _patched_git(monkeypatch, cp, {("show", "HEAD:work/151/request.md"): ("", 128)})
     assert cp.untracked_changes(cutoff) == (
         entry, True, ("not checked (git show HEAD:work/151/request.md failed (exit 128))", True))
+
+
+# Item 148 round 2 (04 R2-C1, R2-C2): c4/c5 edges and failed or signal-killed git reads.
+@NO_GIT
+def test_adopt_k_g1_request_edit_after_close_keeps_cleared(tmp_path):
+    """k-G1 (c4 "last unit that added it"): a later request.md edit after A1 PASS that leaves the Adopts line
+    as it was is not an adding unit, so the adoption stays CLEARED (a33, a36, ao2)."""
+    repo, cutoff, u = _adopt_repo(tmp_path)
+    _item(repo, "151", ALL[:6], date="2026-11-11")
+    _adopt_line(repo, "151", f"Adopts: {u}")
+    _commit(repo, "151 adopts U")
+    _pass07(repo, "151")
+    _adopt_line(repo, "151", "Waived: none (later edit)")
+    _commit(repo, "151 request edit after A1 PASS")
+    code, untracked, adopt = _adopts(repo, cutoff)
+    assert untracked == f"UNTRACKED CHANGE: none{_note148(cutoff)}"
+    assert adopt == f"ADOPTS: 151 {u[:7]} CLEARED"
+    assert code == 0
+
+
+@NO_GIT
+def test_adopt_k_g2_no_adding_unit_refused(tmp_path, monkeypatch):
+    """k-G2 (c4 "no such unit -> ADDED_AFTER_CLOSE"): the only unit that touches request.md has no file list
+    (diff-tree failed), so no adding unit is found and the adoption is refused (a39; a28, a29 crash)."""
+    cp = _cp()
+    repo, cutoff, u = _adopt_repo(tmp_path)
+    _item(repo, "151", ["01-research.md"], date="2026-11-11")
+    _adopt_line(repo, "151", f"Adopts: {u}")
+    k = _commit(repo, "151 adopts U")
+    monkeypatch.chdir(repo)
+    note = _note148(cutoff)
+    got = cp.untracked_changes(cutoff, walked=([(u, ["config/x.json"]), (k, None)], None, None))
+    assert got == (f"{u[:7]} config/x.json; {k[:7]} (git diff-tree failed){WHY_053}{note}", True,
+                   (f"151 {u[:7]} REFUSED ADDED_AFTER_CLOSE", True))
+
+
+@NO_GIT
+def test_adopt_k_g3_last_a1_word_not_pass(tmp_path):
+    """k-G3 (c5): a last A1 word that is neither PASS nor FAIL never clears (M5); the PASS test is
+    case-insensitive, so a lowercase `pass` clears (M14)."""
+    repo, cutoff, u = _adopt_repo(tmp_path)
+    _item(repo, "151", ALL[:6], date="2026-11-11")
+    _adopt_line(repo, "151", f"Adopts: {u}")
+    _commit(repo, "151 adopts U")
+    _pass07(repo, "151", "x\nA1 result: BLOCKED (x)\n")
+    code, untracked, adopt = _adopts(repo, cutoff)
+    assert untracked == _entry148(u, cutoff, " ADOPTED (151)")
+    assert adopt == f"ADOPTS: 151 {u[:7]} ADOPTED"
+    assert code == 1
+    _pass07(repo, "151", "x\nA1 result: pass (x)\n")           # leg 2: exit not asserted (classify, outside 148)
+    code, untracked, adopt = _adopts(repo, cutoff)
+    assert untracked == f"UNTRACKED CHANGE: none{_note148(cutoff)}"
+    assert adopt == f"ADOPTS: 151 {u[:7]} CLEARED"
+
+
+@NO_GIT
+def test_adopt_k_g4_unit_closing_its_item_is_covered(tmp_path):
+    """k-G4 (c3, read at sha^1): one commit adds code plus all of 151's step files, its 07 PASS included; 151 is
+    open (absent) at its parent, so the unit is covered and an adoption of it is NOT_UNTRACKED (ao4)."""
+    repo, cutoff, _ = _adopt_repo(tmp_path, untracked=False)
+    _item(repo, "151", ALL, date="2026-11-11")
+    _write(repo, "config/x.json", '{"a": 1}\n')
+    s = _commit(repo, "151 whole item and code in one commit")
+    _item(repo, "152", ["01-research.md"], date="2026-11-11")
+    _adopt_line(repo, "152", f"Adopts: {s}")
+    _commit(repo, "152 adopts s")
+    code, untracked, adopt = _adopts(repo, cutoff)
+    assert untracked == f"UNTRACKED CHANGE: none{_note148(cutoff)}"
+    assert adopt == f"ADOPTS: 152 {s[:7]} REFUSED NOT_UNTRACKED"
+    assert code == 1
+
+
+@NO_GIT
+def test_adopt_k_n1_head_request_read_failed_not_checked(tmp_path, monkeypatch):
+    """k-N1 (step 2, RI-002): a HEAD request.md read that returns None or a signal exit (-9) is not checked,
+    never none (a08 crash, a13)."""
+    cp = _cp()
+    repo, cutoff, u = _adopt_repo(tmp_path)
+    _item(repo, "151", ALL[:6], date="2026-11-11")
+    _adopt_line(repo, "151", f"Adopts: {u}")
+    _commit(repo, "151 adopts U")
+    _pass07(repo, "151")
+    monkeypatch.chdir(repo)
+    note = _note148(cutoff)
+    assert cp.untracked_changes(cutoff) == (f"none{note}", False, (f"151 {u[:7]} CLEARED", False))  # control
+    entry = f"{u[:7]} config/x.json{WHY_053}{note}"
+    key = ("show", "HEAD:work/151/request.md")
+    for value, shown in ((None, "none"), (("", -9), "-9")):
+        monkeypatch.undo()
+        monkeypatch.chdir(repo)
+        _patched_git(monkeypatch, cp, {key: value})
+        assert cp.untracked_changes(cutoff) == (
+            entry, True, (f"not checked (git show HEAD:work/151/request.md failed (exit {shown}))", True)), shown
+
+
+@NO_GIT
+def test_adopt_k_n2_unreadable_07_never_clears(tmp_path, monkeypatch):
+    """k-N2 (c5, RI-002): a 07 read that returns None, or a non-zero exit (-9, 128) with PASS text on stdout,
+    gives no verdict, so the adoption stays ADOPTED (a46, a45, a48, a50, a51)."""
+    cp = _cp()
+    repo, cutoff, u = _adopt_repo(tmp_path)
+    _item(repo, "151", ALL[:6], date="2026-11-11")
+    _adopt_line(repo, "151", f"Adopts: {u}")
+    _commit(repo, "151 adopts U")
+    _pass07(repo, "151")
+    monkeypatch.chdir(repo)
+    note = _note148(cutoff)
+    assert cp.untracked_changes(cutoff) == (f"none{note}", False, (f"151 {u[:7]} CLEARED", False))  # control
+    adopted = f"{u[:7]} config/x.json ADOPTED (151){WHY_053}{note}"
+    key = ("show", "HEAD:work/151/07-audit-task.md")
+    for value in (None, ("x\nA1 result: PASS (test)\n", -9), ("x\nA1 result: PASS (test)\n", 128)):
+        monkeypatch.undo()
+        monkeypatch.chdir(repo)
+        _patched_git(monkeypatch, cp, {key: value})
+        assert cp.untracked_changes(cutoff) == (adopted, True, (f"151 {u[:7]} ADOPTED", False)), value
+
+
+@NO_GIT
+def test_adopt_k_n3_grep_exit_1_output_ignored(tmp_path, monkeypatch):
+    """k-N3 (step 1): git grep exit 1 means no candidates, whatever stdout holds (a05)."""
+    cp = _cp()
+    repo, cutoff, u = _adopt_repo(tmp_path)
+    _item(repo, "151", ALL[:6], date="2026-11-11")
+    _adopt_line(repo, "151", f"Adopts: {u}")
+    _commit(repo, "151 adopts U")
+    _pass07(repo, "151")
+    monkeypatch.chdir(repo)
+    note = _note148(cutoff)
+    assert cp.untracked_changes(cutoff) == (f"none{note}", False, (f"151 {u[:7]} CLEARED", False))  # control
+    grep = ("grep", "-l", "-e", "^Adopts:", "HEAD", "--", "work/*/request.md")
+    _patched_git(monkeypatch, cp, {grep: ("HEAD:work/151/request.md\n", 1)})
+    assert cp.untracked_changes(cutoff) == (f"{u[:7]} config/x.json{WHY_053}{note}", True, ("none", False))
+
+
+@NO_GIT
+def test_adopt_k_n4_c4_reads_only_request_md_units(tmp_path, monkeypatch):
+    """k-N4 (c4, both conjuncts): only units whose file list holds request.md are read, and an adding unit
+    must have the SHA at c and not at c^1; a failed read elsewhere changes nothing (a31 leg a, a34 leg b)."""
+    cp = _cp()
+    repo, cutoff, u = _adopt_repo(tmp_path)
+    _item(repo, "151", ALL[:6], date="2026-11-11")
+    _adopt_line(repo, "151", f"Adopts: {u}")
+    _commit(repo, "151 adopts U")
+    _pass07(repo, "151")
+    monkeypatch.chdir(repo)
+    note = _note148(cutoff)
+    _adopt_line(repo, "151", "Waived: none (later edit)")
+    b = _commit(repo, "151 request edit after A1 PASS")
+    _write(repo, "README.md")
+    q = _commit(repo, "README only")
+    control = (f"none{note}", False, (f"151 {u[:7]} CLEARED", False))
+    assert cp.untracked_changes(cutoff) == control
+    units = cp._walk(cutoff)[0]
+    assert b in dict(units) and q in dict(units), units
+    path = "work/151/request.md"
+    for table in ({("show", f"{q}^1:{path}"): ("", -9)},
+                  {("show", f"{b}:{path}"): ("", -9), ("show", f"{b}^1:{path}"): ("", -9)}):
+        monkeypatch.undo()
+        monkeypatch.chdir(repo)
+        _patched_git(monkeypatch, cp, table)
+        assert cp.untracked_changes(cutoff) == control, table
 
 
 def test_adopt_rule_in_docstring():

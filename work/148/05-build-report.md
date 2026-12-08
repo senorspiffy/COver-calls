@@ -1,5 +1,6 @@
 # 05 Build report - 148
 Scratch dir: /home/claude/scratchpad/i2-148-r1-me3g45f8
+Scratch dir: /home/claude/scratchpad/i2-148-r2-88tcwi77
 
 Round 1 (I2, 2026-12-07/08 UTC). Built from work/148/04-build-plan.md (FIT WITH CHANGES). Base: a58ffab (branch daily-fixes/2026-12-07). `git fetch origin` exit 0; `git rev-parse --is-shallow-repository` printed `false`. Open branches before the build: origin/claude/wheel-realtest-147 (work/147/* and logs/research only) and origin/claude/project-thread-f64g3k (journal/ only); neither changes a file this item changes (`git diff --stat $(git merge-base HEAD <ref>) <ref>`), `RULES BRANCH: none`.
 
@@ -79,7 +80,10 @@ tests/test_pipeline_check.py:242: AssertionError
 FAILED tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items
 1 failed, 1697 passed, 1 skipped in 268.07s (0:04:28)
 ```
+Round 1's `Suite:` line (moved into this fence in round 2, item 082):
+```
 Suite: 1 failed, 1697 passed, 1 skipped in 268.07s (0:04:28)
+```
 
 Parent count: a scratch worktree of a58ffab (`git worktree add --detach` inside the scratch dir, removed afterwards) collected `1677 tests collected in 2.62s`; 1677 + 22 new = 1699 = 1 + 1697 + 1. The one failure is `test_repo_pipeline_has_no_skipped_items`, the known baseline failure (person-parked item 122: `I3 FAIL: 122`, `LOOP LIMIT: 122`; item 071, expected, not a defect of this build). Its first failing assert is now 148's step-6 line, as 04's step 6 risk note says: this run was made before the build commit, so the HEAD worktree had no committed Adopts line yet and printed `ADOPTS: none`; from the build commit on it prints the `ADOPTED (148)` entry (check 4), and only after 148's A1 PASS is committed does the assert hold, leaving 122 as the only cause.
 
@@ -1528,6 +1532,57 @@ CONJUNCTS 21
 CHECK 21 of 21 listed covered, 0 missing, 0 unknown
 exit 0
 ```
+
+## Test output (round 2, pasted)
+
+### Round 2 build
+Send-back: work/148/06-verification.md round 1 (I3 FAIL, 3aed559), problems 1-2; plan: work/148/04-build-plan.md `## Round 2` (I1, FIT WITH CHANGES, 1c65737). Branch daily-fixes/2026-12-07, HEAD at round 2 start `1c65737fa2ed6e5f13919df20937707ccc1b39ee` (1c65737, contains 649a9ed and I3's 06). Only tests/test_pipeline_check.py changes outside work/ and logs/; scripts/check_pipeline.py, CLAUDE.md and work/148/request.md are byte-equal to 649a9ed (check 1). Order: this `### Round 2 build` part and the test file in one commit with `scripts/commit_step.py` (0 log lines), then `scripts/mutants.py --ref <that sha>`, then the rest of this section, the full suite and the log line.
+
+Changes (tests/test_pipeline_check.py; 8 new test ids and one assert; expected texts are 04 R2-C1/R2-C2's, written as the plan gives them, none adjusted):
+- R2-C1, after `test_adopt_t16_git_grep_or_show_failure_not_checked`, each `@NO_GIT`: `test_adopt_k_g1_request_edit_after_close_keeps_cleared` (k-G1), `test_adopt_k_g2_no_adding_unit_refused` (k-G2, in-process, `walked=([(u, ["config/x.json"]), (k, None)], None, None)`), `test_adopt_k_g3_last_a1_word_not_pass` (k-G3, leg 1 `BLOCKED` with exit 1, leg 2 lowercase `pass` with no exit assert), `test_adopt_k_g4_unit_closing_its_item_is_covered` (k-G4).
+- G5: in `test_cutoff_missing_in_full_repo_fails`, after its first `_untracked` leg, `code, _, adopt = _adopts(repo, "0" * 40)` and `assert adopt.startswith("ADOPTS: not checked (cutoff 0000000 not in HEAD's history"), adopt`.
+- R2-C2, in-process on T16's setup (inlined in each test; no new helper, as 04 lists only existing ones), each first asserting the control `(f"none{note}", False, (f"151 {u[:7]} CLEARED", False))`, legs separated by `monkeypatch.undo()` + `monkeypatch.chdir(repo)`: `test_adopt_k_n1_head_request_read_failed_not_checked` (legs None, `("", -9)`), `test_adopt_k_n2_unreadable_07_never_clears` (legs None, PASS text with -9, PASS text with 128), `test_adopt_k_n3_grep_exit_1_output_ignored`, `test_adopt_k_n4_c4_reads_only_request_md_units` (B and Q commits after P, `B in dict(units)` and `Q in dict(units)` asserted on `cp._walk(cutoff)[0]`, legs a and b as 04).
+- Nothing else changes (no helper, docstring or code edit).
+
+File listing (items 123/128), from the repo root before the build commit:
+```
+$ env -u GIT_LITERAL_PATHSPECS git status --porcelain --no-renames -uall -- ':/' ':!/work' ':!/logs'; echo "git exit $?"
+ M tests/test_pipeline_check.py
+git exit 0
+$ env -u GIT_LITERAL_PATHSPECS git status --porcelain --no-renames -uall -- ':/' ':!/work' ':!/logs' | grep -c .
+1
+$ git diff --stat
+ tests/test_pipeline_check.py | 163 +++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 163 insertions(+)
+```
+1 file changed, made by this round; no listed path from another item. Log field: `1 files changed`.
+
+Environment (RI-015, item 107), pyc dir made by the mkdtemp command (prefix `pyc-`) inside this round's scratch dir; every python3 command of this round carried both variables:
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/home/claude/scratchpad/i2-148-r2-88tcwi77/pyc-8i60rohb python3 -c 'import sys; print(sys.dont_write_bytecode, sys.pycache_prefix)'
+True /home/claude/scratchpad/i2-148-r2-88tcwi77/pyc-8i60rohb
+```
+
+Check 1 (code unchanged), run before the build commit against HEAD 1c65737 (the build commit adds no code change; re-run at the build sha below):
+```
+$ git diff --stat 649a9ed HEAD -- scripts/check_pipeline.py CLAUDE.md work/148/request.md; echo "diff exit $?"
+diff exit 0
+```
+
+Check 2 (RI-008):
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/home/claude/scratchpad/i2-148-r2-88tcwi77/pyc-8i60rohb python3.11 -m py_compile tests/test_pipeline_check.py; echo "py_compile exit $?"
+py_compile exit 0
+```
+
+Check 3 (04 expects 31 passed: round 1's 22, the 8 new tests and test_cutoff_missing_in_full_repo_fails):
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/home/claude/scratchpad/i2-148-r2-88tcwi77/pyc-8i60rohb python3 -m pytest -q -p no:cacheprovider tests/test_pipeline_check.py -k "adopt or claude_md or cutoff_missing_in_full"
+...............................                                          [100%]
+31 passed, 817 deselected in 12.73s
+```
+
+Connectivity (round 2): no new function, rule or helper; each new test is collected by the mutant selection (`adopt` / `cutoff` in its name). Missing-data grep: `grep -rnE "<pattern>" ccbot/ | wc -l` printed `38`, `git diff --stat HEAD -- ccbot/ config/` printed nothing (0 new or changed hits under ccbot/); the same pattern on the added lines of tests/test_pipeline_check.py (`git diff -U0 HEAD -- tests/test_pipeline_check.py | grep -nE "^\+.*(<pattern>)"`) printed nothing (grep exit 1); the 014 check `grep -nE "^\+.*(: (float|int) = [0-9]|TODO|FIXME| > | < )"` on the same added lines printed nothing (grep exit 1).
 
 ## Real-data effect (diff_reports output, pasted)
 not required (`git diff --stat a58ffab -- ccbot/ config/` prints nothing; the build changes scripts/check_pipeline.py, tests/test_pipeline_check.py, CLAUDE.md and work/148/request.md, none of them in TRIGGER or TRIGGER_DIRS)
