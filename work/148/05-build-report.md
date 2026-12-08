@@ -1,8 +1,7 @@
 # 05 Build report - 148
 Scratch dir: /home/claude/scratchpad/i2-148-r1-me3g45f8
 Scratch dir: /home/claude/scratchpad/i2-148-r2-88tcwi77
-Scratch dir: /home/claude/scratchpad/i2-148-r2b-mdru0x0v
-Scratch dir: /home/claude/scratchpad/i2-148-r2c-wuoyjzmh
+Scratch dir: /home/claude/scratchpad/i2-148-r2-_l9y6s2g
 
 Round 1 (I2, 2026-12-07/08 UTC). Built from work/148/04-build-plan.md (FIT WITH CHANGES). Base: a58ffab (branch daily-fixes/2026-12-07). `git fetch origin` exit 0; `git rev-parse --is-shallow-repository` printed `false`. Open branches before the build: origin/claude/wheel-realtest-147 (work/147/* and logs/research only) and origin/claude/project-thread-f64g3k (journal/ only); neither changes a file this item changes (`git diff --stat $(git merge-base HEAD <ref>) <ref>`), `RULES BRANCH: none`.
 
@@ -1588,7 +1587,7 @@ Connectivity (round 2): no new function, rule or helper; each new test is collec
 
 ### Round 2 mutants, suite and checks
 Restart note: the worker restarts killed two long runs of this round. The suite was run once in full (below). The mutant run at b2025b0 (part A, I2) was killed after 52 of its 108 rows; the orchestrator ran the other 56 rows (part B) in six chunks with the same runner, ref, selection, `--deselect`, timeout and bytecode guard. No row was run twice and none is missing (totals below). Mutant results are therefore split A + B: one fenced output, one `Mutant base:` line and one table per run. Part A has no `ROWS` line, so it has no `Mutant rows:` marker (see Deviations, round 2).
-Scratch dirs: part A in `/home/claude/scratchpad/i2-148-r2b-mdru0x0v` (I2, mkdtemp), part B in `/home/claude/scratchpad/orch-148-r2-gtosb_x_` (the orchestrator's, its outputs read only), and this paperwork in `/home/claude/scratchpad/i2-148-r2c-wuoyjzmh` (I2, mkdtemp; tables built by `gen/build.py` there).
+Scratch dirs: part A in `/home/claude/scratchpad/i2-148-r2b-mdru0x0v` (I2, mkdtemp), part B in `/home/claude/scratchpad/orch-148-r2-gtosb_x_` (the orchestrator's, its outputs read only), and this paperwork in `/home/claude/scratchpad/i2-148-r2c-wuoyjzmh` (I2, mkdtemp; tables built by `gen/build.py` there). Those two dirs were made by mkdtemp with prefixes `i2-148-r2b-` / `i2-148-r2c-`, which item 097's name form (`i2-<ID>-r<round>-`) refuses. So both were copied byte-for-byte (`cp -a`, then `diff -r` printed nothing) into the new mkdtemp dir `/home/claude/scratchpad/i2-148-r2-_l9y6s2g` (`part-a/`, `paperwork/`), and that dir is the `Scratch dir:` line above. The paths printed in the pasted outputs are the original ones, left as printed.
 
 Check 1 at the build sha:
 ```
