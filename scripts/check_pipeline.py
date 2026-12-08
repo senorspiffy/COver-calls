@@ -309,6 +309,38 @@ From LOG_CHECK_FROM on, a log line not in its format is INCOMPLETE, and
                   Item 064: a .py file under work/<ID>/ (any depth, WORK_CODE) is code too, so a
                   diagnostic is committed together with an open item's step file. diff-tree lists
                   deleted paths too, so deleting or moving such a file is a code change as well.
+  ADOPTS          (item 148, RI-007) a work item adopts a commit that is already merged with no item,
+                  so its UNTRACKED CHANGE entry clears once that item is complete, and not before.
+                  (c1) `Adopts: <sha>` is a line of work/<ID>/request.md read from HEAD (`git grep -l
+                  HEAD`, then `git show HEAD:<path>`), never from the working tree. It counts only as a
+                  column-0 line outside code fences and HTML comments (_md_lines) that fullmatches
+                  ADOPT_LINE `Adopts: ([0-9a-f]{40})[ \\t]*`. Any other column-0 line starting `Adopts:`
+                  is `<ID> line <n> REFUSED BAD_LINE` (n = 1-based line of the text with HTML comments
+                  dropped, as _md_lines gives it). An item may have several Adopts lines; a SHA repeated
+                  in one item counts once. (c2) The SHA must be a _walk unit, i.e. on HEAD's first-parent
+                  chain after UNTRACKED_FROM, else REFUSED NOT_A_UNIT (unknown SHAs, a merge's
+                  second-parent commit, the cutoff itself and commits before it). (c3) Without adoption
+                  the unit must be an UNTRACKED CHANGE entry (diff-tree known, code files, no open item's
+                  step file), else REFUSED NOT_UNTRACKED. (c4) Take the last unit c whose file list holds
+                  work/<ID>/request.md and in which the set of valid Adopts SHAs of that file (at c
+                  against c^1; a failed show is an empty set) changed to include this SHA; _open_at(c^1,
+                  ID) must be True, else REFUSED ADDED_AFTER_CLOSE (also when no such unit exists, e.g.
+                  the line came in at or before the cutoff; LEGACY and PRE_A1_LINE items always land
+                  here). (c5) A valid adoption is CLEARED when the item's 07 at HEAD has an `A1 result:`
+                  line (_a1_results) and the last one is PASS; the entry is then removed from UNTRACKED
+                  CHANGE. Otherwise (no 07, no A1 line, last FAIL, unreadable 07) it is ADOPTED: the entry
+                  stays with ` ADOPTED (<ID>[, <ID>])` appended and exit 1 holds. A SHA clears when any
+                  of its valid adopters is CLEARED. (c6) The line is `ADOPTS: none` or `ADOPTS: <ID>
+                  <sha7> ADOPTED|CLEARED|REFUSED <CODE>; ...` (BAD_LINE: `<ID> line <n> REFUSED
+                  BAD_LINE`), ordered by item ID, then line. Any REFUSED entry, or a failed git grep
+                  (exit 2 or more; exit 1 is no match) or git show of a request.md at HEAD, gives exit 1;
+                  a failed grep or show prints `not checked (git grep failed (exit <n>))` and clears
+                  nothing. When _walk gives an error or a shallow boundary below the cutoff the line is
+                  `not checked (<UNTRACKED CHANGE's reason>)`, never CLEARED, and the exit code is
+                  unchanged by ADOPTS; without git `not checked (no git)`. Limits: only 40-hex SHA-1 names
+                  (a SHA-256 repo gives BAD_LINE); squash or rebase merges still drop the self-cover and
+                  the cutoff (gap c); a unit whose diff-tree failed is not read for c4. Adoption clears
+                  the process line only; it is not an approval of the adopted change.
   RESEARCH CODE   (item 062, RI-007) a RESEARCH ONLY item whose unit changes RESEARCH_CODE_PATHS
                   (ccbot/, config/, scripts/, tests/) with no I1-I3. A unit is one HEAD commit after
                   the cutoff (as 053, against its first parent) or one open branch as a whole. On
@@ -602,6 +634,10 @@ RULE_PATHS = (".claude/", "templates/", "scripts/check_pipeline.py", "scripts/ch
 CODE_PATHS = ("ccbot/", "config/", "scripts/", "tests/", ".claude/", "templates/")
 # item 053: HEAD of daily-fixes/2026-11-11 just before I2's first code commit; never move it forward
 UNTRACKED_FROM = "694bf4d0038e25bb82bd111018fbd67a94bbc74d"
+# Item 148 (RI-007, RI-012): a request.md line adopting a merged untracked commit; .fullmatch only.
+ADOPT_LINE = re.compile(r"Adopts: ([0-9a-f]{40})[ \t]*")
+# Item 148: one `git grep -l` output path of a request.md at HEAD; .fullmatch only.
+ADOPT_PATH = re.compile(r"HEAD:work/(\d{3})/request\.md")
 # Item 079 (RI-014): one line of the shallow file, a full SHA-1 (40) or SHA-256 (64) hex name.
 SHALLOW_LINE = re.compile(r"[0-9a-f]{40}([0-9a-f]{24})?")
 # Item 062: a RESEARCH ONLY item may not change these unless I1-I3 ran or the person waived them.
@@ -2375,32 +2411,140 @@ def _below_text(below, n, cutoff):
             "run git fetch --unshallow)" + _note(cutoff))
 
 
+def _not_checked(why):
+    """Item 148: `why` as an ADOPTS not-checked text; a reason that already reads `not checked (...)`
+    (UNTRACKED CHANGE's shallow texts) is kept as it is, never wrapped twice."""
+    return why if why.startswith("not checked (") else f"not checked ({why})"
+
+
+def _adopt_rows(text):
+    """Item 148 (c1): [(n, sha or None)] for each column-0 line starting `Adopts:` outside code fences
+    and HTML comments of a request.md text (_md_lines; n is the 1-based row). sha is ADOPT_LINE's group
+    (fullmatch, RI-012), None for any other such line (BAD_LINE)."""
+    rows, _ = _md_lines(text)
+    found = []
+    for n, (line, state) in enumerate(rows, 1):
+        if state == "out" and line.startswith("Adopts:"):
+            m = ADOPT_LINE.fullmatch(line)
+            found.append((n, m[1] if m else None))
+    return found
+
+
+def _adopt_set(rev, path):
+    """Item 148 (c4): the valid Adopts SHAs of `path` at commit `rev`; a failed git show (file absent
+    there, no such commit) is the empty set, so a line arriving with the item's first commit counts as
+    added in that commit."""
+    show = _git("show", f"{rev}:{path}")
+    if show is None or show[1] != 0:
+        return set()
+    return {sha for _, sha in _adopt_rows(show[0]) if sha is not None}
+
+
+def adopts(units):
+    """Item 148 (RI-007): the ADOPTS rule (module docstring, c1-c6) on _walk units that are known good
+    (no error, no shallow `below`). Returns ({sha: [(ID, "ADOPTED" or "CLEARED")]}, [entry texts in
+    c6 order], failed), or ("not checked (<why>)", True) when git grep (exit 2 or more; exit 1 is no
+    match) or the git show of a candidate request.md at HEAD fails; then nothing is adopted or cleared."""
+    grep = _git("grep", "-l", "-e", "^Adopts:", "HEAD", "--", "work/*/request.md")
+    if grep is None:
+        return "not checked (no git)", True
+    if grep[1] not in (0, 1):
+        return f"not checked (git grep failed (exit {grep[1]}))", True
+    found = sorted({m[1] for m in map(ADOPT_PATH.fullmatch, grep[0].splitlines() if grep[1] == 0 else [])
+                    if m})
+    walked = dict(units)
+    by_sha, rows, failed = {}, [], False
+    for item in found:
+        path = f"work/{item}/request.md"
+        show = _git("show", f"HEAD:{path}")
+        if show is None or show[1] != 0:
+            return f"not checked (git show HEAD:{path} failed (exit {'none' if show is None else show[1]}))", True
+        changes = None                                      # (c, set at c, set at c^1) per unit touching path
+        cleared = None                                      # c5, read once per item
+        seen = set()
+        for n, sha in _adopt_rows(show[0]):
+            if sha is None:
+                rows.append(f"{item} line {n} REFUSED BAD_LINE")
+                failed = True
+                continue
+            if sha in seen:
+                continue
+            seen.add(sha)
+            code = None
+            if sha not in walked:                           # c2
+                code = "NOT_A_UNIT"
+            else:
+                files = walked[sha]                         # c3: an UNTRACKED CHANGE entry without adoption
+                if files is None or not [f for f in files if _is_code(f, CODE_PATHS)] \
+                        or any(_open_at(f"{sha}^1", m[1]) for m in map(STEP_FILE.match, files) if m):
+                    code = "NOT_UNTRACKED"
+            if code is None:                                # c4: the last unit that added it, item open there
+                if changes is None:
+                    changes = [(c, _adopt_set(c, path), _adopt_set(f"{c}^1", path))
+                               for c, files in units if files is not None and path in files]
+                added = None
+                for c, now, before in changes:
+                    if sha in now and sha not in before:
+                        added = c
+                if added is None or not _open_at(f"{added}^1", item):
+                    code = "ADDED_AFTER_CLOSE"
+            if code is not None:
+                rows.append(f"{item} {sha[:7]} REFUSED {code}")
+                failed = True
+                continue
+            if cleared is None:                             # c5: last A1 result at HEAD is PASS
+                audit = _git("show", f"HEAD:work/{item}/07-audit-task.md")
+                verdicts = _a1_results(audit[0]) if audit is not None and audit[1] == 0 else []
+                cleared = bool(verdicts) and verdicts[-1].upper() == "PASS"
+            state = "CLEARED" if cleared else "ADOPTED"
+            by_sha.setdefault(sha, []).append((item, state))
+            rows.append(f"{item} {sha[:7]} {state}")
+    return by_sha, rows, failed
+
+
 def untracked_changes(cutoff=UNTRACKED_FROM, walked=None):
-    """Item 053 (RI-007): None without git, else (text after `UNTRACKED CHANGE: `, failed).
-    `walked` is _walk(cutoff) when main() already has it."""
+    """Item 053 (RI-007): None without git, else (text after `UNTRACKED CHANGE: `, failed, (text after
+    `ADOPTS: `, adopts failed)). `walked` is _walk(cutoff) when main() already has it. Item 148: entries
+    a valid adopter has CLEARED are dropped, entries only ADOPTED get ` ADOPTED (<IDs>)` (exit 1 holds);
+    a _walk error or a shallow boundary below the cutoff gives ADOPTS not checked (exit unchanged by it)."""
     if _git("rev-parse", "HEAD") is None:
         return None
     note = _note(cutoff)
     units, error, below = _parts(walked or _walk(cutoff))
     if error:
-        return error
+        return error[0], error[1], (_not_checked(error[0]), False)
     entries = []
     for c, files in units:
         if files is None:
-            entries.append(f"{c[:7]} (git diff-tree failed)")
+            entries.append((c, f"{c[:7]} (git diff-tree failed)"))
             continue
         code = [f for f in files if _is_code(f, CODE_PATHS)]
         if not code:
             continue
         items = sorted({m[1] for m in map(STEP_FILE.match, files) if m})
         if not any(_open_at(f"{c}^1", i) for i in items):
-            entries.append(f"{c[:7]} {' '.join(code)}")
-    if not entries:
-        return "none" + note, False
-    if below:                                               # item 079: may be extras
-        return _below_text(below, len(entries), cutoff), False
-    return ("; ".join(entries) + " (item 053: code, config, tests or rules changed with no step file of an "
-            "open work item; a follow-up to a completed item is a new item)" + note, True)
+            entries.append((c, f"{c[:7]} {' '.join(code)}"))
+    if below:                                               # item 079: may be extras; 148: never adopted
+        adopt = (_not_checked(_below_text(below, len(entries), cutoff)), False)
+        if not entries:
+            return "none" + note, False, adopt
+        return _below_text(below, len(entries), cutoff), False, adopt
+    got = adopts(units)
+    if isinstance(got[0], str):                             # git grep/show failed: nothing adopted
+        adopt, kept = got, entries
+    else:
+        by_sha, rows, adopt_failed = got
+        adopt, kept = ("; ".join(rows) or "none", adopt_failed), []
+        for c, text in entries:
+            states = by_sha.get(c, [])
+            if any(state == "CLEARED" for _, state in states):
+                continue
+            ids = [i for i, state in states if state == "ADOPTED"]
+            kept.append((c, text + (f" ADOPTED ({', '.join(ids)})" if ids else "")))
+    if not kept:
+        return "none" + note, False, adopt
+    return ("; ".join(text for _, text in kept) + " (item 053: code, config, tests or rules changed with no step "
+            "file of an open work item; a follow-up to a completed item is a new item)" + note, True, adopt)
 
 
 def research_code(cutoff=UNTRACKED_FROM, walked=None):
@@ -2822,6 +2966,7 @@ def main(argv):
         batch_text += "; not computable: " + "; ".join(f"{i}: {why}" for i, why in batch["not_computable"])
     print(f"LOG BATCH: {batch_text}")
     print(f"UNTRACKED CHANGE: {'not checked (no git)' if untracked is None else untracked[0]}")
+    print(f"ADOPTS: {'not checked (no git)' if untracked is None else untracked[2][0]}")   # item 148
     print(f"RESEARCH CODE: {'not checked (no git)' if research is None else research[0]}")
     print(f"REAL-DATA FIELD: {'not checked (no git)' if real is None else real[0]}")
     print(f"UNCOMMITTED STEP: {'not checked (no git)' if uncommitted is None else uncommitted[0]}")
@@ -2855,6 +3000,7 @@ def main(argv):
         return 1
     print(f"SKIPPED: {', '.join(skipped) or 'none'}")
     return 1 if skipped or failed or i3_failed or unfinished or late or orphans or (untracked and untracked[1]) \
+        or (untracked and untracked[2][1]) \
         or (real and real[2]) or (uncommitted and uncommitted[1]) \
         or (isinstance(branches, str) and branches != SINGLE_TEXT) \
         or branch_errors or isinstance(ahead, str) or batch["flagged"] or env_failed or unreadable \

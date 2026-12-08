@@ -3,6 +3,7 @@ Type: BUG
 Scope: FULL
 Opened by: A1
 Date: 2026-12-07
+Adopts: f98d552fbceadb60d6fad169ced2dceee01f8e06
 ## What we want
 1. Put the 2026-12-07 plan30k change (PR #46, merge f98d552, commit be6bd60: `config/plan30k.json`, `config/plan30k_weekly.json`, `tests/test_practice.py`) through the checks it skipped: do the two configs match the person's $30k real-money plan (core BMY, VZ, BAC, CSX monthly V0 with bench USB, MDLZ, PFE, KGC; $6,500 OXY weekly V2 with KGC bench; totals $30,000; paper only), and do the new tests pin that? Report any mismatch; config/ changes, if any are needed, go to the person, not into this PR.
 2. Give `check_pipeline.py` a way for a work item to adopt a commit that is already merged without an item, so the UNTRACKED CHANGE entry for it clears once that item is complete (A1 PASS) and not before. Today a merged commit can never be covered: each commit is judged against items open at its first parent (item 053), so f98d552 would print `UNTRACKED CHANGE:` and exit 1 every day forever and `test_repo_pipeline_has_no_skipped_items` fails.
