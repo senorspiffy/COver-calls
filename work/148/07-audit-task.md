@@ -9,3 +9,4 @@ I3 PASS (round 2; round 1 FAIL to I1 and I2: plan gaps G1-G5, crash-only rows, a
 7. **plan30k is not approved by adoption.** Adopting f98d552 only accounts for the commit. The plan30k numbers in 05 are for the person (S-F2 0 of 8, S-F3 OXY 9 entry days, S-F4 9 Tuesdays / 0 Mondays re-run with the bot's pickers in 06 round 1). 05's note (i) concerns RI-001's "Mon/Tue weekly -> None" text, which holds only without holidays, and is for A1.
 8. **Not built here:** the CI hook (03 open question 7, for the person) and an `Adopts:` field in templates/request.md (offered as a follow-up). No rule the person follows (001) changes, and nothing under ccbot/ or config/ changes.
 9. **Suite on main.** Here it gave `1 failed, 1705 passed, 1 skipped`, with test_repo_pipeline_has_no_skipped_items the only failure. On main after the merge and A1 PASS, expect the same count, with that test failing only on 122.
+A1 result: PASS (2026-12-08, logs/audit/2026-12-08-148.md)
