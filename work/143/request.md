@@ -13,3 +13,6 @@ n/a (EFFICIENCY).
 -
 ## Done looks like
 run-item.md/i2: exception covers any check_pipeline line identical at the parent commit; templates build-report.md and verification.md ask each round to repeat the full mutant table and equivalent lines. Pinned by tests. Person OK recorded in request.md before I2.
+
+## Run asked (person, 2026-12-08)
+Person asked to run 140-145 (thread "Covered-call daily audit", 2026-12-08 02:42 UTC). Under the 2026-12-04 rule (max 3/day): 140, 141, 142 in the 2026-12-08 run (after 148); 143, 144, 145 in the 2026-12-09 run. 143 still needs the person's OK on its rule text before I2.
