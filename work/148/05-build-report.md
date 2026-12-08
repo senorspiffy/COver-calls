@@ -1,6 +1,8 @@
 # 05 Build report - 148
 Scratch dir: /home/claude/scratchpad/i2-148-r1-me3g45f8
 Scratch dir: /home/claude/scratchpad/i2-148-r2-88tcwi77
+Scratch dir: /home/claude/scratchpad/i2-148-r2b-mdru0x0v
+Scratch dir: /home/claude/scratchpad/i2-148-r2c-wuoyjzmh
 
 Round 1 (I2, 2026-12-07/08 UTC). Built from work/148/04-build-plan.md (FIT WITH CHANGES). Base: a58ffab (branch daily-fixes/2026-12-07). `git fetch origin` exit 0; `git rev-parse --is-shallow-repository` printed `false`. Open branches before the build: origin/claude/wheel-realtest-147 (work/147/* and logs/research only) and origin/claude/project-thread-f64g3k (journal/ only); neither changes a file this item changes (`git diff --stat $(git merge-base HEAD <ref>) <ref>`), `RULES BRANCH: none`.
 
@@ -1584,6 +1586,1944 @@ $ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/home/claude/scratchpad/i2-148-r
 
 Connectivity (round 2): no new function, rule or helper; each new test is collected by the mutant selection (`adopt` / `cutoff` in its name). Missing-data grep: `grep -rnE "<pattern>" ccbot/ | wc -l` printed `38`, `git diff --stat HEAD -- ccbot/ config/` printed nothing (0 new or changed hits under ccbot/); the same pattern on the added lines of tests/test_pipeline_check.py (`git diff -U0 HEAD -- tests/test_pipeline_check.py | grep -nE "^\+.*(<pattern>)"`) printed nothing (grep exit 1); the 014 check `grep -nE "^\+.*(: (float|int) = [0-9]|TODO|FIXME| > | < )"` on the same added lines printed nothing (grep exit 1).
 
+### Round 2 mutants, suite and checks
+Restart note: the worker restarts killed two long runs of this round. The suite was run once in full (below). The mutant run at b2025b0 (part A, I2) was killed after 52 of its 108 rows; the orchestrator ran the other 56 rows (part B) in six chunks with the same runner, ref, selection, `--deselect`, timeout and bytecode guard. No row was run twice and none is missing (totals below). Mutant results are therefore split A + B: one fenced output, one `Mutant base:` line and one table per run. Part A has no `ROWS` line, so it has no `Mutant rows:` marker (see Deviations, round 2).
+Scratch dirs: part A in `/home/claude/scratchpad/i2-148-r2b-mdru0x0v` (I2, mkdtemp), part B in `/home/claude/scratchpad/orch-148-r2-gtosb_x_` (the orchestrator's, its outputs read only), and this paperwork in `/home/claude/scratchpad/i2-148-r2c-wuoyjzmh` (I2, mkdtemp; tables built by `gen/build.py` there).
+
+Check 1 at the build sha:
+```
+$ git diff --stat 649a9ed b2025b0 -- scripts/check_pipeline.py CLAUDE.md work/148/request.md; echo "diff exit $?"
+diff exit 0
+```
+
+Bytecode guard (item 107): part A's pyc dir and this paperwork's pyc dir (part B's line is the orchestrator's, quoted in Part B):
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/home/claude/scratchpad/i2-148-r2b-mdru0x0v/pyc-x20wgwc5 python3 -c 'import sys; print(sys.dont_write_bytecode, sys.pycache_prefix)'
+True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/pyc-x20wgwc5
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/home/claude/scratchpad/i2-148-r2c-wuoyjzmh/pyc-yw5jt4dm python3 -c 'import sys; print(sys.dont_write_bytecode, sys.pycache_prefix)'
+True /home/claude/scratchpad/i2-148-r2c-wuoyjzmh/pyc-yw5jt4dm
+```
+
+Conjunct keys (item 125), unchanged from part A's run (`/home/claude/scratchpad/i2-148-r2b-mdru0x0v/conj.out`, byte-equal to this re-run):
+```
+$ python3 scripts/conjuncts.py scripts/check_pipeline.py adopts
+adopts/cmp@+6.1:is-not grep is None
+adopts/cmp@+8.1:in grep[1] not in (0, 1)
+adopts/cmp@+10.1:ne grep[1] == 0
+adopts/cmp@+10.1:le grep[1] == 0
+adopts/cmp@+10.1:ge grep[1] == 0
+adopts/test@+11.1:negate m
+adopts/or@+17.1:swap show is None or show[1] != 0
+adopts/opnd@+17.1:drop show is None
+adopts/cmp@+17.1:is-not show is None
+adopts/opnd@+17.2:drop show[1] != 0
+adopts/cmp@+17.2:eq show[1] != 0
+adopts/cmp@+17.2:lt show[1] != 0
+adopts/cmp@+17.2:gt show[1] != 0
+adopts/cmp@+18.1:is-not show is None
+adopts/cmp@+23.1:is-not sha is None
+adopts/cmp@+27.1:not-in sha in seen
+adopts/cmp@+31.1:in sha not in walked
+adopts/or@+35.1:swap files is None or not [f for f in files if _is_code(f, CODE_PATHS)] \ or any(_open_at(f"{sha}^1", m[1]) for m in map(STEP_FILE.match, files) if m)
+adopts/opnd@+35.1:drop files is None
+adopts/cmp@+35.1:is-not files is None
+adopts/opnd@+35.2:drop not [f for f in files if _is_code(f, CODE_PATHS)]
+adopts/not@+35.1:drop not [f for f in files if _is_code(f, CODE_PATHS)]
+adopts/test@+35.1:negate _is_code(f, CODE_PATHS)
+adopts/opnd@+36.1:drop any(_open_at(f"{sha}^1", m[1]) for m in map(STEP_FILE.match, files) if m)
+adopts/test@+36.1:negate m
+adopts/cmp@+38.1:is-not code is None
+adopts/cmp@+39.1:is-not changes is None
+adopts/and@+41.1:swap files is not None and path in files
+adopts/opnd@+41.1:drop files is not None
+adopts/cmp@+41.1:is files is not None
+adopts/opnd@+41.2:drop path in files
+adopts/cmp@+41.2:not-in path in files
+adopts/and@+44.1:swap sha in now and sha not in before
+adopts/opnd@+44.1:drop sha in now
+adopts/cmp@+44.1:not-in sha in now
+adopts/opnd@+44.2:drop sha not in before
+adopts/cmp@+44.2:in sha not in before
+adopts/or@+46.1:swap added is None or not _open_at(f"{added}^1", item)
+adopts/opnd@+46.1:drop added is None
+adopts/cmp@+46.1:is-not added is None
+adopts/opnd@+46.2:drop not _open_at(f"{added}^1", item)
+adopts/not@+46.1:drop not _open_at(f"{added}^1", item)
+adopts/cmp@+48.1:is code is not None
+adopts/cmp@+52.1:is-not cleared is None
+adopts/and@+54.1:swap audit is not None and audit[1] == 0
+adopts/opnd@+54.1:drop audit is not None
+adopts/cmp@+54.1:is audit is not None
+adopts/opnd@+54.2:drop audit[1] == 0
+adopts/cmp@+54.2:ne audit[1] == 0
+adopts/cmp@+54.2:le audit[1] == 0
+adopts/cmp@+54.2:ge audit[1] == 0
+adopts/and@+55.1:swap bool(verdicts) and verdicts[-1].upper() == "PASS"
+adopts/opnd@+55.1:drop bool(verdicts)
+adopts/opnd@+55.2:drop verdicts[-1].upper() == "PASS"
+adopts/cmp@+55.1:ne verdicts[-1].upper() == "PASS"
+adopts/test@+56.1:negate cleared
+NOT LISTED other-call 25
+NOT LISTED subscript 15
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 19
+CONJUNCTS 56
+exit 0
+$ python3 scripts/conjuncts.py scripts/check_pipeline.py untracked_changes
+untracked_changes/cmp@+5.1:is-not _git("rev-parse", "HEAD") is None
+untracked_changes/or@+8.1:swap walked or _walk(cutoff)
+untracked_changes/opnd@+8.1:drop walked
+untracked_changes/opnd@+8.2:drop _walk(cutoff)
+untracked_changes/test@+9.1:negate error
+untracked_changes/cmp@+13.1:is-not files is None
+untracked_changes/test@+16.1:negate _is_code(f, CODE_PATHS)
+untracked_changes/not@+17.1:drop not code
+untracked_changes/test@+19.1:negate m
+untracked_changes/not@+20.1:drop not any(_open_at(f"{c}^1", i) for i in items)
+untracked_changes/test@+22.1:negate below
+untracked_changes/not@+24.1:drop not entries
+untracked_changes/test@+28.1:negate isinstance(got[0], str)
+untracked_changes/or@+32.1:swap "; ".join(rows) or "none"
+untracked_changes/opnd@+32.1:drop "; ".join(rows)
+untracked_changes/opnd@+32.2:drop "none"
+untracked_changes/test@+35.1:negate any(state == "CLEARED" for _, state in states)
+untracked_changes/cmp@+35.1:ne state == "CLEARED"
+untracked_changes/cmp@+37.1:ne state == "ADOPTED"
+untracked_changes/test@+38.1:negate ids
+untracked_changes/not@+39.1:drop not kept
+NOT LISTED other-call 26
+NOT LISTED subscript 7
+NOT LISTED binop 5
+NOT LISTED augassign 0
+NOT LISTED int-constant 7
+CONJUNCTS 21
+exit 0
+```
+
+Part A (I2, killed by the worker restart after 52 rows). Command, started 03:09:31 UTC (`mut.start`), from `/home/claude/scratchpad/i2-148-r2b-mdru0x0v/runmut.sh`:
+`PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/home/claude/scratchpad/i2-148-r2b-mdru0x0v/pyc-x20wgwc5 python3 scripts/mutants.py --ref b2025b0 --rows /home/claude/scratchpad/i2-148-r2b-mdru0x0v/gen/rows.json --paths tests/test_pipeline_check.py -k "adopt or claude_md or untracked or step_file_covers or completed_item_note or merge_bringing or shallow or diff_tree or below or census or unrelated_root or full_clone or 053 or loud or cutoff or walk" --deselect tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items --scratch /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut --timeout 300`.
+Whole output as left in `/home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut.out` (602 lines). It ends after row a52's RESTORED line: the process was killed, so the runner printed no `ROWS` line and the shell no `exit` line. Rows done (`/home/claude/scratchpad/i2-148-r2b-mdru0x0v/done.txt`): a01-a52.
+```
+REF b2025b0 = b2025b06f6f234a18d30a8a6e7d6a497dbed1311
+FILE CLAUDE.md sha256 45019dcbf448e86c7c39a82d3d02e832646b5c085abcefdf8e16c0340392300a == b2025b06f6f2:CLAUDE.md
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == b2025b06f6f2:pyproject.toml
+FILE scripts/check_pipeline.py sha256 e6d8eef07363fbd4edf690ba762aa68123c23bcc58d8ee5eaa420031fd118d10 == b2025b06f6f2:scripts/check_pipeline.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == b2025b06f6f2:tests/conftest.py
+FILE tests/test_pipeline_check.py sha256 5319f92cacd2e3d2b6a9d64a79dbf006a9c18f82612c183d58830af04981a413 == b2025b06f6f2:tests/test_pipeline_check.py
+CLEAN 0 lines
+SELECT tests/test_pipeline_check.py -k adopt or claude_md or untracked or step_file_covers or completed_item_note or merge_bringing or shallow or diff_tree or below or census or unrelated_root or full_clone or 053 or loud or cutoff or walk --deselect=tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items
+ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-base-vwdbes00
+BASE exit 0 | 152 ids | b2025b06f6f2 | 152 passed, 0 skipped
+a01 KILLED | 30 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-0-2ie7pghg
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_g4_unit_closing_its_item_is_covered
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t0_no_line_is_none
+    FAILED tests.test_pipeline_check::test_adopt_t10_legacy_item_added_after_close
+    FAILED tests.test_pipeline_check::test_adopt_t11_uncommitted_line_is_not_read
+    FAILED tests.test_pipeline_check::test_adopt_t12_fenced_indented_lowercase_ignored
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t14_fix_merged_as_merge_commit_self_covers
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+    FAILED tests.test_pipeline_check::test_adopt_t4_short_and_uppercase_sha_bad_line
+    FAILED tests.test_pipeline_check::test_adopt_t5_unknown_sha_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t6_second_parent_commit_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t6b_cutoff_sha_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t7_covered_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t7b_failed_diff_tree_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t8_non_code_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t9_added_after_close
+    FAILED tests.test_pipeline_check::test_commits_before_cutoff_ignored
+    FAILED tests.test_pipeline_check::test_full_clone_same_graph_unchanged
+    FAILED tests.test_pipeline_check::test_new_item_step_file_covers_code
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a02 KILLED | 30 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-1-7huw3ozq
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_g4_unit_closing_its_item_is_covered
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t0_no_line_is_none
+    FAILED tests.test_pipeline_check::test_adopt_t10_legacy_item_added_after_close
+    FAILED tests.test_pipeline_check::test_adopt_t11_uncommitted_line_is_not_read
+    FAILED tests.test_pipeline_check::test_adopt_t12_fenced_indented_lowercase_ignored
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t14_fix_merged_as_merge_commit_self_covers
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+    FAILED tests.test_pipeline_check::test_adopt_t4_short_and_uppercase_sha_bad_line
+    FAILED tests.test_pipeline_check::test_adopt_t5_unknown_sha_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t6_second_parent_commit_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t6b_cutoff_sha_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t7_covered_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t7b_failed_diff_tree_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t8_non_code_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t9_added_after_close
+    FAILED tests.test_pipeline_check::test_commits_before_cutoff_ignored
+    FAILED tests.test_pipeline_check::test_full_clone_same_graph_unchanged
+    FAILED tests.test_pipeline_check::test_new_item_step_file_covers_code
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a03 KILLED | 25 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-2-2g3yjr_g
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_g4_unit_closing_its_item_is_covered
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t10_legacy_item_added_after_close
+    FAILED tests.test_pipeline_check::test_adopt_t12_fenced_indented_lowercase_ignored
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t14_fix_merged_as_merge_commit_self_covers
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+    FAILED tests.test_pipeline_check::test_adopt_t4_short_and_uppercase_sha_bad_line
+    FAILED tests.test_pipeline_check::test_adopt_t5_unknown_sha_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t6_second_parent_commit_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t6b_cutoff_sha_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t7_covered_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t7b_failed_diff_tree_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t8_non_code_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t9_added_after_close
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a04 SURVIVED | 0 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-3-0q5bo564
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a05 KILLED | 1 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-4-il7pyaay
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a06 KILLED | 25 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-5-245tlpxh
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_g4_unit_closing_its_item_is_covered
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t10_legacy_item_added_after_close
+    FAILED tests.test_pipeline_check::test_adopt_t12_fenced_indented_lowercase_ignored
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t14_fix_merged_as_merge_commit_self_covers
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+    FAILED tests.test_pipeline_check::test_adopt_t4_short_and_uppercase_sha_bad_line
+    FAILED tests.test_pipeline_check::test_adopt_t5_unknown_sha_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t6_second_parent_commit_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t6b_cutoff_sha_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t7_covered_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t7b_failed_diff_tree_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t8_non_code_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t9_added_after_close
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a07 KILLED | 2 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-6-_1_u0ltt
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a08 KILLED | 1 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-7-ae0fmqlo
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a09 KILLED | 25 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-8-tkaizk7x
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_g4_unit_closing_its_item_is_covered
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t10_legacy_item_added_after_close
+    FAILED tests.test_pipeline_check::test_adopt_t12_fenced_indented_lowercase_ignored
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t14_fix_merged_as_merge_commit_self_covers
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+    FAILED tests.test_pipeline_check::test_adopt_t4_short_and_uppercase_sha_bad_line
+    FAILED tests.test_pipeline_check::test_adopt_t5_unknown_sha_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t6_second_parent_commit_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t6b_cutoff_sha_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t7_covered_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t7b_failed_diff_tree_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t8_non_code_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t9_added_after_close
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a10 KILLED | 2 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-9-paclmdgx
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a11 KILLED | 25 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-10-q07ljo4g
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_g4_unit_closing_its_item_is_covered
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t10_legacy_item_added_after_close
+    FAILED tests.test_pipeline_check::test_adopt_t12_fenced_indented_lowercase_ignored
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t14_fix_merged_as_merge_commit_self_covers
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+    FAILED tests.test_pipeline_check::test_adopt_t4_short_and_uppercase_sha_bad_line
+    FAILED tests.test_pipeline_check::test_adopt_t5_unknown_sha_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t6_second_parent_commit_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t6b_cutoff_sha_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t7_covered_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t7b_failed_diff_tree_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t8_non_code_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t9_added_after_close
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a12 KILLED | 1 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-11-0fvcrlti
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a13 KILLED | 1 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-12-uk4ausvq
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a14 KILLED | 2 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-13-08jg9a06
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a15 KILLED | 25 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-14-rh_it2dn
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_g4_unit_closing_its_item_is_covered
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t10_legacy_item_added_after_close
+    FAILED tests.test_pipeline_check::test_adopt_t12_fenced_indented_lowercase_ignored
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t14_fix_merged_as_merge_commit_self_covers
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+    FAILED tests.test_pipeline_check::test_adopt_t4_short_and_uppercase_sha_bad_line
+    FAILED tests.test_pipeline_check::test_adopt_t5_unknown_sha_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t6_second_parent_commit_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t6b_cutoff_sha_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t7_covered_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t7b_failed_diff_tree_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t8_non_code_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t9_added_after_close
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a16 KILLED | 23 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-15-xd57xtfv
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_g4_unit_closing_its_item_is_covered
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t10_legacy_item_added_after_close
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t14_fix_merged_as_merge_commit_self_covers
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+    FAILED tests.test_pipeline_check::test_adopt_t5_unknown_sha_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t6_second_parent_commit_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t6b_cutoff_sha_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t7_covered_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t7b_failed_diff_tree_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t8_non_code_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t9_added_after_close
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a17 KILLED | 23 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-16-7k83kpr7
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_g4_unit_closing_its_item_is_covered
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t10_legacy_item_added_after_close
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t14_fix_merged_as_merge_commit_self_covers
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+    FAILED tests.test_pipeline_check::test_adopt_t5_unknown_sha_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t6_second_parent_commit_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t6b_cutoff_sha_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t7_covered_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t7b_failed_diff_tree_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t8_non_code_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t9_added_after_close
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a18 KILLED | 4 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-17-3f6mysvw
+    FAILED tests.test_pipeline_check::test_adopt_k_g4_unit_closing_its_item_is_covered
+    FAILED tests.test_pipeline_check::test_adopt_t7_covered_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t7b_failed_diff_tree_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t8_non_code_unit_not_untracked
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a19 KILLED | 1 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-18-i4maye4q
+    FAILED tests.test_pipeline_check::test_adopt_t7b_failed_diff_tree_not_untracked
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a20 KILLED | 17 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-19-saqec6og
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t10_legacy_item_added_after_close
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t14_fix_merged_as_merge_commit_self_covers
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+    FAILED tests.test_pipeline_check::test_adopt_t7b_failed_diff_tree_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t9_added_after_close
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a21 KILLED | 1 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-20-gu26jlkw
+    FAILED tests.test_pipeline_check::test_adopt_t8_non_code_unit_not_untracked
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a22 KILLED | 17 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-21-svnt5x1w
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t10_legacy_item_added_after_close
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t14_fix_merged_as_merge_commit_self_covers
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+    FAILED tests.test_pipeline_check::test_adopt_t8_non_code_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t9_added_after_close
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a23 KILLED | 2 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-22-qup31c_z
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+    FAILED tests.test_pipeline_check::test_adopt_t8_non_code_unit_not_untracked
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a24 KILLED | 2 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-23-i6l3e6yh
+    FAILED tests.test_pipeline_check::test_adopt_k_g4_unit_closing_its_item_is_covered
+    FAILED tests.test_pipeline_check::test_adopt_t7_covered_unit_not_untracked
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a25 KILLED | 18 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-24-r0at02vf
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_g4_unit_closing_its_item_is_covered
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t10_legacy_item_added_after_close
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t14_fix_merged_as_merge_commit_self_covers
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+    FAILED tests.test_pipeline_check::test_adopt_t7_covered_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t9_added_after_close
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a26 KILLED | 4 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-25-d1jqbrnk
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+    FAILED tests.test_pipeline_check::test_adopt_t10_legacy_item_added_after_close
+    FAILED tests.test_pipeline_check::test_adopt_t7b_failed_diff_tree_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t9_added_after_close
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a27 KILLED | 16 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-26-clht0rdh
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t10_legacy_item_added_after_close
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t14_fix_merged_as_merge_commit_self_covers
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+    FAILED tests.test_pipeline_check::test_adopt_t9_added_after_close
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a28 KILLED | 2 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-27-0w49q1wp
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a29 KILLED | 1 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-28-9korboes
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a30 KILLED | 14 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-29-etnszjyv
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t14_fix_merged_as_merge_commit_self_covers
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a31 KILLED | 1 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-30-tysbja2b
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a32 KILLED | 13 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-31-je84d_l9
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t14_fix_merged_as_merge_commit_self_covers
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a33 KILLED | 2 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-32-q_tsgmqa
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a34 KILLED | 1 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-33-a3h6jdn3
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a35 KILLED | 14 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-34-ntj937gk
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t14_fix_merged_as_merge_commit_self_covers
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+    FAILED tests.test_pipeline_check::test_adopt_t9_added_after_close
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a36 KILLED | 2 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-35-5ttspk96
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a37 KILLED | 13 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-36-zf_7znny
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t14_fix_merged_as_merge_commit_self_covers
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a38 KILLED | 3 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-37-aqu3c2v7
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+    FAILED tests.test_pipeline_check::test_adopt_t10_legacy_item_added_after_close
+    FAILED tests.test_pipeline_check::test_adopt_t9_added_after_close
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a39 KILLED | 1 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-38-rnnevsrm
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a40 KILLED | 14 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-39-rt2yuagg
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t14_fix_merged_as_merge_commit_self_covers
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a41 KILLED | 2 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-40-rrpsl6lg
+    FAILED tests.test_pipeline_check::test_adopt_t10_legacy_item_added_after_close
+    FAILED tests.test_pipeline_check::test_adopt_t9_added_after_close
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a42 KILLED | 15 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-41-2f93w4ge
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t10_legacy_item_added_after_close
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t14_fix_merged_as_merge_commit_self_covers
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+    FAILED tests.test_pipeline_check::test_adopt_t9_added_after_close
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a43 KILLED | 23 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-42-xx4eozrj
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_g4_unit_closing_its_item_is_covered
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t10_legacy_item_added_after_close
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t14_fix_merged_as_merge_commit_self_covers
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+    FAILED tests.test_pipeline_check::test_adopt_t5_unknown_sha_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t6_second_parent_commit_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t6b_cutoff_sha_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t7_covered_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t7b_failed_diff_tree_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t8_non_code_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t9_added_after_close
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a44 KILLED | 11 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-43-s9queljd
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t14_fix_merged_as_merge_commit_self_covers
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a45 KILLED | 1 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-44-583kb5e_
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a46 KILLED | 1 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-45-ua_5tfcy
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a47 KILLED | 11 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-46-1he5qnzx
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t14_fix_merged_as_merge_commit_self_covers
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a48 KILLED | 1 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-47-zuwk2vyb
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a49 KILLED | 11 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-48-l7srqf49
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t14_fix_merged_as_merge_commit_self_covers
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a50 KILLED | 1 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-49-njrj91ou
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a51 KILLED | 1 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-50-0r_drzzj
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a52 KILLED | 6 failed of 152 ids | ENV True /home/claude/scratchpad/i2-148-r2b-mdru0x0v/mut/tmp5nctjufh/pyc-51-izglvkal
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+```
+
+Mutant base: 152 ids at b2025b06f6f2
+
+Part A has no `Mutant rows:` marker: the runner was killed before its `ROWS` line, and a count is never typed (item 122). Its table (52 rows, cells copied from the output above by `/home/claude/scratchpad/i2-148-r2c-wuoyjzmh/gen/build.py`):
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| adopts/cmp@+6.1:is-not | a01 | `grep is None` -> `is not None` | KILLED | 30 ids, first test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_g2_no_adding_unit_refused |
+| adopts/cmp@+8.1:in | a02 | `grep[1] not in (0, 1)` -> `in` | KILLED | 30 ids, first test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_g2_no_adding_unit_refused |
+| adopts/cmp@+10.1:ne | a03 | `grep[1] == 0` -> `!=` | KILLED | 25 ids, first test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_g2_no_adding_unit_refused |
+| adopts/cmp@+10.1:le | a04 | `grep[1] == 0` -> `<=` | SURVIVED | none |
+| adopts/cmp@+10.1:ge | a05 | `grep[1] == 0` -> `>=` | KILLED | test_adopt_k_n3_grep_exit_1_output_ignored |
+| adopts/test@+11.1:negate | a06 | `if m` (ADOPT_PATH) -> `if not m` | KILLED | 25 ids, first test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_g2_no_adding_unit_refused |
+| adopts/or@+17.1:swap | a07 | `show is None or show[1] != 0` (HEAD show) -> `and` | KILLED | test_adopt_k_n1_head_request_read_failed_not_checked, test_adopt_t16_git_grep_or_show_failure_not_checked |
+| adopts/opnd@+17.1:drop | a08 | drop `show is None` (HEAD show) | KILLED | test_adopt_k_n1_head_request_read_failed_not_checked |
+| adopts/cmp@+17.1:is-not | a09 | `show is None` -> `is not None` (HEAD show) | KILLED | 25 ids, first test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_g2_no_adding_unit_refused |
+| adopts/opnd@+17.2:drop | a10 | drop `show[1] != 0` (HEAD show) | KILLED | test_adopt_k_n1_head_request_read_failed_not_checked, test_adopt_t16_git_grep_or_show_failure_not_checked |
+| adopts/cmp@+17.2:eq | a11 | `show[1] != 0` -> `==` | KILLED | 25 ids, first test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_g2_no_adding_unit_refused |
+| adopts/cmp@+17.2:lt | a12 | `show[1] != 0` -> `<` | KILLED | test_adopt_t16_git_grep_or_show_failure_not_checked |
+| adopts/cmp@+17.2:gt | a13 | `show[1] != 0` -> `>` | KILLED | test_adopt_k_n1_head_request_read_failed_not_checked |
+| adopts/cmp@+18.1:is-not | a14 | exit text `show is None` -> `is not None` | KILLED | test_adopt_k_n1_head_request_read_failed_not_checked, test_adopt_t16_git_grep_or_show_failure_not_checked |
+| adopts/cmp@+23.1:is-not | a15 | `sha is None` (BAD_LINE) -> `is not None` | KILLED | 25 ids, first test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_g2_no_adding_unit_refused |
+| adopts/cmp@+27.1:not-in | a16 | `sha in seen` -> `not in` | KILLED | 23 ids, first test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_g2_no_adding_unit_refused |
+| adopts/cmp@+31.1:in | a17 | `sha not in walked` -> `in` | KILLED | 23 ids, first test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_g2_no_adding_unit_refused |
+| adopts/or@+35.1:swap | a18 | c3 `or ... or` -> `and ... and` | KILLED | 4 ids, first test_adopt_k_g4_unit_closing_its_item_is_covered, test_adopt_t7_covered_unit_not_untracked |
+| adopts/opnd@+35.1:drop | a19 | c3 drop `files is None` | KILLED | test_adopt_t7b_failed_diff_tree_not_untracked |
+| adopts/cmp@+35.1:is-not | a20 | c3 `files is None` -> `is not None` | KILLED | 17 ids, first test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_g2_no_adding_unit_refused |
+| adopts/opnd@+35.2:drop | a21 | c3 drop `not [code files]` | KILLED | test_adopt_t8_non_code_unit_not_untracked |
+| adopts/not@+35.1:drop | a22 | c3 `not [code files]` -> `[code files]` | KILLED | 17 ids, first test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_g2_no_adding_unit_refused |
+| adopts/test@+35.1:negate | a23 | c3 comprehension `if _is_code(...)` -> `if not` | KILLED | test_adopt_k_g2_no_adding_unit_refused, test_adopt_t8_non_code_unit_not_untracked |
+| adopts/opnd@+36.1:drop | a24 | c3 drop `any(_open_at(...))` | KILLED | test_adopt_k_g4_unit_closing_its_item_is_covered, test_adopt_t7_covered_unit_not_untracked |
+| adopts/test@+36.1:negate | a25 | c3 `if m` (STEP_FILE) -> `if not m` | KILLED | 18 ids, first test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_g2_no_adding_unit_refused |
+| adopts/cmp@+38.1:is-not | a26 | `code is None` (c4 gate) -> `is not None` | KILLED | 4 ids, first test_adopt_k_g2_no_adding_unit_refused, test_adopt_t10_legacy_item_added_after_close |
+| adopts/cmp@+39.1:is-not | a27 | `changes is None` -> `is not None` | KILLED | 16 ids, first test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_g2_no_adding_unit_refused |
+| adopts/and@+41.1:swap | a28 | `files is not None and path in files` -> `or` | KILLED | test_adopt_k_g2_no_adding_unit_refused, test_adopt_k_n4_c4_reads_only_request_md_units |
+| adopts/opnd@+41.1:drop | a29 | drop `files is not None` | KILLED | test_adopt_k_g2_no_adding_unit_refused |
+| adopts/cmp@+41.1:is | a30 | `files is not None` -> `is None` | KILLED | 14 ids, first test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_g2_no_adding_unit_refused |
+| adopts/opnd@+41.2:drop | a31 | drop `path in files` | KILLED | test_adopt_k_n4_c4_reads_only_request_md_units |
+| adopts/cmp@+41.2:not-in | a32 | `path in files` -> `not in` | KILLED | 13 ids, first test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_g3_last_a1_word_not_pass |
+| adopts/and@+44.1:swap | a33 | `sha in now and sha not in before` -> `or` | KILLED | test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_n4_c4_reads_only_request_md_units |
+| adopts/opnd@+44.1:drop | a34 | drop `sha in now` | KILLED | test_adopt_k_n4_c4_reads_only_request_md_units |
+| adopts/cmp@+44.1:not-in | a35 | `sha in now` -> `not in` | KILLED | 14 ids, first test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_g3_last_a1_word_not_pass |
+| adopts/opnd@+44.2:drop | a36 | drop `sha not in before` | KILLED | test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_n4_c4_reads_only_request_md_units |
+| adopts/cmp@+44.2:in | a37 | `sha not in before` -> `in` | KILLED | 13 ids, first test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_g3_last_a1_word_not_pass |
+| adopts/or@+46.1:swap | a38 | c4 `added is None or not _open_at` -> `and` | KILLED | test_adopt_k_g2_no_adding_unit_refused, test_adopt_t10_legacy_item_added_after_close, test_adopt_t9_added_after_close |
+| adopts/opnd@+46.1:drop | a39 | drop `added is None` | KILLED | test_adopt_k_g2_no_adding_unit_refused |
+| adopts/cmp@+46.1:is-not | a40 | `added is None` -> `is not None` | KILLED | 14 ids, first test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_g2_no_adding_unit_refused |
+| adopts/opnd@+46.2:drop | a41 | drop `not _open_at(...)` | KILLED | test_adopt_t10_legacy_item_added_after_close, test_adopt_t9_added_after_close |
+| adopts/not@+46.1:drop | a42 | `not _open_at(...)` -> `_open_at(...)` | KILLED | 15 ids, first test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_g3_last_a1_word_not_pass |
+| adopts/cmp@+48.1:is | a43 | `code is not None` (REFUSED) -> `is None` | KILLED | 23 ids, first test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_g2_no_adding_unit_refused |
+| adopts/cmp@+52.1:is-not | a44 | `cleared is None` -> `is not None` | KILLED | 11 ids, first test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_g3_last_a1_word_not_pass |
+| adopts/and@+54.1:swap | a45 | `audit is not None and audit[1] == 0` -> `or` | KILLED | test_adopt_k_n2_unreadable_07_never_clears |
+| adopts/opnd@+54.1:drop | a46 | drop `audit is not None` | KILLED | test_adopt_k_n2_unreadable_07_never_clears |
+| adopts/cmp@+54.1:is | a47 | `audit is not None` -> `is None` | KILLED | 11 ids, first test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_g3_last_a1_word_not_pass |
+| adopts/opnd@+54.2:drop | a48 | drop `audit[1] == 0` | KILLED | test_adopt_k_n2_unreadable_07_never_clears |
+| adopts/cmp@+54.2:ne | a49 | `audit[1] == 0` -> `!=` | KILLED | 11 ids, first test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_g3_last_a1_word_not_pass |
+| adopts/cmp@+54.2:le | a50 | `audit[1] == 0` -> `<=` | KILLED | test_adopt_k_n2_unreadable_07_never_clears |
+| adopts/cmp@+54.2:ge | a51 | `audit[1] == 0` -> `>=` | KILLED | test_adopt_k_n2_unreadable_07_never_clears |
+| adopts/and@+55.1:swap | a52 | `bool(verdicts) and ... == "PASS"` -> `or` | KILLED | 6 ids, first test_adopt_k_g3_last_a1_word_not_pass, test_adopt_k_n2_unreadable_07_never_clears |
+
+Part B (orchestrator, the 56 rows not run in part A, 10 per chunk; same ref, runner, selection, `--deselect` and timeout). Rows files `/home/claude/scratchpad/orch-148-r2-gtosb_x_/chunk0.json` to `chunk5.json` (subsets of part A's rows.json); each chunk run by `/home/claude/scratch/runchunk.sh <n>` with `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/home/claude/scratchpad/orch-148-r2-gtosb_x_/pyc-rhwsa3ip` and `--scratch /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut<n>`; bytecode guard line from the orchestrator: `True /home/claude/scratchpad/orch-148-r2-gtosb_x_/pyc-rhwsa3ip`. Each output is pasted whole (the `exit` line is appended by the script).
+
+Chunk 0 (`/home/claude/scratchpad/orch-148-r2-gtosb_x_/chunk0.out`, 249 lines):
+```
+REF b2025b0 = b2025b06f6f234a18d30a8a6e7d6a497dbed1311
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == b2025b06f6f2:pyproject.toml
+FILE scripts/check_pipeline.py sha256 e6d8eef07363fbd4edf690ba762aa68123c23bcc58d8ee5eaa420031fd118d10 == b2025b06f6f2:scripts/check_pipeline.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == b2025b06f6f2:tests/conftest.py
+FILE tests/test_pipeline_check.py sha256 5319f92cacd2e3d2b6a9d64a79dbf006a9c18f82612c183d58830af04981a413 == b2025b06f6f2:tests/test_pipeline_check.py
+CLEAN 0 lines
+SELECT tests/test_pipeline_check.py -k adopt or claude_md or untracked or step_file_covers or completed_item_note or merge_bringing or shallow or diff_tree or below or census or unrelated_root or full_clone or 053 or loud or cutoff or walk --deselect=tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items
+ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut0/tmp3c8afp23/pyc-base-mibbr625
+BASE exit 0 | 152 ids | b2025b06f6f2 | 152 passed, 0 skipped
+a53 KILLED | 4 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut0/tmp3c8afp23/pyc-0-shcjboeh
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a54 KILLED | 2 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut0/tmp3c8afp23/pyc-1-w3f3gyvd
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a55 KILLED | 11 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut0/tmp3c8afp23/pyc-2-z3_y5n3s
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t14_fix_merged_as_merge_commit_self_covers
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+a56 KILLED | 13 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut0/tmp3c8afp23/pyc-3-vlmixddh
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t14_fix_merged_as_merge_commit_self_covers
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+u01 KILLED | 69 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut0/tmp3c8afp23/pyc-4-zc1a68cq
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_g4_unit_closing_its_item_is_covered
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t0_no_line_is_none
+    FAILED tests.test_pipeline_check::test_adopt_t10_legacy_item_added_after_close
+    FAILED tests.test_pipeline_check::test_adopt_t11_uncommitted_line_is_not_read
+    FAILED tests.test_pipeline_check::test_adopt_t12_fenced_indented_lowercase_ignored
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t13b_no_git
+    FAILED tests.test_pipeline_check::test_adopt_t14_fix_merged_as_merge_commit_self_covers
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+    FAILED tests.test_pipeline_check::test_adopt_t4_short_and_uppercase_sha_bad_line
+    FAILED tests.test_pipeline_check::test_adopt_t5_unknown_sha_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t6_second_parent_commit_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t6b_cutoff_sha_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t7_covered_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t7b_failed_diff_tree_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t8_non_code_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t9_added_after_close
+    FAILED tests.test_pipeline_check::test_commits_before_cutoff_ignored
+    FAILED tests.test_pipeline_check::test_completed_item_note_with_config_is_untracked
+    FAILED tests.test_pipeline_check::test_cutoff_missing_in_full_repo_fails
+    FAILED tests.test_pipeline_check::test_cutoff_missing_in_shallow_clone_not_checked
+    FAILED tests.test_pipeline_check::test_empty_shallow_file_is_today_path
+    FAILED tests.test_pipeline_check::test_failed_diff_tree_is_an_entry_not_none
+    FAILED tests.test_pipeline_check::test_from_cutoff_boundary[CHECKLIST-FROM-1]
+    FAILED tests.test_pipeline_check::test_from_cutoff_boundary[CHECKLIST-FROM]
+    FAILED tests.test_pipeline_check::test_from_cutoff_boundary[LOG_CHECK-FROM-1]
+    FAILED tests.test_pipeline_check::test_from_cutoff_boundary[LOG_CHECK-FROM]
+    FAILED tests.test_pipeline_check::test_from_cutoff_boundary[SUITE-FROM-1]
+    FAILED tests.test_pipeline_check::test_from_cutoff_boundary[SUITE-FROM]
+    FAILED tests.test_pipeline_check::test_from_cutoff_boundary[VERDICT-FROM-1]
+    FAILED tests.test_pipeline_check::test_from_cutoff_boundary[VERDICT-FROM]
+    FAILED tests.test_pipeline_check::test_full_clone_same_graph_unchanged
+    FAILED tests.test_pipeline_check::test_i2_tests_field_cutoff
+    FAILED tests.test_pipeline_check::test_malformed_shallow_line_real_git_not_checked
+    FAILED tests.test_pipeline_check::test_merge_base_failure_is_loud
+    FAILED tests.test_pipeline_check::test_merge_bringing_untracked_commit_is_flagged
+    FAILED tests.test_pipeline_check::test_mutant_base_cutoff_boundary[FROM-1]
+    FAILED tests.test_pipeline_check::test_mutant_base_cutoff_boundary[FROM]
+    FAILED tests.test_pipeline_check::test_mutant_rows_cutoff_boundary[FROM-1]
+    FAILED tests.test_pipeline_check::test_mutant_rows_cutoff_boundary[FROM]
+    FAILED tests.test_pipeline_check::test_new_item_step_file_covers_code
+    FAILED tests.test_pipeline_check::test_non_utf8_shallow_line_no_traceback
+    FAILED tests.test_pipeline_check::test_py_added_to_completed_item_is_untracked
+    FAILED tests.test_pipeline_check::test_read_or_unnamed_heading_is_not_stray[N3-below-cutoff]
+    FAILED tests.test_pipeline_check::test_research_code_cutoff_missing_not_checked
+    FAILED tests.test_pipeline_check::test_round_build_heading_is_incomplete[098-below-cutoff]
+    FAILED tests.test_pipeline_check::test_round_build_heading_is_incomplete[099-at-cutoff]
+    FAILED tests.test_pipeline_check::test_rule_not_seen_shallow_and_no_git
+    FAILED tests.test_pipeline_check::test_scratch_dir_cutoff_boundary[FROM-1]
+    FAILED tests.test_pipeline_check::test_scratch_dir_cutoff_boundary[FROM]
+    FAILED tests.test_pipeline_check::test_shallow_boundary_below_cutoff_entries_unconfirmed
+    FAILED tests.test_pipeline_check::test_shallow_boundary_in_linked_worktree
+    FAILED tests.test_pipeline_check::test_shallow_boundary_inside_walk_not_checked
+    FAILED tests.test_pipeline_check::test_shallow_boundary_on_second_parent_not_checked
+    FAILED tests.test_pipeline_check::test_stray_round_heading_is_incomplete[P1-at-cutoff-092]
+    FAILED tests.test_pipeline_check::test_suite_below_cutoff_not_checked
+    FAILED tests.test_pipeline_check::test_uncommitted_step_in_shallow_clone
+    FAILED tests.test_pipeline_check::test_unrelated_root_in_full_clone_stays_loud
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+u02 KILLED | 11 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut0/tmp3c8afp23/pyc-5-1paaib0o
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t7b_failed_diff_tree_not_untracked
+    FAILED tests.test_pipeline_check::test_empty_shallow_file_is_today_path
+    FAILED tests.test_pipeline_check::test_failed_diff_tree_is_an_entry_not_none
+    FAILED tests.test_pipeline_check::test_merge_base_failure_is_loud
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+u03 KILLED | 4 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut0/tmp3c8afp23/pyc-6-oiwop26m
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t7b_failed_diff_tree_not_untracked
+    FAILED tests.test_pipeline_check::test_failed_diff_tree_is_an_entry_not_none
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+u04 KILLED | 7 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut0/tmp3c8afp23/pyc-7-2_52dcmv
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_empty_shallow_file_is_today_path
+    FAILED tests.test_pipeline_check::test_merge_base_failure_is_loud
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+u05 KILLED | 62 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut0/tmp3c8afp23/pyc-8-sdov_alp
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_g4_unit_closing_its_item_is_covered
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t0_no_line_is_none
+    FAILED tests.test_pipeline_check::test_adopt_t10_legacy_item_added_after_close
+    FAILED tests.test_pipeline_check::test_adopt_t11_uncommitted_line_is_not_read
+    FAILED tests.test_pipeline_check::test_adopt_t12_fenced_indented_lowercase_ignored
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t14_fix_merged_as_merge_commit_self_covers
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+    FAILED tests.test_pipeline_check::test_adopt_t4_short_and_uppercase_sha_bad_line
+    FAILED tests.test_pipeline_check::test_adopt_t5_unknown_sha_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t6_second_parent_commit_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t6b_cutoff_sha_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t7_covered_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t7b_failed_diff_tree_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t8_non_code_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t9_added_after_close
+    FAILED tests.test_pipeline_check::test_commits_before_cutoff_ignored
+    FAILED tests.test_pipeline_check::test_completed_item_note_with_config_is_untracked
+    FAILED tests.test_pipeline_check::test_cutoff_missing_in_full_repo_fails
+    FAILED tests.test_pipeline_check::test_cutoff_missing_in_shallow_clone_not_checked
+    FAILED tests.test_pipeline_check::test_empty_shallow_file_is_today_path
+    FAILED tests.test_pipeline_check::test_failed_diff_tree_is_an_entry_not_none
+    FAILED tests.test_pipeline_check::test_full_clone_same_graph_unchanged
+    FAILED tests.test_pipeline_check::test_inbox_shallow_clone_not_checked
+    FAILED tests.test_pipeline_check::test_malformed_shallow_line_real_git_not_checked
+    FAILED tests.test_pipeline_check::test_malformed_shallow_real_git_nothing_none
+    FAILED tests.test_pipeline_check::test_merge_base_failure_is_loud
+    FAILED tests.test_pipeline_check::test_merge_bringing_untracked_commit_is_flagged
+    FAILED tests.test_pipeline_check::test_new_item_step_file_covers_code
+    FAILED tests.test_pipeline_check::test_non_utf8_shallow_line_no_traceback
+    FAILED tests.test_pipeline_check::test_py_added_to_completed_item_is_untracked
+    FAILED tests.test_pipeline_check::test_research_code_cutoff_missing_not_checked
+    FAILED tests.test_pipeline_check::test_rule_gate_cutoff_boundary[TESTS_FORMAT@incomplete_tests_gate-FROM]
+    FAILED tests.test_pipeline_check::test_rule_gate_cutoff_boundary[TIMED@incomplete_timed_gate-FROM]
+    FAILED tests.test_pipeline_check::test_rule_not_seen_shallow_and_no_git
+    FAILED tests.test_pipeline_check::test_shallow_boundary_below_cutoff_entries_unconfirmed
+    FAILED tests.test_pipeline_check::test_shallow_boundary_in_linked_worktree
+    FAILED tests.test_pipeline_check::test_shallow_boundary_inside_walk_not_checked
+    FAILED tests.test_pipeline_check::test_shallow_boundary_on_second_parent_not_checked
+    FAILED tests.test_pipeline_check::test_shallow_docs_only_orphan_exit_0
+    FAILED tests.test_pipeline_check::test_shallow_exact_tests_entry_stays_incomplete
+    FAILED tests.test_pipeline_check::test_shallow_fold_held_unknown_keeps_own_error
+    FAILED tests.test_pipeline_check::test_shallow_gated_entries_not_checked
+    FAILED tests.test_pipeline_check::test_shallow_merged_refs_fold_to_one_line
+    FAILED tests.test_pipeline_check::test_shallow_other_agent_format_entry_stays
+    FAILED tests.test_pipeline_check::test_shallow_three_readers_not_checked
+    FAILED tests.test_pipeline_check::test_shallow_uncommitted_step_stays_incomplete
+    FAILED tests.test_pipeline_check::test_stash_entry_with_bad_shallow_is_never_none
+    FAILED tests.test_pipeline_check::test_tests_gate_not_entered_below_cutoff
+    FAILED tests.test_pipeline_check::test_uncommitted_step_in_shallow_clone
+    FAILED tests.test_pipeline_check::test_unrelated_root_in_full_clone_stays_loud
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+u06 KILLED | 35 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut0/tmp3c8afp23/pyc-9-cvon6sd8
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_g4_unit_closing_its_item_is_covered
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t0_no_line_is_none
+    FAILED tests.test_pipeline_check::test_adopt_t10_legacy_item_added_after_close
+    FAILED tests.test_pipeline_check::test_adopt_t11_uncommitted_line_is_not_read
+    FAILED tests.test_pipeline_check::test_adopt_t12_fenced_indented_lowercase_ignored
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t14_fix_merged_as_merge_commit_self_covers
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+    FAILED tests.test_pipeline_check::test_adopt_t4_short_and_uppercase_sha_bad_line
+    FAILED tests.test_pipeline_check::test_adopt_t5_unknown_sha_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t6_second_parent_commit_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t7_covered_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t7b_failed_diff_tree_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t8_non_code_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t9_added_after_close
+    FAILED tests.test_pipeline_check::test_completed_item_note_with_config_is_untracked
+    FAILED tests.test_pipeline_check::test_failed_diff_tree_is_an_entry_not_none
+    FAILED tests.test_pipeline_check::test_full_clone_same_graph_unchanged
+    FAILED tests.test_pipeline_check::test_merge_bringing_untracked_commit_is_flagged
+    FAILED tests.test_pipeline_check::test_new_item_step_file_covers_code
+    FAILED tests.test_pipeline_check::test_py_added_to_completed_item_is_untracked
+    FAILED tests.test_pipeline_check::test_shallow_boundary_below_cutoff_entries_unconfirmed
+    FAILED tests.test_pipeline_check::test_shallow_boundary_inside_walk_not_checked
+    FAILED tests.test_pipeline_check::test_unrelated_root_in_full_clone_stays_loud
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+ROWS 10
+exit 0
+```
+
+Mutant base: 152 ids at b2025b06f6f2
+Mutant rows: 10
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| adopts/opnd@+55.1:drop | a53 | drop `bool(verdicts)` | KILLED | 4 ids, first test_adopt_k_n2_unreadable_07_never_clears, test_adopt_t15_any_passing_adopter_clears |
+| adopts/opnd@+55.2:drop | a54 | drop `verdicts[-1].upper() == "PASS"` | KILLED | test_adopt_k_g3_last_a1_word_not_pass, test_adopt_t2_t3_cleared_only_at_last_a1_pass |
+| adopts/cmp@+55.1:ne | a55 | `== "PASS"` -> `!=` | KILLED | 11 ids, first test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_g3_last_a1_word_not_pass |
+| adopts/test@+56.1:negate | a56 | `if cleared` -> `if not cleared` | KILLED | 13 ids, first test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_g3_last_a1_word_not_pass |
+| untracked_changes/cmp@+5.1:is-not | u01 | no-git probe `is None` -> `is not None` | KILLED | 69 ids, first test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_g2_no_adding_unit_refused |
+| untracked_changes/or@+8.1:swap | u02 | `walked or _walk(cutoff)` -> `and` | KILLED | 11 ids, first test_adopt_k_g2_no_adding_unit_refused, test_adopt_k_n1_head_request_read_failed_not_checked |
+| untracked_changes/opnd@+8.1:drop | u03 | drop `walked` | KILLED | 4 ids, first test_adopt_k_g2_no_adding_unit_refused, test_adopt_t13_shallow_never_cleared |
+| untracked_changes/opnd@+8.2:drop | u04 | drop `_walk(cutoff)` | KILLED | 7 ids, first test_adopt_k_n1_head_request_read_failed_not_checked, test_adopt_k_n2_unreadable_07_never_clears |
+| untracked_changes/test@+9.1:negate | u05 | `if error` -> `if not error` | KILLED | 62 ids, first test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_g2_no_adding_unit_refused |
+| untracked_changes/cmp@+13.1:is-not | u06 | `files is None` -> `is not None` | KILLED | 35 ids, first test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_g2_no_adding_unit_refused |
+
+Chunk 1 (`/home/claude/scratchpad/orch-148-r2-gtosb_x_/chunk1.out`, 273 lines):
+```
+REF b2025b0 = b2025b06f6f234a18d30a8a6e7d6a497dbed1311
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == b2025b06f6f2:pyproject.toml
+FILE scripts/check_pipeline.py sha256 e6d8eef07363fbd4edf690ba762aa68123c23bcc58d8ee5eaa420031fd118d10 == b2025b06f6f2:scripts/check_pipeline.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == b2025b06f6f2:tests/conftest.py
+FILE tests/test_pipeline_check.py sha256 5319f92cacd2e3d2b6a9d64a79dbf006a9c18f82612c183d58830af04981a413 == b2025b06f6f2:tests/test_pipeline_check.py
+CLEAN 0 lines
+SELECT tests/test_pipeline_check.py -k adopt or claude_md or untracked or step_file_covers or completed_item_note or merge_bringing or shallow or diff_tree or below or census or unrelated_root or full_clone or 053 or loud or cutoff or walk --deselect=tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items
+ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut1/tmprlt2in4h/pyc-base-5gqcxx0u
+BASE exit 0 | 152 ids | b2025b06f6f2 | 152 passed, 0 skipped
+u07 KILLED | 28 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut1/tmprlt2in4h/pyc-0-h__nlkwr
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t0_no_line_is_none
+    FAILED tests.test_pipeline_check::test_adopt_t10_legacy_item_added_after_close
+    FAILED tests.test_pipeline_check::test_adopt_t11_uncommitted_line_is_not_read
+    FAILED tests.test_pipeline_check::test_adopt_t12_fenced_indented_lowercase_ignored
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+    FAILED tests.test_pipeline_check::test_adopt_t4_short_and_uppercase_sha_bad_line
+    FAILED tests.test_pipeline_check::test_adopt_t6_second_parent_commit_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t7_covered_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t8_non_code_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t9_added_after_close
+    FAILED tests.test_pipeline_check::test_completed_item_note_with_config_is_untracked
+    FAILED tests.test_pipeline_check::test_full_clone_same_graph_unchanged
+    FAILED tests.test_pipeline_check::test_merge_bringing_untracked_commit_is_flagged
+    FAILED tests.test_pipeline_check::test_new_item_step_file_covers_code
+    FAILED tests.test_pipeline_check::test_py_added_to_completed_item_is_untracked
+    FAILED tests.test_pipeline_check::test_shallow_boundary_inside_walk_not_checked
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+u08 KILLED | 29 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut1/tmprlt2in4h/pyc-1-0gaagg39
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t0_no_line_is_none
+    FAILED tests.test_pipeline_check::test_adopt_t10_legacy_item_added_after_close
+    FAILED tests.test_pipeline_check::test_adopt_t11_uncommitted_line_is_not_read
+    FAILED tests.test_pipeline_check::test_adopt_t12_fenced_indented_lowercase_ignored
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+    FAILED tests.test_pipeline_check::test_adopt_t4_short_and_uppercase_sha_bad_line
+    FAILED tests.test_pipeline_check::test_adopt_t6_second_parent_commit_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t7_covered_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t8_non_code_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t9_added_after_close
+    FAILED tests.test_pipeline_check::test_completed_item_note_with_config_is_untracked
+    FAILED tests.test_pipeline_check::test_full_clone_same_graph_unchanged
+    FAILED tests.test_pipeline_check::test_merge_bringing_untracked_commit_is_flagged
+    FAILED tests.test_pipeline_check::test_new_item_step_file_covers_code
+    FAILED tests.test_pipeline_check::test_py_added_to_completed_item_is_untracked
+    FAILED tests.test_pipeline_check::test_shallow_boundary_below_cutoff_entries_unconfirmed
+    FAILED tests.test_pipeline_check::test_shallow_boundary_inside_walk_not_checked
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+u09 KILLED | 32 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut1/tmprlt2in4h/pyc-2-f1col5h6
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_g4_unit_closing_its_item_is_covered
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t0_no_line_is_none
+    FAILED tests.test_pipeline_check::test_adopt_t10_legacy_item_added_after_close
+    FAILED tests.test_pipeline_check::test_adopt_t11_uncommitted_line_is_not_read
+    FAILED tests.test_pipeline_check::test_adopt_t12_fenced_indented_lowercase_ignored
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t14_fix_merged_as_merge_commit_self_covers
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+    FAILED tests.test_pipeline_check::test_adopt_t4_short_and_uppercase_sha_bad_line
+    FAILED tests.test_pipeline_check::test_adopt_t6_second_parent_commit_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t7_covered_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t9_added_after_close
+    FAILED tests.test_pipeline_check::test_completed_item_note_with_config_is_untracked
+    FAILED tests.test_pipeline_check::test_merge_bringing_untracked_commit_is_flagged
+    FAILED tests.test_pipeline_check::test_new_item_step_file_covers_code
+    FAILED tests.test_pipeline_check::test_py_added_to_completed_item_is_untracked
+    FAILED tests.test_pipeline_check::test_rule_not_seen_shallow_and_no_git
+    FAILED tests.test_pipeline_check::test_shallow_boundary_below_cutoff_entries_unconfirmed
+    FAILED tests.test_pipeline_check::test_shallow_gated_entries_not_checked
+    FAILED tests.test_pipeline_check::test_shallow_uncommitted_step_stays_incomplete
+    FAILED tests.test_pipeline_check::test_unrelated_root_in_full_clone_stays_loud
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+u10 KILLED | 24 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut1/tmprlt2in4h/pyc-3-rpagdgrv
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_g4_unit_closing_its_item_is_covered
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_t0_no_line_is_none
+    FAILED tests.test_pipeline_check::test_adopt_t10_legacy_item_added_after_close
+    FAILED tests.test_pipeline_check::test_adopt_t11_uncommitted_line_is_not_read
+    FAILED tests.test_pipeline_check::test_adopt_t12_fenced_indented_lowercase_ignored
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+    FAILED tests.test_pipeline_check::test_adopt_t4_short_and_uppercase_sha_bad_line
+    FAILED tests.test_pipeline_check::test_adopt_t6_second_parent_commit_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t7_covered_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t9_added_after_close
+    FAILED tests.test_pipeline_check::test_completed_item_note_with_config_is_untracked
+    FAILED tests.test_pipeline_check::test_merge_bringing_untracked_commit_is_flagged
+    FAILED tests.test_pipeline_check::test_new_item_step_file_covers_code
+    FAILED tests.test_pipeline_check::test_py_added_to_completed_item_is_untracked
+    FAILED tests.test_pipeline_check::test_shallow_boundary_below_cutoff_entries_unconfirmed
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+u11 KILLED | 46 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut1/tmprlt2in4h/pyc-4-6f2s27_q
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_g4_unit_closing_its_item_is_covered
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t0_no_line_is_none
+    FAILED tests.test_pipeline_check::test_adopt_t10_legacy_item_added_after_close
+    FAILED tests.test_pipeline_check::test_adopt_t11_uncommitted_line_is_not_read
+    FAILED tests.test_pipeline_check::test_adopt_t12_fenced_indented_lowercase_ignored
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t14_fix_merged_as_merge_commit_self_covers
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+    FAILED tests.test_pipeline_check::test_adopt_t4_short_and_uppercase_sha_bad_line
+    FAILED tests.test_pipeline_check::test_adopt_t5_unknown_sha_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t6_second_parent_commit_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t6b_cutoff_sha_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t7_covered_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t7b_failed_diff_tree_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t8_non_code_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t9_added_after_close
+    FAILED tests.test_pipeline_check::test_commits_before_cutoff_ignored
+    FAILED tests.test_pipeline_check::test_completed_item_note_with_config_is_untracked
+    FAILED tests.test_pipeline_check::test_empty_shallow_file_is_today_path
+    FAILED tests.test_pipeline_check::test_failed_diff_tree_is_an_entry_not_none
+    FAILED tests.test_pipeline_check::test_full_clone_same_graph_unchanged
+    FAILED tests.test_pipeline_check::test_merge_bringing_untracked_commit_is_flagged
+    FAILED tests.test_pipeline_check::test_new_item_step_file_covers_code
+    FAILED tests.test_pipeline_check::test_py_added_to_completed_item_is_untracked
+    FAILED tests.test_pipeline_check::test_rule_gate_cutoff_boundary[TESTS_FORMAT@incomplete_tests_gate-FROM]
+    FAILED tests.test_pipeline_check::test_rule_gate_cutoff_boundary[TIMED@incomplete_timed_gate-FROM]
+    FAILED tests.test_pipeline_check::test_rule_not_seen_shallow_and_no_git
+    FAILED tests.test_pipeline_check::test_shallow_boundary_below_cutoff_entries_unconfirmed
+    FAILED tests.test_pipeline_check::test_shallow_boundary_inside_walk_not_checked
+    FAILED tests.test_pipeline_check::test_shallow_gated_entries_not_checked
+    FAILED tests.test_pipeline_check::test_shallow_merged_refs_fold_to_one_line
+    FAILED tests.test_pipeline_check::test_shallow_three_readers_not_checked
+    FAILED tests.test_pipeline_check::test_shallow_uncommitted_step_stays_incomplete
+    FAILED tests.test_pipeline_check::test_tests_gate_not_entered_below_cutoff
+    FAILED tests.test_pipeline_check::test_unrelated_root_in_full_clone_stays_loud
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+u12 KILLED | 2 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut1/tmprlt2in4h/pyc-5-0d99lv9k
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_shallow_boundary_below_cutoff_entries_unconfirmed
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+u13 KILLED | 27 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut1/tmprlt2in4h/pyc-6-ze1u60a5
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_g4_unit_closing_its_item_is_covered
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t0_no_line_is_none
+    FAILED tests.test_pipeline_check::test_adopt_t10_legacy_item_added_after_close
+    FAILED tests.test_pipeline_check::test_adopt_t11_uncommitted_line_is_not_read
+    FAILED tests.test_pipeline_check::test_adopt_t12_fenced_indented_lowercase_ignored
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t14_fix_merged_as_merge_commit_self_covers
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+    FAILED tests.test_pipeline_check::test_adopt_t4_short_and_uppercase_sha_bad_line
+    FAILED tests.test_pipeline_check::test_adopt_t5_unknown_sha_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t6_second_parent_commit_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t6b_cutoff_sha_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t7_covered_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t7b_failed_diff_tree_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t8_non_code_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t9_added_after_close
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+u14 KILLED | 26 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut1/tmprlt2in4h/pyc-7-eei6gvrd
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_g4_unit_closing_its_item_is_covered
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t0_no_line_is_none
+    FAILED tests.test_pipeline_check::test_adopt_t10_legacy_item_added_after_close
+    FAILED tests.test_pipeline_check::test_adopt_t11_uncommitted_line_is_not_read
+    FAILED tests.test_pipeline_check::test_adopt_t12_fenced_indented_lowercase_ignored
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t14_fix_merged_as_merge_commit_self_covers
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+    FAILED tests.test_pipeline_check::test_adopt_t4_short_and_uppercase_sha_bad_line
+    FAILED tests.test_pipeline_check::test_adopt_t5_unknown_sha_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t6_second_parent_commit_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t6b_cutoff_sha_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t7_covered_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t7b_failed_diff_tree_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t8_non_code_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t9_added_after_close
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+u15 KILLED | 24 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut1/tmprlt2in4h/pyc-8-doqyhk61
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_g4_unit_closing_its_item_is_covered
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t10_legacy_item_added_after_close
+    FAILED tests.test_pipeline_check::test_adopt_t12_fenced_indented_lowercase_ignored
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t14_fix_merged_as_merge_commit_self_covers
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+    FAILED tests.test_pipeline_check::test_adopt_t4_short_and_uppercase_sha_bad_line
+    FAILED tests.test_pipeline_check::test_adopt_t5_unknown_sha_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t6_second_parent_commit_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t6b_cutoff_sha_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t7_covered_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t7b_failed_diff_tree_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t8_non_code_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t9_added_after_close
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+u16 KILLED | 4 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut1/tmprlt2in4h/pyc-9-cy7d6edw
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_t0_no_line_is_none
+    FAILED tests.test_pipeline_check::test_adopt_t11_uncommitted_line_is_not_read
+    FAILED tests.test_pipeline_check::test_adopt_t12_fenced_indented_lowercase_ignored
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+ROWS 10
+exit 0
+```
+
+Mutant base: 152 ids at b2025b06f6f2
+Mutant rows: 10
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| untracked_changes/test@+16.1:negate | u07 | `if _is_code(...)` -> `if not` | KILLED | 28 ids, first test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_g2_no_adding_unit_refused |
+| untracked_changes/not@+17.1:drop | u08 | `if not code` -> `if code` | KILLED | 29 ids, first test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_g2_no_adding_unit_refused |
+| untracked_changes/test@+19.1:negate | u09 | `if m` (STEP_FILE) -> `if not m` | KILLED | 32 ids, first test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_g2_no_adding_unit_refused |
+| untracked_changes/not@+20.1:drop | u10 | `not any(...)` -> `any(...)` | KILLED | 24 ids, first test_adopt_k_g2_no_adding_unit_refused, test_adopt_k_g3_last_a1_word_not_pass |
+| untracked_changes/test@+22.1:negate | u11 | `if below` -> `if not below` | KILLED | 46 ids, first test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_g2_no_adding_unit_refused |
+| untracked_changes/not@+24.1:drop | u12 | `if not entries` (below) -> `if entries` | KILLED | test_adopt_t13_shallow_never_cleared, test_shallow_boundary_below_cutoff_entries_unconfirmed |
+| untracked_changes/test@+28.1:negate | u13 | `isinstance(got[0], str)` -> `not` | KILLED | 27 ids, first test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_g2_no_adding_unit_refused |
+| untracked_changes/or@+32.1:swap | u14 | `"; ".join(rows) or "none"` -> `and` | KILLED | 26 ids, first test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_g2_no_adding_unit_refused |
+| untracked_changes/opnd@+32.1:drop | u15 | drop `"; ".join(rows)` | KILLED | 24 ids, first test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_g2_no_adding_unit_refused |
+| untracked_changes/opnd@+32.2:drop | u16 | drop `"none"` | KILLED | 4 ids, first test_adopt_k_n3_grep_exit_1_output_ignored, test_adopt_t0_no_line_is_none |
+
+Chunk 2 (`/home/claude/scratchpad/orch-148-r2-gtosb_x_/chunk2.out`, 144 lines):
+```
+REF b2025b0 = b2025b06f6f234a18d30a8a6e7d6a497dbed1311
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == b2025b06f6f2:pyproject.toml
+FILE scripts/check_pipeline.py sha256 e6d8eef07363fbd4edf690ba762aa68123c23bcc58d8ee5eaa420031fd118d10 == b2025b06f6f2:scripts/check_pipeline.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == b2025b06f6f2:tests/conftest.py
+FILE tests/test_pipeline_check.py sha256 5319f92cacd2e3d2b6a9d64a79dbf006a9c18f82612c183d58830af04981a413 == b2025b06f6f2:tests/test_pipeline_check.py
+CLEAN 0 lines
+SELECT tests/test_pipeline_check.py -k adopt or claude_md or untracked or step_file_covers or completed_item_note or merge_bringing or shallow or diff_tree or below or census or unrelated_root or full_clone or 053 or loud or cutoff or walk --deselect=tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items
+ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut2/tmp5zxxswey/pyc-base-rg4pns75
+BASE exit 0 | 152 ids | b2025b06f6f2 | 152 passed, 0 skipped
+u17 KILLED | 28 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut2/tmp5zxxswey/pyc-0-8k4qoln6
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t0_no_line_is_none
+    FAILED tests.test_pipeline_check::test_adopt_t10_legacy_item_added_after_close
+    FAILED tests.test_pipeline_check::test_adopt_t11_uncommitted_line_is_not_read
+    FAILED tests.test_pipeline_check::test_adopt_t12_fenced_indented_lowercase_ignored
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t14_fix_merged_as_merge_commit_self_covers
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+    FAILED tests.test_pipeline_check::test_adopt_t4_short_and_uppercase_sha_bad_line
+    FAILED tests.test_pipeline_check::test_adopt_t6_second_parent_commit_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t7b_failed_diff_tree_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t9_added_after_close
+    FAILED tests.test_pipeline_check::test_completed_item_note_with_config_is_untracked
+    FAILED tests.test_pipeline_check::test_failed_diff_tree_is_an_entry_not_none
+    FAILED tests.test_pipeline_check::test_merge_bringing_untracked_commit_is_flagged
+    FAILED tests.test_pipeline_check::test_new_item_step_file_covers_code
+    FAILED tests.test_pipeline_check::test_py_added_to_completed_item_is_untracked
+    FAILED tests.test_pipeline_check::test_unrelated_root_in_full_clone_stays_loud
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+u18 KILLED | 12 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut2/tmp5zxxswey/pyc-1-2r50f2c7
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t14_fix_merged_as_merge_commit_self_covers
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+u19 KILLED | 5 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut2/tmp5zxxswey/pyc-2-5i_ubo6i
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+u20 KILLED | 20 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut2/tmp5zxxswey/pyc-3-kab1ex9a
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_t0_no_line_is_none
+    FAILED tests.test_pipeline_check::test_adopt_t10_legacy_item_added_after_close
+    FAILED tests.test_pipeline_check::test_adopt_t11_uncommitted_line_is_not_read
+    FAILED tests.test_pipeline_check::test_adopt_t12_fenced_indented_lowercase_ignored
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+    FAILED tests.test_pipeline_check::test_adopt_t4_short_and_uppercase_sha_bad_line
+    FAILED tests.test_pipeline_check::test_adopt_t6_second_parent_commit_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t7b_failed_diff_tree_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t9_added_after_close
+    FAILED tests.test_pipeline_check::test_completed_item_note_with_config_is_untracked
+    FAILED tests.test_pipeline_check::test_failed_diff_tree_is_an_entry_not_none
+    FAILED tests.test_pipeline_check::test_merge_bringing_untracked_commit_is_flagged
+    FAILED tests.test_pipeline_check::test_new_item_step_file_covers_code
+    FAILED tests.test_pipeline_check::test_py_added_to_completed_item_is_untracked
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+u21 KILLED | 37 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut2/tmp5zxxswey/pyc-4-r4hp3m6m
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_g4_unit_closing_its_item_is_covered
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t0_no_line_is_none
+    FAILED tests.test_pipeline_check::test_adopt_t10_legacy_item_added_after_close
+    FAILED tests.test_pipeline_check::test_adopt_t11_uncommitted_line_is_not_read
+    FAILED tests.test_pipeline_check::test_adopt_t12_fenced_indented_lowercase_ignored
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t14_fix_merged_as_merge_commit_self_covers
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+    FAILED tests.test_pipeline_check::test_adopt_t4_short_and_uppercase_sha_bad_line
+    FAILED tests.test_pipeline_check::test_adopt_t5_unknown_sha_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t6_second_parent_commit_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t7_covered_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t7b_failed_diff_tree_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t8_non_code_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t9_added_after_close
+    FAILED tests.test_pipeline_check::test_commits_before_cutoff_ignored
+    FAILED tests.test_pipeline_check::test_completed_item_note_with_config_is_untracked
+    FAILED tests.test_pipeline_check::test_empty_shallow_file_is_today_path
+    FAILED tests.test_pipeline_check::test_failed_diff_tree_is_an_entry_not_none
+    FAILED tests.test_pipeline_check::test_full_clone_same_graph_unchanged
+    FAILED tests.test_pipeline_check::test_merge_bringing_untracked_commit_is_flagged
+    FAILED tests.test_pipeline_check::test_new_item_step_file_covers_code
+    FAILED tests.test_pipeline_check::test_py_added_to_completed_item_is_untracked
+    FAILED tests.test_pipeline_check::test_shallow_boundary_below_cutoff_entries_unconfirmed
+    FAILED tests.test_pipeline_check::test_shallow_boundary_inside_walk_not_checked
+    FAILED tests.test_pipeline_check::test_unrelated_root_in_full_clone_stays_loud
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+M1 KILLED | 1 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut2/tmp5zxxswey/pyc-5-a7jbsz6m
+    FAILED tests.test_pipeline_check::test_adopt_t12_fenced_indented_lowercase_ignored
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+M2 KILLED | 3 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut2/tmp5zxxswey/pyc-6-49qnqjix
+    FAILED tests.test_pipeline_check::test_adopt_t5_unknown_sha_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t6_second_parent_commit_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t6b_cutoff_sha_not_a_unit
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+M3 KILLED | 4 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut2/tmp5zxxswey/pyc-7-tvhj7lxw
+    FAILED tests.test_pipeline_check::test_adopt_k_g4_unit_closing_its_item_is_covered
+    FAILED tests.test_pipeline_check::test_adopt_t7_covered_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t7b_failed_diff_tree_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t8_non_code_unit_not_untracked
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+M4 KILLED | 2 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut2/tmp5zxxswey/pyc-8-41aoykc8
+    FAILED tests.test_pipeline_check::test_adopt_t10_legacy_item_added_after_close
+    FAILED tests.test_pipeline_check::test_adopt_t9_added_after_close
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+M5 KILLED | 1 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut2/tmp5zxxswey/pyc-9-b00rijvs
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+ROWS 10
+exit 0
+```
+
+Mutant base: 152 ids at b2025b06f6f2
+Mutant rows: 10
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| untracked_changes/test@+35.1:negate | u17 | `if any(... CLEARED)` -> `if not` | KILLED | 28 ids, first test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_g2_no_adding_unit_refused |
+| untracked_changes/cmp@+35.1:ne | u18 | `state == "CLEARED"` -> `!=` | KILLED | 12 ids, first test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_g3_last_a1_word_not_pass |
+| untracked_changes/cmp@+37.1:ne | u19 | `state == "ADOPTED"` -> `!=` | KILLED | 5 ids, first test_adopt_k_g3_last_a1_word_not_pass, test_adopt_k_n2_unreadable_07_never_clears |
+| untracked_changes/test@+38.1:negate | u20 | `if ids` -> `if not ids` | KILLED | 20 ids, first test_adopt_k_g2_no_adding_unit_refused, test_adopt_k_g3_last_a1_word_not_pass |
+| untracked_changes/not@+39.1:drop | u21 | `if not kept` -> `if kept` | KILLED | 37 ids, first test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_g2_no_adding_unit_refused |
+| M1 | M1 | no fullmatch (`.match`) | KILLED | test_adopt_t12_fenced_indented_lowercase_ignored |
+| M2 | M2 | no unit check (c2) | KILLED | test_adopt_t5_unknown_sha_not_a_unit, test_adopt_t6_second_parent_commit_not_a_unit, test_adopt_t6b_cutoff_sha_not_a_unit |
+| M3 | M3 | no untracked check (c3) | KILLED | 4 ids, first test_adopt_k_g4_unit_closing_its_item_is_covered, test_adopt_t7_covered_unit_not_untracked |
+| M4 | M4 | no forgery check (c4 `_open_at`) | KILLED | test_adopt_t10_legacy_item_added_after_close, test_adopt_t9_added_after_close |
+| M5 | M5 | clear on `not _open_at` instead of last PASS | KILLED | test_adopt_k_g3_last_a1_word_not_pass |
+
+Chunk 3 (`/home/claude/scratchpad/orch-148-r2-gtosb_x_/chunk3.out`, 58 lines):
+```
+REF b2025b0 = b2025b06f6f234a18d30a8a6e7d6a497dbed1311
+FILE CLAUDE.md sha256 45019dcbf448e86c7c39a82d3d02e832646b5c085abcefdf8e16c0340392300a == b2025b06f6f2:CLAUDE.md
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == b2025b06f6f2:pyproject.toml
+FILE scripts/check_pipeline.py sha256 e6d8eef07363fbd4edf690ba762aa68123c23bcc58d8ee5eaa420031fd118d10 == b2025b06f6f2:scripts/check_pipeline.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == b2025b06f6f2:tests/conftest.py
+FILE tests/test_pipeline_check.py sha256 5319f92cacd2e3d2b6a9d64a79dbf006a9c18f82612c183d58830af04981a413 == b2025b06f6f2:tests/test_pipeline_check.py
+CLEAN 0 lines
+SELECT tests/test_pipeline_check.py -k adopt or claude_md or untracked or step_file_covers or completed_item_note or merge_bringing or shallow or diff_tree or below or census or unrelated_root or full_clone or 053 or loud or cutoff or walk --deselect=tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items
+ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut3/tmp31kpjkf8/pyc-base-3fyazb57
+BASE exit 0 | 152 ids | b2025b06f6f2 | 152 passed, 0 skipped
+M6 KILLED | 6 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut3/tmp31kpjkf8/pyc-0-g8btz7vz
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_t11_uncommitted_line_is_not_read
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_git_call_census
+    FAILED tests.test_pipeline_check::test_read_census
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+M7 KILLED | 5 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut3/tmp31kpjkf8/pyc-1-cgyi4gb8
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+M8 KILLED | 2 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut3/tmp31kpjkf8/pyc-2-ebm711tn
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_shallow_boundary_below_cutoff_entries_unconfirmed
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+M9 KILLED | 1 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut3/tmp31kpjkf8/pyc-3-8s0s7por
+    FAILED tests.test_pipeline_check::test_adopt_t9_added_after_close
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+M10 KILLED | 1 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut3/tmp31kpjkf8/pyc-4-b7angmsh
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+M11 KILLED | 7 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut3/tmp31kpjkf8/pyc-5-zckdp2du
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+    FAILED tests.test_pipeline_check::test_adopt_k_g4_unit_closing_its_item_is_covered
+    FAILED tests.test_pipeline_check::test_adopt_t5_unknown_sha_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t6b_cutoff_sha_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t7_covered_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t7b_failed_diff_tree_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t8_non_code_unit_not_untracked
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+M12 KILLED | 1 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut3/tmp31kpjkf8/pyc-6-wp3rsyd0
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+M13 KILLED | 1 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut3/tmp31kpjkf8/pyc-7-dr28s4nl
+    FAILED tests.test_pipeline_check::test_adopt_t12_fenced_indented_lowercase_ignored
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+M14 KILLED | 1 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut3/tmp31kpjkf8/pyc-8-0b4la054
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+C1 KILLED | 1 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut3/tmp31kpjkf8/pyc-9-va7udje_
+    FAILED tests.test_pipeline_check::test_claude_md_names_code_paths
+RESTORED CLAUDE.md sha256 45019dcbf448
+ROWS 10
+exit 0
+```
+
+Mutant base: 152 ids at b2025b06f6f2
+Mutant rows: 10
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| M6 | M6 | read request.md candidates and text from the working tree, not HEAD | KILLED | 6 ids, first test_adopt_k_n1_head_request_read_failed_not_checked, test_adopt_k_n3_grep_exit_1_output_ignored |
+| M7 | M7 | ADOPTED drops the entry (exit 1 gone) | KILLED | 5 ids, first test_adopt_k_g3_last_a1_word_not_pass, test_adopt_k_n2_unreadable_07_never_clears |
+| M8 | M8 | shallow `below` adopts/clears | KILLED | test_adopt_t13_shallow_never_cleared, test_shallow_boundary_below_cutoff_entries_unconfirmed |
+| M9 | M9 | c4 takes the first adding unit | KILLED | test_adopt_t9_added_after_close |
+| M10 | M10 | grep exit 2 read as no candidates | KILLED | test_adopt_t16_git_grep_or_show_failure_not_checked |
+| M11 | M11 | REFUSED not in the exit code | KILLED | 7 ids, first test_adopt_k_g2_no_adding_unit_refused, test_adopt_k_g4_unit_closing_its_item_is_covered |
+| M12 | M12 | clear needs every adopter PASS | KILLED | test_adopt_t15_any_passing_adopter_clears |
+| M13 | M13 | fence/comment filter removed | KILLED | test_adopt_t12_fenced_indented_lowercase_ignored |
+| M14 | M14 | c5 `.upper()` dropped (case-sensitive PASS) | KILLED | test_adopt_k_g3_last_a1_word_not_pass |
+| C1 | C1 | CLAUDE.md drops `templates/` | KILLED | test_claude_md_names_code_paths |
+
+Chunk 4 (`/home/claude/scratchpad/orch-148-r2-gtosb_x_/chunk4.out`, 87 lines):
+```
+REF b2025b0 = b2025b06f6f234a18d30a8a6e7d6a497dbed1311
+FILE CLAUDE.md sha256 45019dcbf448e86c7c39a82d3d02e832646b5c085abcefdf8e16c0340392300a == b2025b06f6f2:CLAUDE.md
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == b2025b06f6f2:pyproject.toml
+FILE scripts/check_pipeline.py sha256 e6d8eef07363fbd4edf690ba762aa68123c23bcc58d8ee5eaa420031fd118d10 == b2025b06f6f2:scripts/check_pipeline.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == b2025b06f6f2:tests/conftest.py
+FILE tests/test_pipeline_check.py sha256 5319f92cacd2e3d2b6a9d64a79dbf006a9c18f82612c183d58830af04981a413 == b2025b06f6f2:tests/test_pipeline_check.py
+CLEAN 0 lines
+SELECT tests/test_pipeline_check.py -k adopt or claude_md or untracked or step_file_covers or completed_item_note or merge_bringing or shallow or diff_tree or below or census or unrelated_root or full_clone or 053 or loud or cutoff or walk --deselect=tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items
+ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut4/tmp881fesw9/pyc-base-k5kl5imu
+BASE exit 0 | 152 ids | b2025b06f6f2 | 152 passed, 0 skipped
+C2 KILLED | 1 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut4/tmp881fesw9/pyc-0-u9e9aw7r
+    FAILED tests.test_pipeline_check::test_claude_md_names_code_paths
+RESTORED CLAUDE.md sha256 45019dcbf448
+C3 KILLED | 2 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut4/tmp881fesw9/pyc-1-42ix53sm
+    FAILED tests.test_pipeline_check::test_claude_md_names_code_paths
+    FAILED tests.test_pipeline_check::test_untracked_from_is_fixed
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+C4 KILLED | 1 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut4/tmp881fesw9/pyc-2-up0fijp7
+    FAILED tests.test_pipeline_check::test_claude_md_names_code_paths
+RESTORED CLAUDE.md sha256 45019dcbf448
+C5 KILLED | 1 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut4/tmp881fesw9/pyc-3-bzinqj4k
+    FAILED tests.test_pipeline_check::test_claude_md_names_code_paths
+RESTORED CLAUDE.md sha256 45019dcbf448
+ao1 KILLED | 20 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut4/tmp881fesw9/pyc-4-4trol1nz
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_g4_unit_closing_its_item_is_covered
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t10_legacy_item_added_after_close
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t14_fix_merged_as_merge_commit_self_covers
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+    FAILED tests.test_pipeline_check::test_adopt_t7_covered_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t7b_failed_diff_tree_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t8_non_code_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t9_added_after_close
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+ao2 KILLED | 2 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut4/tmp881fesw9/pyc-5-piqt8o0g
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+ao3 KILLED | 1 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut4/tmp881fesw9/pyc-6-_dr5rakz
+    FAILED tests.test_pipeline_check::test_adopt_t14_fix_merged_as_merge_commit_self_covers
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+ao4 KILLED | 1 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut4/tmp881fesw9/pyc-7-xy2v9rxc
+    FAILED tests.test_pipeline_check::test_adopt_k_g4_unit_closing_its_item_is_covered
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+as1 KILLED | 25 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut4/tmp881fesw9/pyc-8-jdqc898e
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_g4_unit_closing_its_item_is_covered
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t10_legacy_item_added_after_close
+    FAILED tests.test_pipeline_check::test_adopt_t12_fenced_indented_lowercase_ignored
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t14_fix_merged_as_merge_commit_self_covers
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+    FAILED tests.test_pipeline_check::test_adopt_t4_short_and_uppercase_sha_bad_line
+    FAILED tests.test_pipeline_check::test_adopt_t5_unknown_sha_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t6_second_parent_commit_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t6b_cutoff_sha_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t7_covered_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t7b_failed_diff_tree_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t8_non_code_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t9_added_after_close
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+as2 KILLED | 1 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut4/tmp881fesw9/pyc-9-27c8xlvm
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+ROWS 10
+exit 0
+```
+
+Mutant base: 152 ids at b2025b06f6f2
+Mutant rows: 10
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| C2 | C2 | CLAUDE.md adds `data/` | KILLED | test_claude_md_names_code_paths |
+| C3 | C3 | CODE_PATHS gains `data/` | KILLED | test_claude_md_names_code_paths, test_untracked_from_is_fixed |
+| C4 | C4 | duplicate `Code paths:` line (second line a copy prefix) | KILLED | test_claude_md_names_code_paths |
+| C5 | C5 | CLAUDE.md emptied (mutants.py replaces text, it cannot delete a file) | KILLED | test_claude_md_names_code_paths |
+| ao1 | ao1 | adopts NOT LISTED other-call: `dict(units)` -> `dict()` | KILLED | 20 ids, first test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_g2_no_adding_unit_refused |
+| ao2 | ao2 | adopts NOT LISTED other-call: `_adopt_set(c^1)` -> `set()` | KILLED | test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_n4_c4_reads_only_request_md_units |
+| ao3 | ao3 | adopts NOT LISTED other-call: `_open_at(f"{added}^1")` -> `_open_at(added)` | KILLED | test_adopt_t14_fix_merged_as_merge_commit_self_covers |
+| ao4 | ao4 | adopts NOT LISTED other-call: c3 `_open_at(f"{sha}^1")` -> `_open_at(sha)` | KILLED | test_adopt_k_g4_unit_closing_its_item_is_covered |
+| as1 | as1 | adopts NOT LISTED subscript: ADOPT_PATH `m[1]` -> `m[0]` | KILLED | 25 ids, first test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_g2_no_adding_unit_refused |
+| as2 | as2 | adopts NOT LISTED subscript: `verdicts[-1]` -> `verdicts[0]` | KILLED | test_adopt_t2_t3_cleared_only_at_last_a1_pass |
+
+Chunk 5 (`/home/claude/scratchpad/orch-148-r2-gtosb_x_/chunk5.out`, 69 lines):
+```
+REF b2025b0 = b2025b06f6f234a18d30a8a6e7d6a497dbed1311
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == b2025b06f6f2:pyproject.toml
+FILE scripts/check_pipeline.py sha256 e6d8eef07363fbd4edf690ba762aa68123c23bcc58d8ee5eaa420031fd118d10 == b2025b06f6f2:scripts/check_pipeline.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == b2025b06f6f2:tests/conftest.py
+FILE tests/test_pipeline_check.py sha256 5319f92cacd2e3d2b6a9d64a79dbf006a9c18f82612c183d58830af04981a413 == b2025b06f6f2:tests/test_pipeline_check.py
+CLEAN 0 lines
+SELECT tests/test_pipeline_check.py -k adopt or claude_md or untracked or step_file_covers or completed_item_note or merge_bringing or shallow or diff_tree or below or census or unrelated_root or full_clone or 053 or loud or cutoff or walk --deselect=tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items
+ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut5/tmpr3ry8hfp/pyc-base-znx8kp2s
+BASE exit 0 | 152 ids | b2025b06f6f2 | 152 passed, 0 skipped
+as3 KILLED | 10 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut5/tmpr3ry8hfp/pyc-0-8k_k_b0p
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+    FAILED tests.test_pipeline_check::test_adopt_k_g4_unit_closing_its_item_is_covered
+    FAILED tests.test_pipeline_check::test_adopt_t10_legacy_item_added_after_close
+    FAILED tests.test_pipeline_check::test_adopt_t5_unknown_sha_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t6_second_parent_commit_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t6b_cutoff_sha_not_a_unit
+    FAILED tests.test_pipeline_check::test_adopt_t7_covered_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t7b_failed_diff_tree_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t8_non_code_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t9_added_after_close
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+ai1 KILLED | 7 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut5/tmpr3ry8hfp/pyc-1-mnhmg4m0
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_t0_no_line_is_none
+    FAILED tests.test_pipeline_check::test_adopt_t11_uncommitted_line_is_not_read
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_commits_before_cutoff_ignored
+    FAILED tests.test_pipeline_check::test_full_clone_same_graph_unchanged
+    FAILED tests.test_pipeline_check::test_new_item_step_file_covers_code
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+uo1 KILLED | 20 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut5/tmpr3ry8hfp/pyc-2-1tnky8ye
+    FAILED tests.test_pipeline_check::test_adopt_k_g1_request_edit_after_close_keeps_cleared
+    FAILED tests.test_pipeline_check::test_adopt_k_g2_no_adding_unit_refused
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_g4_unit_closing_its_item_is_covered
+    FAILED tests.test_pipeline_check::test_adopt_k_n1_head_request_read_failed_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_k_n3_grep_exit_1_output_ignored
+    FAILED tests.test_pipeline_check::test_adopt_k_n4_c4_reads_only_request_md_units
+    FAILED tests.test_pipeline_check::test_adopt_t10_legacy_item_added_after_close
+    FAILED tests.test_pipeline_check::test_adopt_t13_shallow_never_cleared
+    FAILED tests.test_pipeline_check::test_adopt_t14_fix_merged_as_merge_commit_self_covers
+    FAILED tests.test_pipeline_check::test_adopt_t15_any_passing_adopter_clears
+    FAILED tests.test_pipeline_check::test_adopt_t16_git_grep_or_show_failure_not_checked
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+    FAILED tests.test_pipeline_check::test_adopt_t7_covered_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t7b_failed_diff_tree_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t8_non_code_unit_not_untracked
+    FAILED tests.test_pipeline_check::test_adopt_t9_added_after_close
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+uo2 KILLED | 1 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut5/tmpr3ry8hfp/pyc-3-wh2i6vwo
+    FAILED tests.test_pipeline_check::test_cutoff_missing_in_full_repo_fails
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+ub1 KILLED | 5 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut5/tmpr3ry8hfp/pyc-4-qi91otl3
+    FAILED tests.test_pipeline_check::test_adopt_k_g3_last_a1_word_not_pass
+    FAILED tests.test_pipeline_check::test_adopt_k_n2_unreadable_07_never_clears
+    FAILED tests.test_pipeline_check::test_adopt_t1_open_item_keeps_entry_and_exit_1
+    FAILED tests.test_pipeline_check::test_adopt_t2_t3_cleared_only_at_last_a1_pass
+    FAILED tests.test_pipeline_check::test_adopt_t3b_07_without_a1_line_is_adopted
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+us1 KILLED | 3 failed of 152 ids | ENV True /home/claude/scratchpad/orch-148-r2-gtosb_x_/mut5/tmpr3ry8hfp/pyc-5-kw7svxty
+    FAILED tests.test_pipeline_check::test_cutoff_missing_in_full_repo_fails
+    FAILED tests.test_pipeline_check::test_merge_base_failure_is_loud
+    FAILED tests.test_pipeline_check::test_research_code_cutoff_missing_not_checked
+RESTORED scripts/check_pipeline.py sha256 e6d8eef07363
+ROWS 6
+exit 0
+```
+
+Mutant base: 152 ids at b2025b06f6f2
+Mutant rows: 6
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| as3 | as3 | adopts NOT LISTED subscript: REFUSED `sha[:7]` -> `sha[:8]` | KILLED | 10 ids, first test_adopt_k_g2_no_adding_unit_refused, test_adopt_k_g4_unit_closing_its_item_is_covered |
+| ai1 | ai1 | adopts NOT LISTED int-constant: `(0, 1)` -> `(0, 2)` | KILLED | 7 ids, first test_adopt_k_n3_grep_exit_1_output_ignored, test_adopt_t0_no_line_is_none |
+| uo1 | uo1 | untracked_changes NOT LISTED other-call: `adopts(units)` -> `adopts([])` | KILLED | 20 ids, first test_adopt_k_g1_request_edit_after_close_keeps_cleared, test_adopt_k_g2_no_adding_unit_refused |
+| uo2 | uo2 | untracked_changes NOT LISTED other-call: `_not_checked(error[0])` -> `error[0]` | KILLED | test_cutoff_missing_in_full_repo_fails |
+| ub1 | ub1 | untracked_changes NOT LISTED binop: `text + (ADOPTED suffix)` -> `text` | KILLED | 5 ids, first test_adopt_k_g3_last_a1_word_not_pass, test_adopt_k_n2_unreadable_07_never_clears |
+| us1 | us1 | untracked_changes NOT LISTED subscript: `error[1]` -> `False` | KILLED | test_cutoff_missing_in_full_repo_fails, test_merge_base_failure_is_loud, test_research_code_cutoff_missing_not_checked |
+
+Totals over A + B (computed by build.py from the seven outputs): 108 rows run of 108 in rows.json, 107 KILLED, 1 SURVIVED (a04), other outcomes 0, rows not run: none.
+
+Survivor: a04 only. It is the one equivalent 04 R2-C4 names:
+
+equivalent: adopts/cmp@+10.1:le the line runs only when grep[1] is 0 or 1 (L2451 returns for every other exit, None and negative codes included), and on {0, 1} grep[1] <= 0 is the same test as grep[1] == 0
+
+Against 04 Tests and checks (round 2): BASE exit 0 with 152 ids in all seven runs; every key row is KILLED except a04; M1-M14, C1-C5 and all 12 hand rows are KILLED, uo2 and us1 included in the one selection. Newly KILLED compared with round 1 (as 04 expects): a05, a08, a13, a28, a29, a31, a33, a34, a36, a39, a45, a46, a48, a50, a51, ao2, ao4, uo2, M5, M14. No crash-only row survives (R2-C3), and no round 1 equivalent other than a04 survives (R2-C4).
+
+NOT LISTED kinds with n > 0 (items 114, 125), round 1's reasons copied here because only the last run section is read; changed only for `.upper` (now hand row M14, 04 R2-C4) and for uo2/us1 (now in the one selection):
+- `adopts` other-call 25: hand rows ao1 (`dict(units)`), ao2 (`_adopt_set(f"{c}^1", path)`), ao3 (`_open_at(f"{added}^1", item)`), ao4 (c3 `_open_at(f"{sha}^1", ...)`), M14 (`.upper`). The other 20 calls: the five `_git` calls are pinned by `test_git_call_census` and by a01-a14/a44-a51 and M6/M10 (their results); `sorted`, `set`, `map`, `splitlines`, `dict`/`seen.add`, `rows.append` (x3), `by_sha.setdefault(...).append`, `_adopt_rows`, `_is_code`, `any`, `_a1_results`, `bool`, `_adopt_set(c, path)`: none: each feeds a value whose keys are rows above (a06, a15-a25, a33-a37, a52-a56, as1-as3) and every T fixture asserts the whole ADOPTS line, so a changed call shows in that text.
+- `adopts` subscript 15: as1 (ADOPT_PATH `m[1]`), as2 (`verdicts[-1]`), as3 (`sha[:7]` in REFUSED); the rest (`grep[1]` x3, `grep[0]`, `show[1]`, `show[0]`, `walked[sha]`, `m[1]` in c3, `audit[0]`, `audit[1]`, `sha[:7]` in the state row, `m[1]` ADOPT_PATH group): none: each sits inside a keyed comparison or a whole-line assert (a01-a14, a25, a45-a51, T1/T2 exact text).
+- `adopts` int-constant 19: ai1 (`(0, 1)` -> `(0, 2)`); the rest are the subscript indices above and `:7`; none: same reason.
+- `untracked_changes` other-call 26: uo1 (`adopts(units)`), uo2 (`_not_checked(error[0])`); the rest are on lines item 053/079 wrote (`_git`, `_note`, `_parts`, `_walk`, `_is_code`, `sorted`, `map`, `any`, `_open_at`, `entries.append` x2, `join` x3, `_below_text` x2, `len` x2) or are `isinstance` (u13), `by_sha.get` (M12/u17), `kept.append` (M7/ub1), `_not_checked(_below_text(...))` (T13 leg 2 asserts the whole tuple): none: unchanged logic or covered by the named rows.
+- `untracked_changes` subscript 7: us1 (`error[1]`); `error[0]` x2, `got[0]`, `c[:7]` x2, `m[1]`: none: whole-text asserts in T13, T16 and the 079 tests.
+- `untracked_changes` binop 5: ub1 (`text + (ADOPTED suffix)`); `"none" + note` x2, the 053 suffix concatenation, `+ note`: none: whole-line asserts (T2, T5, T0).
+- `untracked_changes` int-constant 7: the `[:7]`/`[0]`/`[1]` indices above; none: same.
+
+Round-2 check block (`conjuncts.py --check`, item 125), run on this 05 with the tables above in place; both exit 0:
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/home/claude/scratchpad/i2-148-r2c-wuoyjzmh/pyc-yw5jt4dm python3 scripts/conjuncts.py scripts/check_pipeline.py adopts --check work/148/05-build-report.md; echo "exit $?"
+adopts/cmp@+6.1:is-not grep is None
+adopts/cmp@+8.1:in grep[1] not in (0, 1)
+adopts/cmp@+10.1:ne grep[1] == 0
+adopts/cmp@+10.1:le grep[1] == 0
+adopts/cmp@+10.1:ge grep[1] == 0
+adopts/test@+11.1:negate m
+adopts/or@+17.1:swap show is None or show[1] != 0
+adopts/opnd@+17.1:drop show is None
+adopts/cmp@+17.1:is-not show is None
+adopts/opnd@+17.2:drop show[1] != 0
+adopts/cmp@+17.2:eq show[1] != 0
+adopts/cmp@+17.2:lt show[1] != 0
+adopts/cmp@+17.2:gt show[1] != 0
+adopts/cmp@+18.1:is-not show is None
+adopts/cmp@+23.1:is-not sha is None
+adopts/cmp@+27.1:not-in sha in seen
+adopts/cmp@+31.1:in sha not in walked
+adopts/or@+35.1:swap files is None or not [f for f in files if _is_code(f, CODE_PATHS)] \ or any(_open_at(f"{sha}^1", m[1]) for m in map(STEP_FILE.match, files) if m)
+adopts/opnd@+35.1:drop files is None
+adopts/cmp@+35.1:is-not files is None
+adopts/opnd@+35.2:drop not [f for f in files if _is_code(f, CODE_PATHS)]
+adopts/not@+35.1:drop not [f for f in files if _is_code(f, CODE_PATHS)]
+adopts/test@+35.1:negate _is_code(f, CODE_PATHS)
+adopts/opnd@+36.1:drop any(_open_at(f"{sha}^1", m[1]) for m in map(STEP_FILE.match, files) if m)
+adopts/test@+36.1:negate m
+adopts/cmp@+38.1:is-not code is None
+adopts/cmp@+39.1:is-not changes is None
+adopts/and@+41.1:swap files is not None and path in files
+adopts/opnd@+41.1:drop files is not None
+adopts/cmp@+41.1:is files is not None
+adopts/opnd@+41.2:drop path in files
+adopts/cmp@+41.2:not-in path in files
+adopts/and@+44.1:swap sha in now and sha not in before
+adopts/opnd@+44.1:drop sha in now
+adopts/cmp@+44.1:not-in sha in now
+adopts/opnd@+44.2:drop sha not in before
+adopts/cmp@+44.2:in sha not in before
+adopts/or@+46.1:swap added is None or not _open_at(f"{added}^1", item)
+adopts/opnd@+46.1:drop added is None
+adopts/cmp@+46.1:is-not added is None
+adopts/opnd@+46.2:drop not _open_at(f"{added}^1", item)
+adopts/not@+46.1:drop not _open_at(f"{added}^1", item)
+adopts/cmp@+48.1:is code is not None
+adopts/cmp@+52.1:is-not cleared is None
+adopts/and@+54.1:swap audit is not None and audit[1] == 0
+adopts/opnd@+54.1:drop audit is not None
+adopts/cmp@+54.1:is audit is not None
+adopts/opnd@+54.2:drop audit[1] == 0
+adopts/cmp@+54.2:ne audit[1] == 0
+adopts/cmp@+54.2:le audit[1] == 0
+adopts/cmp@+54.2:ge audit[1] == 0
+adopts/and@+55.1:swap bool(verdicts) and verdicts[-1].upper() == "PASS"
+adopts/opnd@+55.1:drop bool(verdicts)
+adopts/opnd@+55.2:drop verdicts[-1].upper() == "PASS"
+adopts/cmp@+55.1:ne verdicts[-1].upper() == "PASS"
+adopts/test@+56.1:negate cleared
+NOT LISTED other-call 25
+NOT LISTED subscript 15
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 19
+CONJUNCTS 56
+CHECK 56 of 56 listed covered, 0 missing, 0 unknown
+exit 0
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/home/claude/scratchpad/i2-148-r2c-wuoyjzmh/pyc-yw5jt4dm python3 scripts/conjuncts.py scripts/check_pipeline.py untracked_changes --check work/148/05-build-report.md; echo "exit $?"
+untracked_changes/cmp@+5.1:is-not _git("rev-parse", "HEAD") is None
+untracked_changes/or@+8.1:swap walked or _walk(cutoff)
+untracked_changes/opnd@+8.1:drop walked
+untracked_changes/opnd@+8.2:drop _walk(cutoff)
+untracked_changes/test@+9.1:negate error
+untracked_changes/cmp@+13.1:is-not files is None
+untracked_changes/test@+16.1:negate _is_code(f, CODE_PATHS)
+untracked_changes/not@+17.1:drop not code
+untracked_changes/test@+19.1:negate m
+untracked_changes/not@+20.1:drop not any(_open_at(f"{c}^1", i) for i in items)
+untracked_changes/test@+22.1:negate below
+untracked_changes/not@+24.1:drop not entries
+untracked_changes/test@+28.1:negate isinstance(got[0], str)
+untracked_changes/or@+32.1:swap "; ".join(rows) or "none"
+untracked_changes/opnd@+32.1:drop "; ".join(rows)
+untracked_changes/opnd@+32.2:drop "none"
+untracked_changes/test@+35.1:negate any(state == "CLEARED" for _, state in states)
+untracked_changes/cmp@+35.1:ne state == "CLEARED"
+untracked_changes/cmp@+37.1:ne state == "ADOPTED"
+untracked_changes/test@+38.1:negate ids
+untracked_changes/not@+39.1:drop not kept
+NOT LISTED other-call 26
+NOT LISTED subscript 7
+NOT LISTED binop 5
+NOT LISTED augassign 0
+NOT LISTED int-constant 7
+CONJUNCTS 21
+CHECK 21 of 21 listed covered, 0 missing, 0 unknown
+exit 0
+```
+
+Full suite, from the repo root at b2025b0's files (01:30:10 to 01:35:08 UTC, `suite.start`/`suite.end`), command `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/home/claude/scratchpad/i2-148-r2-88tcwi77/pyc-8i60rohb python3 -m pytest -q`, exit 1. Output `/home/claude/scratchpad/i2-148-r2-88tcwi77/suite.out`; the check_pipeline listing in the failure and the last lines:
+```
+E         OPEN BRANCHES (not merged into HEAD):
+E           origin/claude/project-thread-f64g3k: items none; merges cleanly; last commit 2026-12-05 (3 days)
+E           origin/claude/wheel-realtest-147: items 147; CONFLICTS: logs/research/2026-12-07.md; last commit 2026-12-07 (1 days)
+E         RULES BRANCH: none
+E         ID CLASH: none
+E         I3 FAIL: 122, 148
+E         A1 FAIL: none
+E         LOOP LIMIT: 122 (round 4: I2, I3; no `Loop limit: round <N> allowed (person, <YYYY-MM-DD>)` line in request.md for round(s) 4; item 130)
+E         INCOMPLETE: 148 (05 has no 'Suite:' line (item 082))
+E         RULE NOT SEEN: 083 (05 added in cfc0634 without TESTS_FORMAT_FROM (076): judged by I2_BEFORE; 06 added in cfc0634 without VERDICT_FROM (071): judged by no Sent-back check; item 084)
+E         LOG TIME: none (not checked: 048: built before 045's --log rule reached main; times typed by hand, not recoverable (item 049))
+E         LOG BATCH: none (not checked: 083: six lines written in one batch at 10:15 after the build (commit cfc0634 10:15:48); real times not recoverable (item 086)); not computable: 048: no pytest time in 05/06/I2 line; 054: no pytest time in 05/06/I2 line; 055: no pytest time in 05/06/I2 line; 056: no pytest time in 05/06/I2 line; 058: no pytest time in 05/06/I2 line; 059: no pytest time in 05/06/I2 line; 060: no pytest time in 05/06/I2 line
+E         UNTRACKED CHANGE: f98d552 config/plan30k.json config/plan30k_weekly.json tests/test_practice.py ADOPTED (148) (item 053: code, config, tests or rules changed with no step file of an open work item; a follow-up to a completed item is a new item)
+E         ADOPTS: 148 f98d552 ADOPTED
+E         RESEARCH CODE: none
+E         REAL-DATA FIELD: none
+E         UNCOMMITTED STEP: none
+E         STASH: none
+E         ORPHAN LOG: none
+E         UNREADABLE: none
+E         INBOX: none
+...
+=========================== short test summary info ============================
+FAILED tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items
+1 failed, 1705 passed, 1 skipped in 296.03s (0:04:56)
+exit 1
+```
+The one failure is the known `test_repo_pipeline_has_no_skipped_items` (item 071). Its failing lines are `I3 FAIL: 122, 148` (both sent back), `LOOP LIMIT: 122` (another item), `INCOMPLETE: 148 (05 has no 'Suite:' line)` (this section was not yet written), and `UNTRACKED CHANGE: f98d552 ... ADOPTED (148)` with `ADOPTS: 148 f98d552 ADOPTED`, which is the designed state while 148 is open (it clears only at 148's A1 PASS). None is a defect of this build.
+
+Suite: 1 failed, 1705 passed, 1 skipped in 296.03s (0:04:56)
+
+Changed-file count at the end of round 2 (after the build commit b2025b0, before the log commit):
+```
+$ env -u GIT_LITERAL_PATHSPECS git status --porcelain --no-renames -uall -- ':/' ':!/work' ':!/logs'; echo "git exit $?"
+git exit 0
+$ env -u GIT_LITERAL_PATHSPECS git status --porcelain --no-renames -uall -- ':/' ':!/work' ':!/logs' | grep -c .
+0
+```
+It prints 0 because this round's one file (tests/test_pipeline_check.py) is already in the build commit b2025b0; the round's count is the `1` printed before that commit (in `### Round 2 build`). The log field uses it, as round 1 did: `1 files changed`.
+
 ## Real-data effect (diff_reports output, pasted)
 not required (`git diff --stat a58ffab -- ccbot/ config/` prints nothing; the build changes scripts/check_pipeline.py, tests/test_pipeline_check.py, CLAUDE.md and work/148/request.md, none of them in TRIGGER or TRIGGER_DIRS)
 
@@ -1634,6 +3574,9 @@ Code follows 04 Files 1-4. Points where the build had to pick a form 04 does not
    - G5 (uo2 SURVIVED): the ADOPTS line for a full-clone walk error is unasserted. Suggested: add `ADOPTS: not checked (cutoff <c7> not in HEAD's history (squash/rebase or wrong SHA) (cutoff ...))` to test_cutoff_missing_in_full_repo_fails.
    - Crash-only a08, a46 (`_git` None mid-run) and a28, a29 (a failed-diff unit beside a valid adoption): fail loud (TypeError), not open; named for I1, no fixture asked.
 8. C5 (04: "delete CLAUDE.md"): scripts/mutants.py only replaces text, so C5 empties the file (anchor = whole file); the test fails on it (no `Code paths:` line). The "file absent" case itself is a FileNotFoundError in `read_text` (not run as a mutant).
+
+Round 2:
+9. Mutants split A + B (worker restarts; not a plan change). Part A (I2) was killed after 52 rows, so its output has a `BASE` line but no `ROWS` line. I paste it whole with its `Mutant base:` line and table, and give it no `Mutant rows:` marker, because a count is never typed (item 122). As a result `check_pipeline.py` prints `INCOMPLETE: 148 (... 05 has 8 'Mutant rows:' count line(s) and 9 'Mutant base:' count line(s) (item 124))`: item 124 pairs one rows marker with each base marker, and a killed run cannot meet that. To clear it, re-run part A's 52 rows (a01-a52, `/home/claude/scratchpad/i2-148-r2b-mdru0x0v/gen/rows.json` minus the chunk files) at b2025b0 to a complete output (with `ROWS`), and replace part A with that output. This round did not do that because the orchestrator said not to re-run. The per-row results are not in doubt: every row ran once to its RESTORED line, with BASE exit 0 | 152 ids.
 
 Changed-file count at the end of the round (after the build commit 649a9ed, before the log commit):
 ```
