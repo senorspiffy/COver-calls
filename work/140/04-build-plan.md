@@ -99,3 +99,153 @@ I read logs/recurring-issues.md first and checked this plan against each open or
 Also applied: RI-002 (every absent input blocks with a named text; the plugin never swallows an error, C2), RI-008 (plugin as a .py file under the 3.10/3.11 checks; no parent_mode), RI-009 (plugin, records and scratch creation under tmp or after every check, C4), RI-012 (no pytest text parsed), RI-015 (no `-I`; the plugin is copied, not imported, by the runner), RI-018 (C7 deselect only for the named known failure).
 
 Log fields: FIT WITH CHANGES | 3 files planned
+
+## Round 2 (2026-12-09, I1, after I3 FAIL round 1)
+Input: work/140/06-verification.md (Verdict FAIL r1, sent back to I1 and I2: Problems 1-4 for I1, Problem 5 for I2). I re-read this 04's round 1 above and 05: the survivor bullets (L2520-L2530), NOT LISTED (L2532-L2538), the clause table (L2697-L2711) and Deviations (L2716-L2730). I also re-read these at the checkout: scripts/mutants.py (docstring L1-L43, `_child_env` L164-L174, `_cap_problem` L196-L208, `_scratch_problem` L211-L220, `_make_scratch` L223-L232, `_read_record` L235-L265, `_base_record_verdict` L275-L286, `_row_verdict` L359-L391, `main` L418-L489, `_run_all` L492-L639); scripts/_mutants_rec.py L1-L32; tests/test_mutants.py (`_fixture` L54, `_main` L99, `test_b2r_row_exit_1_with_0_failed_is_error` L213-L225, `test_o_setup_refusals` L495-L583, `test_scratch_created` L735-L744, `_RECORD_SHAPES`/`test_read_record_shapes` L799-L825, `test_m3` L829-L842, `test_cap_hard_limit_runs` L866-L877, the mem tests L881-L913); scripts/conjuncts.py (the `--check` rule L53-L63, `EQUIV_RE` L81); work/148/04 round 2 (the form of this section); and logs/recurring-issues.md. No shell. Scratch dir (made by the orchestrator with mkdtemp, 2026-12-09 02:02 UTC): /tmp/scratch/i1-140-r2-cm2jd707. I did not use it and wrote no files there.
+
+Fit verdict (round 2): FIT WITH CHANGES. The scope is the same as round 1. Round 2 changes three files:
+- tests/test_mutants.py: the new fixtures.
+- scripts/_mutants_rec.py: the record path is read once, at pytest_configure (R2-C2).
+- scripts/mutants.py: the docstring only. Clause c4b is dropped (R2-C3).
+
+**No code line of scripts/mutants.py changes.** Every conjunct key of `_row_verdict`, `_base_record_verdict`, `_scratch_problem`, `_cap_problem` and `_read_record` therefore keeps its body-relative loc from 05 round 1, and so does every round 1 anchor. The body of `pytest_runtest_makereport` does not change either. Nothing under ccbot/ or config/ changes. The import block that item 141 owns (the `import`/`_spec` lines after the docstring) is not touched. No rule the person follows (001: slack, tolerance, cap) changes, so no rule text needs an update.
+
+**Base for round 2.** I2 builds on the HEAD of daily-fixes/2026-12-08: ec5dd97 or later, which holds build 7a8f58d, 05 and I3's 06. 05 gets a round 2 run section in the 148/05 form: `## Test output (round 2, pasted)` with `### Round 2 build` under it (items 098, 133). It names that HEAD sha.
+
+### Extra research (round 2)
+5. **junitxml keeps a teardown error on the call's testcase.** pytest's `_pytest/junitxml.py`, `LogXML.pytest_runtest_logreport`, has the comment "A passing call with a teardown error creates separate terminal reports, but JUnit XML keeps one testcase". The error goes on through `reporter.append_error(report)`, with the message `failed on teardown with "<reason>"` (https://docs.pytest.org/en/stable/_modules/_pytest/junitxml.html, read 2026-12-09). For a yield fixture that raises MemoryError after its yield, the row's junit therefore holds the same 2 ids as BASE, and test_t has status `error` (read_junit ranks the `error` tag first). So the unmutated row prints `ERROR (memory) | 0 failed of 2 ids`. Under T1 (hook skips teardown), the record has no memory entry, and the row falls through to `ERROR (1 errors) | 0 failed of 2 ids`. These two lines differ, so T1 is KILLED (R2-C1 F6).
+6. **Why sp05 survived.** The Python docs say "Paths of a same flavour are comparable and orderable" (https://docs.python.org/3/library/pathlib.html, General properties, read 2026-12-09). CPython orders same-flavour paths part by part. `path >= repo` is therefore True for a sibling whose last part sorts after `repo`, such as `<tmp>/zzz`. Every round 1 scratch fixture uses `afile`, `new`, `nope/sub` or `have`, and each of these sorts before `repo`, so none of them can tell `>=` from `==`. I2's mutant run is the measurement.
+7. **rv16, rv18, rv22 and rv24 are not equivalent for every input.** 05 L2530 gives the reason "a pytest exit 0 never comes with a failed id". I3 accepted that note as written. A conftest `pytest_sessionfinish` that sets `session.exitstatus` can still return exit 0 with failed ids. The fixture repo already uses that hook to force exit 1 (test_b2r L216-L220, measured). The bar from 146 R2-C3 is that "the reason must hold for every input the code can get at that line". On the input "rc 0, test_f failed", rv16 (drop `rc == 1`) and rv18 (`rc <= 1`) print `KILLED`, where the build prints `ERROR (exit 0 with 1 failed)`. That is a false kill, the RI-016 harm, so a fixture pins it (R2-C1 F8). rv19, rv25 and rv29 (`rc >= 1`) do hold. The line is reached only with rc in {0, 1}: timeout returns first, `rc not in (0, 1)` returns at +9, and `_run` returns None only on a timeout. On {0, 1}, `rc >= 1` is `rc == 1`.
+8. **E1 and the outer record (Problem 2).** At L15, `_write` reads `os.environ["MUTANTS_RECORD"]` on every write. I3's option is an autouse `monkeypatch.delenv("MUTANTS_RECORD")` in tests/test_mutants.py. That keeps each inner runner from inheriting the outer row's record. But in step 8 the outer pytest child is the process that runs those tests. With today's `_write`, a MemoryError report in that child during a test (setup or call, while the env var is deleted) would raise KeyError inside the plugin. The result would be an INTERNALERROR, so the row prints `ERROR (pytest exit 3)` instead of `ERROR (memory)`. That still fails closed, but the verdict is wrong. If `pytest_configure` reads the path once, the record cannot depend on what a test does to the environment (R2-C2).
+
+### R2-C1: fixtures for 06 Problems 1 and 3, plus research 7
+Every new test goes in tests/test_mutants.py, carries `@NO_GIT` unless it is a pure unit test, and uses only the existing helpers (`_fixture`, `_main`, `_setup_case`, `_head`, `_base`, `_expect`, `_row`, `FILES`, `P`, `HEX`, `SELECT`, `RESTORED`). The expected texts are derived by hand from the code lines named (item 119). I2 reports any measured difference as a Deviation and does not change the expected text to match.
+
+| Id | Test | Build | Expected (unmutated) | Kills |
+|---|---|---|---|---|
+| F1 | `test_base_record_verdict_sides[same, missing, extra, both]` (unit, no git) | Call `mutants._base_record_verdict({"collected": C, "memory": []}, B)`, where B maps `(classname, name)` to `"passed"`. Ids: x = `tests/test_a.py::test_x`, y = `...::test_y`, z = `...::test_z`. same: C [x, y], B {x, y}. missing: C [x, y], B {x}. extra: C [x], B {x, z}. both: C [x, y], B {x, z} | same `(None, [])`; missing `("ids differ from collection: -1 +0", ["MISSING tests.test_a::test_y"])`; extra `("ids differ from collection: -0 +1", ["EXTRA tests.test_a::test_z"])`; both `("ids differ from collection: -1 +1", ["MISSING tests.test_a::test_y", "EXTRA tests.test_a::test_z"])` | br04 (`_base_record_verdict/opnd@+8.2:drop`, legs extra), new hand row br5 (EXTRA side `set(base) - collected` -> `collected - set(base)`, legs extra and both) |
+| F2 | `test_scratch_existing_dir_used` | `have = tmp_path / "have"; have.mkdir()`; `_main(..., [_row("k1", "return 1", "return 2")], "--scratch", str(have))` | `_head(root) + [SELECT] + _base(root) + [k1 KILLED 1 failed of 6, "    FAILED tests.test_mod::test_f", RESTORED, "ROWS 1"]`, with **no** `SCRATCH created` line; exit 0; `have.is_dir()` and `list(have.iterdir()) == []` | sp10 (`_scratch_problem/opnd@+5.2:drop`: an existing dir is then refused as "not a directory"); also catches a `_make_scratch` that re-makes an existing dir and prints SCRATCH |
+| F3 | `test_o_setup_refusals[scratch_root]` (new case) | `extra = ("--scratch", str(root))` | the one line `SETUP: scratch {root} is inside the repo`; exit 2; `_worktrees(root) == 1` | sp02 (`_scratch_problem/opnd@+3.1:drop`). Under sp02 the root passes `_scratch_problem`, and the TemporaryDirectory is made inside the repo. L476 then refuses with the tmp dir's own path (`.../repo/tmpXXXX`), so the exact-text assert fails |
+| F4 | `test_scratch_created[new, zzz]` (the existing test, parametrized on the dir name; ids `new` and `zzz`) | `new = tmp_path / name` | as today for both ids: `SCRATCH created <resolved>` first, then the k1 lines; exit 0; the dir exists and is empty | sp05 (`_scratch_problem/cmp@+3.1:ge`: `<tmp>/zzz >= <tmp>/repo` is True, so the mutant refuses it as inside the repo; research 6) |
+| F5 | `_RECORD_SHAPES["collectedstr"] = '{"start": true}\n{"collected": "tests/a.py::t"}\n'` (added to the existing dict; test_read_record_shapes asserts None for every name except `good`) | as test_read_record_shapes | None (14 shapes: 13 None, `good` the dict) | rr20 (`_read_record/opnd@+28.1:drop`: each character of a str is a str, so the all-str test passes and the mutant returns a dict) |
+| F6 | `test_mem_teardown_phase` | `monkeypatch.setitem(FILES, "tests/test_memt.py", "import pytest\n\n\n@pytest.fixture\ndef td():\n    yield 1\n    pass  # td-end\n\n\ndef test_ok():\n    assert True\n\n\ndef test_t(td):\n    assert td == 1\n")`; `_main(root, tmp_path, capsys, [_row("td", "    pass  # td-end", "    raise MemoryError", file="tests/test_memt.py")], paths=("tests/test_memt.py",))` | `_head(root, ("tests/test_memt.py",)) + [re.escape("SELECT tests/test_memt.py")] + _base(root, n=2, passed=2, skipped=0) + [rf"td ERROR \(memory\) \| 0 failed of 2 ids \| ENV True {P}", re.escape("    MEMORY tests.test_memt::test_t"), f"RESTORED tests/test_memt\\.py sha256 {HEX}{{12}}", "ROWS 1"]`; exit 1 (research 5) | T1 (hook skips `call.when == "teardown"` -> `td ERROR (1 errors)`); closes docstring clause c3 for the teardown phase |
+| F7 | `cap_hard_below` (existing case) and `test_cap_hard_limit_runs[equal, infinity]`, switched to a new helper `_fake_getrlimit(monkeypatch, hard)`. It returns `(1, hard)` only when its argument `== resource.RLIMIT_AS`, returns `(resource.RLIM_INFINITY, resource.RLIM_INFINITY)` for any other resource, and appends each argument to a list `asked` that it returns | the same builds as today | the same lines and exit codes as today, plus `asked == [resource.RLIMIT_AS]` in all three | cc1 (`getrlimit(RLIMIT_AS)` -> `RLIMIT_DATA`). In cap_hard_below the mutant gets RLIM_INFINITY, so there is no refusal and the run goes on (more than 1 line). The `asked` assert fails in all three |
+| F8 | `test_row_exit_0_with_failed_is_error[k, nb]` (I1 addition, research 7) | `monkeypatch.setitem(FILES, "tests/conftest.py", "def pytest_sessionfinish(session, exitstatus):\n    session.exitstatus = 0  # hook-140\n")`. Row k: `_row("k1", "return 1", "return 2")` (test_f fails; it passed in BASE). Row nb: `_row("nb", "FLAG = False", "FLAG = True")` (test_flag runs and fails; it was skipped in BASE) | `_head(root, ("pkg/mod.py", "tests/conftest.py", "tests/test_mod.py", "tests/test_tab.py")) + [SELECT] + _base(root) + [rf"{rid} ERROR \(exit 0 with 1 failed\) \| 1 failed of 6 ids \| ENV True {P}", RESTORED, "ROWS 1"]`; exit 1. BASE is unchanged (exit 0, 5 passed, 1 skipped) | leg k: rv16 (`_row_verdict/opnd@+24.1:drop`) and rv18 (`cmp@+24.1:le`), both print KILLED. Leg nb: rv22 (`opnd@+26.1:drop`) and rv24 (`cmp@+26.1:le`), both print `ERROR (failed only ids not passed in BASE: tests.test_mod::test_flag)` |
+| F9 | `test_plugin_record_path_fixed_at_configure` (unit, no git) | `src = (REPO / "scripts" / "_mutants_rec.py").read_text(encoding="utf-8")`; `ns = {"__name__": "_mutants_rec_t"}`; `exec(compile(src, str(REPO / "scripts" / "_mutants_rec.py"), "exec"), ns)`. This writes no pyc, unlike an import. Then, with A = `tmp_path / "a.jsonl"` and B = `tmp_path / "b.jsonl"`: setenv MUTANTS_RECORD=A; `ns["pytest_configure"](None)`; delenv MUTANTS_RECORD; `ns["pytest_collection_finish"](SimpleNamespace(items=[SimpleNamespace(nodeid="t.py::a")]))`; setenv MUTANTS_RECORD=B; `ns["pytest_runtest_makereport"](SimpleNamespace(nodeid="t.py::a"), SimpleNamespace(excinfo=SimpleNamespace(value=MemoryError()), when="teardown"))`; the same call with `excinfo=None, when="call"`; the same call with `excinfo=SimpleNamespace(value=ValueError())` | each makereport call returns None; `A.read_text().splitlines() == ['{"start": true}', '{"collected": ["t.py::a"]}', '{"memory": "t.py::a", "when": "teardown"}']`; `not B.exists()` | G1 (new hand row: `_write` reads `os.environ["MUTANTS_RECORD"]` again; KeyError at collection_finish), T1 (teardown leg), pm01-pm05 directly (no runner child needed) |
+
+Notes on the table:
+- F1 is a unit test, not a runner case. A real EXTRA junit id (an id pytest reports but never collected) would need a conftest that builds a `TestReport` through `_pytest.reports`, which is private pytest API. `_base_record_verdict` is a pure function of (record, base), so a unit test pins both sides of `missing or extra` without depending on pytest internals. Round 1's runner cases (test_x, 6a) still pin the MISSING side end to end.
+- F4 changes one existing id: `test_scratch_created` becomes `test_scratch_created[new]` and `[zzz]`.
+- F7's `asked` list also guards any future second `getrlimit` call in `_cap_problem`.
+- F8 uses the conftest hook that test_b2r already uses with `= 1`. If I2 measures any exit other than 0 for leg k at the unmutated build (pytest 9.1.1), that is a finding to write back. It must not be re-pinned.
+
+### R2-C2: a test shape that kills E1 through the runner (06 Problem 2)
+1. **tests/test_mutants.py** gets a module-level autouse fixture:
+   ```
+   @pytest.fixture(autouse=True)
+   def _no_inherited_record(monkeypatch):
+       monkeypatch.delenv("MUTANTS_RECORD", raising=False)
+   ```
+   Its docstring says why: in step 8, this file runs inside a runner child whose MUTANTS_RECORD names the outer row's record, and an inner runner must never inherit it (C3). This is I3's suggested shape.
+2. **scripts/_mutants_rec.py**: `pytest_configure` reads `os.environ["MUTANTS_RECORD"]` once into a module global `_PATH` (`global _PATH`), and `_write` opens `_PATH`. The docstring line "writes JSON lines to $MUTANTS_RECORD" becomes "writes JSON lines to the file $MUTANTS_RECORD names when pytest_configure runs (read once, so a test that changes the variable cannot move or break the record)". The plugin still never catches an exception. A missing variable at configure is still a KeyError, which is a crash, so the row is ERROR (fail closed, C2). F9 pins this.
+3. **Trace under E1** (`env.setdefault("MUTANTS_RECORD", ...)`), with tests/test_mutants.py as the selection in step 8:
+   - Every test except test_m3 starts with MUTANTS_RECORD deleted, so setdefault sets the inner record exactly as the build does, and these tests pass.
+   - test_m3 sets `<tmp>/outer.jsonl`, and setdefault keeps it. The inner pytest sessions append to that file. The inner `_read_record(rec-base)` finds no file and prints `BASE ERROR (no collection record)`, and `outer.exists()` is True. So test_m3 fails.
+   - No inner session writes to the outer row's record. Its path was fixed at the outer child's configure, and the inner env no longer carries it. The outer record therefore has 1 start and 1 collected line.
+   - Expected row: `E1 KILLED | 1 failed of <N> ids` with `    FAILED tests.test_mutants::test_m3_inherited_record_env_is_replaced`.
+4. **Unmutated build in step 8.** Round 1's inner runs already assigned their own record, so no round 1 KILLED row changes because of the fixture.
+
+### R2-C3: docstring clauses c3 and c4b (06 Problem 3)
+- c3 ("any recorded phase (setup, call, teardown)") stays as written. Teardown is now pinned by F6 through the runner and by F9 in the plugin. Setup and call stay pinned by test_mem_setup_phase and test_mem_row_is_error_not_killed.
+- c4b is dropped (item 121). In the scripts/mutants.py docstring, "Each pytest child starts through an exec launcher that sets the limit and then execs pytest; the env-line and module-check children are not capped." becomes "Each pytest child starts through an exec launcher that sets the limit and then execs pytest." Reason: the clause states that something is not done, and no user of the runner relies on it. Pinning it would need a spy on `subprocess.run`, which every git call in the runner also goes through. The sentence that remains is pinned by test_r_source_pins (the launcher is in `pytest_cmd`) and test_cap_in_child. No code line changes.
+- In 05, I2's clause table re-lists c1-c10 with c4b removed, c3's teardown leg set to F6/F9, and c10 ("MUTANTS_RECORD always assigned, never inherited") set to test_m3 with E1 KILLED through the runner. There is also a new c11, "the record file is fixed at pytest_configure" (plugin docstring), pinned by F9.
+
+### R2-C4: S3, the equivalents, and the 05 form (06 Problem 4)
+- **S3** (`mkdir(exist_ok=True)` -> `mkdir(parents=True, exist_ok=True)`) is recorded as equivalent. 03 step 2's expectation (KILLED by scratch_noparent) fit 03's draft, where the parent test sat next to the mkdir. Under 04 C4's split, `_scratch_problem` refuses a missing parent (`parent does not exist`, L218-L219) before `main` calls `_make_scratch` (L466-L467). `parents=True` therefore never has a missing parent to make, for any `--scratch` value. S3 is a plan id, not a conjunct key, so it is not an `equivalent:` line. It is a table row whose Outcome is the one the runner prints, followed by the sentence "S3 equivalent: the parent is checked in _scratch_problem before _make_scratch runs (04 round 2 R2-C4)" (item 119). This is a Deviation from 03 step 2's expectation, decided here. It needs no R3 change, because 03's rule (last component only, parent must exist) holds and is pinned by scratch_noparent.
+- **Column-0 equivalents** in the round 2 run section, each on its own line, outside any fence, in the `EQUIV_RE` form (conjuncts.py L81). I2 may reword the reasons but must keep each key and a reason that holds for every input:
+  - `equivalent: _cap_problem/cmp@+10.1:gt on Linux resource.RLIM_INFINITY is -1 (measured 05 r1) and a real getrlimit returns -1 or a non-negative int, so hard > -1 is the same test as hard != -1`
+  - `equivalent: _row_verdict/cmp@+24.1:ge the line is reached only with rc in {0, 1} (timeout and rc not in (0, 1) return first; _run gives None only on timeout), and on {0, 1} rc >= 1 is rc == 1`
+  - `equivalent: _row_verdict/cmp@+26.1:ge same reason as cmp@+24.1:ge (rc in {0, 1} at this line)`
+  - `equivalent: _row_verdict/cmp@+28.1:ge same reason as cmp@+24.1:ge (rc in {0, 1} at this line)`
+- No other key gets an `equivalent:` line. rv16, rv18, rv22 and rv24 are expected KILLED by F8 (research 7), and br04, sp02, sp05, sp10 and rr20 by F1-F5. If one of them survives, that is a finding: I2 stops and writes it back. It does not become an `equivalent:` line.
+- **05 round 2 form** (Problem 5, for I2). `conjuncts.py --check` reads only the rows after the **last** `## Test output` heading (conjuncts.py L53-L57). The round 2 section must therefore hold the full mutant table, with one row per printed key for all six functions (83 keys at round 1; I2 copies the real count from `CONJUNCTS`), plus the four `equivalent:` lines above. Round 1's NOT LISTED reasons are repeated in that section, updated by br5 (the EXTRA-side binop now has a row), cc1 (now expected KILLED), and G1/T1 for `pytest_runtest_makereport` (T1 rows the `call.when` attribute, which round 1 did not row). `Mutant base:` and `Mutant rows:` are copied from the runner's BASE and ROWS lines (RI-006).
+
+### Tests and checks (round 2; I2 runs each with the item-107 env line, RI-015)
+1. `git diff dac02f1 <r2 build sha> -- scripts/mutants.py`: paste it. Compared with 7a8f58d, the only change is the c4b docstring sentence. Also paste `git diff 7a8f58d <r2 build sha> -- scripts/mutants.py | grep -c '^[-+][^-+]'`, which must equal the number of docstring lines changed and touch no line below the docstring. This shows that every round 1 anchor and key loc still holds.
+2. `python3.11 -m py_compile scripts/mutants.py scripts/_mutants_rec.py tests/test_mutants.py` exits 0 (RI-008). `find scripts tests -name '*.pyc' -newer <stamp>` prints nothing (F9 uses `exec(compile(...))`, not an import).
+3. `python3 -m pytest -q -p no:cacheprovider tests/test_mutants.py tests/test_safety.py`: all pass. Expected tests/test_mutants.py ids: round 1's 98, plus F1 4, F3 1, F4 +1 net, F2 1, F6 1, F8 2, F9 1 = 109. I2 copies the real figure.
+4. Mutants: re-run the whole row set at the round 2 build sha through scripts/mutants.py: `--paths tests/test_mutants.py`, default cap, no outer `ulimit`, and chunks of at most 4 rows as in round 1 (05 Deviations 7). Rows: one per conjunct key, using round 1's anchors unchanged (each must occur once at the new sha); the plan ids a1m, S1-S4, C1-C3, L1, L2, M1, M2, R1, D1, E1, P1, U1; round 1's hand rows nr1, br1, br2, br3, cc1, rr24, rr25, pm05; and the new hand rows:
+   - br5: in `_base_record_verdict`, `set(base) - collected` -> `collected - set(base)` on the `extra =` line.
+   - T1: in `_mutants_rec.py`, `isinstance(call.excinfo.value, MemoryError):` -> `isinstance(call.excinfo.value, MemoryError) and call.when != "teardown":`.
+   - G1: in `_mutants_rec.py` `_write`, `open(_PATH,` -> `open(os.environ["MUTANTS_RECORD"],`.
+
+   Every run needs BASE exit 0 and the same ids on every row (RI-016). E1 must print KILLED (R2-C2). A row that prints ERROR is not a kill.
+5. Compound checks: paste, whole and fenced, `conjuncts.py` for the six functions, each also with `--check work/140/05-build-report.md`. All six must exit 0 with the round 2 section in place.
+6. Full suite: `python3 -m pytest -q -p no:cacheprovider`. Expected: round 1's 1735 passed + 11, plus the 1 skip. The only failure should be `test_repo_pipeline_has_no_skipped_items` (the known `I3 FAIL: 122` / `LOOP LIMIT: 122` lines, plus 140's own in-progress lines). Paste the pytest line as printed.
+7. 6a/6b/numpy are not re-run. The runner's code lines do not change. The plugin change only moves where the path is read. The 6a shapes stay pinned as tests in check 3. I3 may re-run 6b.
+8. `python3 scripts/check_pipeline.py`: paste the line for 140.
+
+### Rule trace (round 2 additions)
+| 03 rule or 06 finding | Plan line, or DROPPED: <reason> |
+|---|---|
+| Decision 2: `-m +n` with MISSING **and** EXTRA lines (06 P1, br04) | F1 (legs extra, both); br04, br5 |
+| Decision 6: an existing `--scratch` dir is used, not refused, and gets no SCRATCH line (06 P1, sp10) | F2; sp10 |
+| Decision 6: `--scratch` equal to the repo root is "inside the repo" (06 P1, sp02) | F3 scratch_root; sp02 |
+| Decision 6: a sibling of the repo is not "inside", whatever it sorts to (06 P1, sp05) | F4 [zzz]; sp05 |
+| Step 3: `_read_record` "collected not a list of str" (06 P1, rr20) | F5 collectedstr; rr20 |
+| Decision 5: the inherited limit read is RLIMIT_AS (06 P1, cc1) | F7 `_fake_getrlimit` + `asked`; cc1 |
+| Decision 3 / docstring c3: teardown phase (06 P3, T1) | F6 (runner), F9 (plugin); T1 |
+| C3 / docstring c10: MUTANTS_RECORD never inherited, shown through the runner (06 P2, E1) | R2-C2 autouse delenv + test_m3; E1 KILLED |
+| C2: the plugin's record cannot be moved or broken by a test's env (research 8; I1 addition) | R2-C2 step 2; F9; G1 |
+| Docstring c4b "env-line and module-check children are not capped" (06 P3) | DROPPED: clause removed from the docstring (R2-C3); it states something that is not done, and nothing relies on it |
+| 03 step 2: S3 KILLED by scratch_noparent (06 P4) | R2-C4: S3 equivalent under C4's split, with the reason; 03's rule unchanged and pinned by scratch_noparent |
+| Kill logic (item 124 lines, listed keys): rc 0 with failed ids is never a kill (research 7; I1 addition) | F8 [k, nb]; rv16, rv18, rv22, rv24 |
+| Equivalents I3 accepted: cp07, rv19, rv25, rv29 | R2-C4 column-0 `equivalent:` lines |
+| 06 P5: every key re-run at the new sha, full table in the last run section | Tests and checks 4-5; R2-C4 05 form |
+| Missing input: MUTANTS_RECORD absent from the test env | autouse fixture (every test runs with it absent); F9 delenv leg |
+| Rule the person follows (001) | none changed; no rule text update |
+
+### Guardrail tests (round 2; replaces the round 1 block where they differ)
+- Feasibility: round 2 adds no filter or limit rule. The default cap's counts are unchanged: 8 of 8 (03), full-suite BASE 2 of 2 (05 Check 5, 06 6b), numpy BASE 1 of 1 (05 Check 4), all dated.
+- Missing inputs, added to round 1's list:
+  - MUTANTS_RECORD absent in a test (the autouse fixture) → every test in the file; set at configure and then removed → F9.
+  - collected value not a list → F5.
+  - an inherited limit for another resource → F7.
+- Compound checks: as round 1, with R2-C4 (the round 2 run section holds every key row and the four `equivalent:` lines).
+- Info rows: none new. Guard flags: none.
+- Mutant ids: a1m, S1, S2, S3, S4, C1, C2, C3, L1, L2, L3, V1, M1, M2, R1, D1, E1, P1, U1, the hand rows nr1, br1, br2, br3, br5, cc1, rr24, rr25, pm05, T1 and G1, and the conjunct-key rows. I2/I3 copy the count from the runner's ROWS lines (item 122).
+
+### Expected result (round 2)
+- tests/test_mutants.py gains F1-F9 and the autouse fixture. scripts/_mutants_rec.py reads the record path once. The scripts/mutants.py docstring loses c4b. All new tests pass on the unmutated build.
+- Mutants at the round 2 sha: BASE exit 0 in every run.
+  - These are now KILLED: br04, br5, sp02, sp05, sp10, rr20, cc1, rv16, rv18, rv22, rv24, E1, T1 and G1.
+  - S3 is recorded as equivalent, and cp07, rv19, rv25 and rv29 have column-0 `equivalent:` lines.
+  - Every other row is KILLED, as in round 1.
+- `conjuncts.py --check work/140/05-build-report.md` exits 0 for all six functions.
+- Full suite: round 1's passed + 11. The only failure is the known test_repo_pipeline_has_no_skipped_items.
+- No file under ccbot/ or config/ changes, and no code line of scripts/mutants.py changes.
+
+### Recurring issues checked (round 2)
+I re-read logs/recurring-issues.md on 2026-12-09 and checked this section against each OPEN or ESCALATED entry:
+- RI-001 (ESCALATED): no new filter or window rule. Every expected count in F1-F9 is traced by hand from named code lines, or from the junitxml source (research 5). The cap's dated counts are unchanged.
+- RI-007 (GUARDED since 2026-12-08, not open; checked anyway): this is a pipeline round. Nothing is committed by I1.
+- RI-014 (OPEN): every new runner case builds its own fixture repo, and F1 and F9 are unit tests. No command depends on clone depth.
+- RI-016 (OPEN): round 2 closes every 140-line survivor I3 named (br04, sp10, sp02/sp05, rr20, cc1, T1). It makes E1 killable through the runner and pins a false-kill path on the listed `_row_verdict` keys (F8). Mutants run only through scripts/mutants.py at the build sha.
+- RI-017 (OPEN): this section adds no HTML comment.
+
+Also checked (GUARDED):
+- RI-002: F8 shows a forced exit 0 with failed ids is ERROR, never KILLED. F9 shows the record path is never re-read, and a missing variable still crashes (fail closed).
+- RI-006: ROWS and BASE are copied, never typed.
+- RI-008: py_compile 3.11; F9 uses `exec(compile())`, so no pyc is written.
+- RI-012: no text matching is added.
+- RI-015: the env line goes on every run.
+- RI-018: the full suite's only failure is the known 122 line.
+
+Sources (round 2):
+- https://docs.pytest.org/en/stable/_modules/_pytest/junitxml.html (LogXML.pytest_runtest_logreport and append_error, read 2026-12-09)
+- https://docs.python.org/3/library/pathlib.html (General properties: same-flavour paths are orderable, read 2026-12-09)
+- work/140/06-verification.md Problems 1-5 (I3 measurements, chunks A-C)
+- work/140/05-build-report.md L2503-L2530 (E1 direct probe, survivors)
+- work/148/04-build-plan.md round 2 (the form) and 146 R2-C3 (the every-input bar for equivalents)
+
+Log fields: FIT WITH CHANGES | 3 files planned
