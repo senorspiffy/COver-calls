@@ -12,3 +12,4 @@ Things to look at:
 5. **RI-015 status line.** 05's guardrail line says "Stays GUARDED". Decide the wording on merge, and whether 131/137's three near misses are now closed (`-I` agent rule T11, mutants.py load T1-T3, wider-fixture check T6-T10/T12).
 6. **Suite on the branch.** Here it gave `1 failed, 1835 passed, 1 skipped`, and test_repo_pipeline_has_no_skipped_items is the only failure (122 LOOP LIMIT, 142-145 STUCK, RI-018). After this 06 and 07, 141 should leave the I3 FAIL list.
 7. **Not claimed:** the static check does not prove that any manual command obeyed I_FLAG_RULE (a text pin only). No rule the person follows (001) changes.
+A1 result: PASS (2026-12-09, logs/audit/2026-12-09-141.md)
