@@ -121,6 +121,7 @@ ALWAYS_SPAWNS = ("system", "popen", "spawn", "getoutput", "getstatusoutput", "ex
                  "spawnv", "spawnve", "spawnvp", "spawnvpe", "posix_spawn", "posix_spawnp")
 PY_FLAGS = frozenset("bBdEhiIOPqRsStuvVx?")   # CPython getopt.c SHORT_OPTS letters that take no value
 ISOLATE = frozenset("IE")
+SHELL_KEYS = ("shell", "executable")   # keywords that let a child run a program string (subprocess docs)
 
 
 def _fixture_scope(dec):
@@ -153,10 +154,31 @@ def _isolating(node):
     return s[:1] == "-" and bool(ISOLATE & set(itertools.takewhile(PY_FLAGS.__contains__, s[1:])))
 
 
-def _spawn_problem(call):
+def _argv(call, name):
+    """argv nodes of one ENV_SPAWNS call: the items of one literal list/tuple, else the parts as given (item 141)."""
+    parts = [*call.args, *(kw.value for kw in call.keywords if kw.arg == "args")]
+    if name == "create_subprocess_exec" or len(parts) != 1 or not isinstance(parts[0], (ast.List, ast.Tuple)):
+        return parts
+    return parts[0].elts
+
+
+def _sys_executable(node):
+    """True for the expression sys.executable, the one accepted argv[0] in a wider fixture (item 141)."""
+    return isinstance(node, ast.Attribute) and node.attr == "executable" and getattr(node.value, "id", None) == "sys"
+
+
+def _spawn_aliases(tree):
+    """{alias: name} for each `from <m> import <spawn name> as <alias>` anywhere in one module (item 141)."""
+    names = ENV_SPAWNS + ALWAYS_SPAWNS
+    return {a.asname: a.name for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) for a in n.names
+            if a.asname and a.name in names}
+
+
+def _spawn_problem(call, renamed):
     """None, or why one call in a wider fixture may start a child that writes bytecode (item 141)."""
     f = call.func
     name = f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", None)
+    name = renamed.get(name, name)
     if name in ALWAYS_SPAWNS:
         return "spawn with no env= parameter"
     if name not in ENV_SPAWNS:
@@ -164,7 +186,13 @@ def _spawn_problem(call):
     env = [kw.value for kw in call.keywords if kw.arg == "env"]
     if not env or not _child_env_call(env[0]):
         return "no env=child_env()"
-    if any(_isolating(n) for a in call.args for n in ast.walk(a)):
+    if name == "create_subprocess_shell" or any(kw.arg is None or kw.arg in SHELL_KEYS for kw in call.keywords):
+        return "shell, executable= or ** keyword"
+    argv = _argv(call, name)
+    rest = all(isinstance(n, ast.Constant) and isinstance(n.value, str) for n in argv[1:])
+    if not argv or not _sys_executable(argv[0]) or not rest:
+        return "argv not [sys.executable, str literals]"
+    if any(_isolating(n) for n in argv):
         return "-I or -E in argv"
     return None
 
@@ -172,14 +200,16 @@ def _spawn_problem(call):
 def _wider_spawns(source, name):
     """(`name:line fixture why` per flagged spawn, `name::fixture` per wider fixture) for one file (item 141)."""
     flagged, wider = [], []
-    for node in ast.walk(ast.parse(source)):
+    tree = ast.parse(source)
+    renamed = _spawn_aliases(tree)
+    for node in ast.walk(tree):
         if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             continue
         if "wider" not in [_fixture_scope(d) for d in node.decorator_list]:
             continue
         wider.append(f"{name}::{node.name}")
         for sub in ast.walk(node):
-            why = _spawn_problem(sub) if isinstance(sub, ast.Call) else None
+            why = _spawn_problem(sub, renamed) if isinstance(sub, ast.Call) else None
             if why:
                 flagged.append(f"{name}:{sub.lineno} {node.name} {why}")
     return flagged, wider
@@ -338,9 +368,10 @@ def _case(deco, body, params="", kind="def"):
 S, M, R, CE, PY = '@pytest.fixture(scope="session")', '@pytest.fixture(scope="module")', "subprocess.run", \
     "env=child_env()", "sys.executable"
 NO_CE, NO_ENV, I_ARGV = "no env=child_env()", "spawn with no env= parameter", "-I or -E in argv"
+SHELL, ARGV = "shell, executable= or ** keyword", "argv not [sys.executable, str literals]"
 SYNTH = [
     ("s1", S, f'{R}([{PY}, "-c", "1"])', "", "def", True, NO_CE),
-    ("s2", S, f'{R}([{PY}, "-B", "-Wignore::ImportWarning", "-c", "pI"], -1, {CE})', "", "def", True, None),
+    ("s2", S, f'{R}([{PY}, "-B", "-Wignore::ImportWarning", "-c", "pI"], {CE})', "", "def", True, None),
     ("s3", "@pytest.fixture(scope=pick)", f'{R}(["x"])', "", "def", True, NO_CE),
     ("s4", "@pytest.fixture(autouse=True)", f'{R}(["x"])', 'scope="session"', "def", False, None),
     ("s5", M, f'{R}([{PY}, "-I", "-c", "1"], {CE})', "", "def", True, I_ARGV),
@@ -359,12 +390,36 @@ SYNTH = [
     ("s17", "@pytest.mark.slow", f'{R}(["x"])', "", "def", False, None),
     ("s18", S, f'{R}(["x"])', "", "async def", True, NO_CE),
     ("s19", S, f'{R}(["x"], **kw)', "", "def", True, NO_CE),
+    ("s20", S, f'{R}(args=[{PY}, "-I", "-c", "1"], {CE})', "", "def", True, I_ARGV),
+    ("s21", S, f'{R}(cmd, {CE})', "", "def", True, ARGV),
+    ("s22", S, f'{R}([{PY}, "-c", "1"], {CE}, **kw)', "", "def", True, SHELL),
+    ("s23", S, f'{R}([exe, "-c", "1"], {CE})', "", "def", True, ARGV),
+    ("s24", S, f'{R}([sys.prefix, "-c", "1"], {CE})', "", "def", True, ARGV),
+    ("s25", S, f'{R}([a.b.executable, "-c", "1"], {CE})', "", "def", True, ARGV),
+    ("s26", S, f'{R}([{PY}, "-c", code], {CE})', "", "def", True, ARGV),
+    ("s27", S, f'{R}([{PY}, b"-I", "-c", "1"], {CE})', "", "def", True, ARGV),
+    ("s28", S, f'{R}({CE})', "", "def", True, ARGV),
+    ("s29", S, f'{R}(["sh", "-c", "python3 -I x.py"], {CE})', "", "def", True, ARGV),
+    ("s30", S, f'{R}("python3 -I x.py", shell=True, {CE})', "", "def", True, SHELL),
+    ("s31", S, f'asyncio.create_subprocess_exec([{PY}, "-c", "1"], {CE})', "", "def", True, ARGV),
+    ("s32", S, f'{R}([{PY}, "-c", "1"], -1, {CE})', "", "def", True, ARGV),
+    ("s33", S, f'{R}(({PY}, "-I", "-c", "1"), {CE})', "", "def", True, I_ARGV),
+    ("s34", S, f'asyncio.create_subprocess_shell("python3 -E x.py", {CE})', "", "def", True, SHELL),
+    ("s35", S, f'{R}([{PY}, "-c", "1"], executable="/bin/sh", {CE})', "", "def", True, SHELL),
+    ("s36", S, f'{R}([{PY}, "-c", "1"], shell=False, {CE})', "", "def", True, SHELL),
+    ("s37", S, f'{R}([{PY}, *rest], {CE})', "", "def", True, ARGV),
+    ("s38", S, f'{R}([{PY}, "-mIPython"], {CE})', "", "def", True, None),
+    ("s39", S, f'asyncio.create_subprocess_exec({PY}, "-c", "1", {CE})', "", "def", True, None),
+    ("s40", S, f'from subprocess import run as go; go([{PY}, "-c", "1"])', "", "def", True, NO_CE),
+    ("s41", S, 'from shlex import split as run; run(["x"])', "", "def", True, NO_CE),
+    ("s42", S, 'from subprocess import run; fns[0](["x"])', "", "def", True, None),
+    ("s43", S, 'from os import system as sh; sh("x")', "", "def", True, NO_ENV),
 ]
 
 
 @pytest.mark.parametrize("cid, deco, body, params, kind, wide, why", SYNTH, ids=[c[0] for c in SYNTH])
 def test_wider_spawn_check_flags_synthetic(cid, deco, body, params, kind, wide, why):
-    """141 T8: 15 of 19 synthetic fixtures flagged; s2, s4, s6, s17 not."""
+    """141 T8: a row with a why is flagged with it; a row with None is not."""
     src = _case(deco, body, params, kind)
     assert _wider_spawns(src, cid) == ([f"{cid}:6 fx {why}"] if why else [], [f"{cid}::fx"] if wide else [])
 
@@ -372,6 +427,7 @@ def test_wider_spawn_check_flags_synthetic(cid, deco, body, params, kind, wide, 
 def test_spawn_tables():
     """141 T9: the four tables pinned whole; a repeated keyword does not compile (env holds at most one item)."""
     assert PY_FLAGS == frozenset("bBdEhiIOPqRsStuvVx?") and ISOLATE == frozenset("IE")
+    assert SHELL_KEYS == ("shell", "executable")
     assert set(ALWAYS_SPAWNS) >= {n for n in dir(os) if n.startswith(("exec", "spawn", "posix_spawn"))} | {"system",
                                                                                                         "popen"}
     assert ENV_SPAWNS == ("run", "Popen", "call", "check_call", "check_output", "create_subprocess_exec",
@@ -393,3 +449,27 @@ def test_wider_fixtures_use_child_env():
     assert sorted(wider) == ["tests/conftest.py::runs", "tests/conftest.py::synth_a", "tests/test_realtest.py::bac",
                              "tests/test_realtest.py::data_root", "tests/test_report.py::infeasible_csv",
                              "tests/test_report.py::quick"]
+
+
+@pytest.mark.parametrize("expr, want", [
+    ('"-I"', True),
+    ('"-E"', True),
+    ('"-IB"', True),
+    ('"-BE"', True),
+    ('"-Ec"', True),
+    ('"-cI"', False),
+    ('"-mIPython"', False),
+    ('"-WE"', False),
+    ('"-XI"', False),
+    ('"-B"', False),
+    ('"pI"', False),
+    ('"-Wignore::ImportWarning"', False),
+    ('"-"', False),
+    ('b"-I"', False),
+    ("1", False),
+    ("x", False),
+    ("sys.executable", False),
+], ids=[f"i{i}" for i in range(1, 18)])
+def test_isolating_table(expr, want):
+    """141 T12: an option cluster holds I/E only before a value-taking letter (c, m, W, X); in-text negatives."""
+    assert _isolating(ast.parse(expr, mode="eval").body) is want

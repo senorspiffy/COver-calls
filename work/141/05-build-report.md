@@ -1,5 +1,6 @@
 # 05 Build report - 141
 Scratch dir: /tmp/scratch/i2-141-r1-6hgrcqk8
+Scratch dir: /tmp/scratch/i2-141-r2-nqml85h7
 ## Changes made (file: what changed)
 - scripts/mutants.py: the probe_guardrails load (old L59-63) is now 04 Files 1 word for word: `_PG_PATH`, `spec_from_file_location`, `module_from_spec`, `exec(compile(_PG_PATH.read_bytes(), str(_PG_PATH), "exec", dont_inherit=True), _pg.__dict__)`, then the unchanged `junit_key, read_junit, JunitError = ...` line. The docstring paragraph "The repo's working files are never opened for writing ..." gets the last sentence "probe_guardrails.py is loaded with the builtin compile, so the runner reads and writes no `.pyc` of it (item 141)." No other line changed.
 - tests/conftest.py: `import os`; new `child_env(**extra)` returning `{**os.environ, **extra, "PYTHONDONTWRITEBYTECODE": "1"}` (guard set last, C5), placed above the 137 comment block; 03 step 5's two sentences appended word for word to the comment above `no_child_bytecode` (the comment still sits directly above that fixture).
@@ -78,7 +79,10 @@ Full suite (04 Runs 2), from the repo root at the build commit 37af812 (the chec
 FAILED tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items
 1 failed, 1794 passed, 1 skipped in 319.18s (0:05:19)
 ```
+Round 1's `Suite:` line (moved into this fence in round 2, item 082):
+```
 Suite: 1 failed, 1794 passed, 1 skipped in 319.18s (0:05:19)
+```
 
 The one failure is `test_repo_pipeline_has_no_skipped_items`. Its check_pipeline listing (grep of the `E` lines) shows `I3 FAIL: 122`, `A1 FAIL: none`, `LOOP LIMIT: 122 (round 4: I2, I3; no ... line in request.md for round(s) 4; item 130)`, `INCOMPLETE: 141 (no log line for I2; 05 has no 'Mutant rows:' line (item 122); 05 has no 'Mutant base:' line (item 124))`, `UNTRACKED CHANGE: none`, `SKIPPED: none`. The 122 lines are the known person-parked failure (item 071, RI-018: expected, not a defect of this build); the 141 line is this item's own in-progress state at the build commit (this part of 05 adds both markers; the I2 log line follows). tests/test_mutants.py (which loads mutants.py in process) and tests/test_safety.py pass.
 
@@ -1351,6 +1355,65 @@ UNTRACKED CHANGE: none
 SKIPPED: none
 ```
 The 122 lines are the known parked item (item 071); `INCOMPLETE: 141 (no log line for I2)` closes with the I2 log line written after this file.
+
+## Test output (round 2, pasted)
+
+### Round 2 build
+Send-back: work/141/06-verification.md round 1 (I3 FAIL, 92bdbb8), Problems 1-4; plan: work/141/04-build-plan.md `## Round 2 (I1, 2026-12-09)` (I1, FIT WITH CHANGES | 2 files planned, 8e54b5a). Branch daily-fixes/2026-12-08, HEAD at round 2 start `8e54b5a0fed137f6e296334d280cb5af42fba3d7`. Scratch dir (mkdtemp, prefix `i2-141-r2-`, dir /tmp/scratch): `/tmp/scratch/i2-141-r2-nqml85h7`. Nothing under ccbot/, config/, scripts/, .claude/ or templates/ changes.
+
+Environment (RI-015, item 107). The pyc dir was made by the same mkdtemp command (prefix `pyc-`) inside the scratch dir; every python3/pytest/conjuncts/mutants command of this round below carried both variables:
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-141-r2-nqml85h7/pyc-6ms6l1il python3 -c 'import sys; print(sys.dont_write_bytecode, sys.pycache_prefix)'
+True /tmp/scratch/i2-141-r2-nqml85h7/pyc-6ms6l1il
+```
+(One earlier command of this round, the first `pytest tests/test_stale_bytecode.py` after the edits, ran with `PYTHONDONTWRITEBYTECODE=1` but before this pyc dir existed; it wrote no pyc. No command of this round ran without `PYTHONDONTWRITEBYTECODE=1`.)
+
+Changes (exactly 04 round 2 Files 1-2; the code blocks were pasted byte for byte from 04, none adjusted):
+- tests/test_stale_bytecode.py: `SHELL_KEYS = ("shell", "executable")` with its comment after `ISOLATE`; new helpers `_argv`, `_sys_executable`, `_spawn_aliases` between `_isolating` and `_spawn_problem`; `_spawn_problem(call, renamed)` and `_wider_spawns` replaced by 04's text; `_fixture_scope`, `_child_env_call`, `_isolating` and the four tables unchanged. `SHELL, ARGV = ...` next to `NO_CE, NO_ENV, I_ARGV`. SYNTH: s2 loses `-1` (body now `R([PY, "-B", "-Wignore::ImportWarning", "-c", "pI"], CE)`); rows s20-s43 added with 04 T8's bodies and whys (s41-s43 written as plain strings, since they hold no `{}` field; s40 keeps the f-string for `{PY}`). T8 docstring "141 T8: a row with a why is flagged with it; a row with None is not." T9 gains `assert SHELL_KEYS == ("shell", "executable")`. New T12 `test_isolating_table[i1..i17]` with 04's 17 rows and `assert _isolating(ast.parse(expr, mode="eval").body) is want`.
+- tests/conftest.py: comment only. The sentence "It accepts only argv [sys.executable, <str literals>] with no shell=, executable= or ** keyword, and it does not read what that child program runs (item 141 round 2)." follows "...not a helper that spawns (item 141)." word for word, wrapped as `# ` lines of 91, 114 and 34 characters (the lines above are at most 116). No code change.
+
+Limit (round 2, copied word for word from 04 round 2; replaces round 1's Limit): a text pin proves the sentence exists, not that a manual command obeyed it. The static check reads spawn calls written inside a wider fixture's own def only, not fixture -> helper -> subprocess. It matches a spawn by its last name or a `from ... import ... as` alias of it; a spawn bound by assignment, `functools.partial` or `getattr` is not matched, because following a value through names is data flow that a per-call AST check cannot see. For a matched spawn it accepts only env=child_env(), argv `[sys.executable, <str literals>...]` and no shell=, executable= or ** keyword; it does not read what that child program then runs (its -c code, script or modules), the same reach as the helper limit. multiprocessing and concurrent.futures process pools are not listed: their child command line copies the parent's -B, -I and -E through subprocess._args_from_interpreter_flags (multiprocessing/spawn.py get_command_line), so their children write bytecode only when the parent does.
+
+Connectivity (round 2):
+- [x] every new function/rule is used: `_spawn_aliases` is called by `_wider_spawns` (its map passed to `_spawn_problem`); `_argv` and `_sys_executable` by `_spawn_problem`; `SHELL_KEYS` by `_spawn_problem` and pinned in T9; `SHELL`, `ARGV` by SYNTH rows; T12 calls `_isolating`.
+- [x] inputs/outputs: inputs are synthetic sources (T8, T12) and the tests/ tree (T10); outputs are pytest pass/fail and the T10 printed list (below).
+- [x] every branch ends in a defined result: `_spawn_problem` returns one of five reasons or None on every path; an unknown argv shape (Name, Starred, non-str element, missing argv, extra positional, `args=` plus a positional) is refused with `argv not [sys.executable, str literals]`; `shell=`/`executable=`/`**`/`create_subprocess_shell` refused with `shell, executable= or ** keyword`; an alias of a non-spawn name keeps its written name (s41 flagged).
+- [x] no leftover TODOs or unused files. Missing-data grep: `grep -rnE "<pattern>" ccbot/ | wc -l` printed `38`; `git diff --stat HEAD -- ccbot/ config/` printed nothing (exit 0), so 0 new or changed hits. `git diff -U0 HEAD -- tests | grep '^+' | grep -nE "<pattern>|: (float|int) = [0-9]|TODO|FIXME"` printed nothing (`grep exit 1`). `git diff -U0 HEAD -- tests | grep '^+' | grep -nE "[^-=!<>]\s(<|>)\s"` printed nothing (`cmp grep exit 1`): no `<`/`>` test that could pass on NaN; no dataclass field.
+
+Run 2 selection (04 round 2 Runs: as round 1 Runs 2, plus `isolating_table`), before the build commit:
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-141-r2-nqml85h7/pyc-6ms6l1il python3 -m pytest -q -p no:cacheprovider tests/test_stale_bytecode.py tests/test_pipeline_check.py -k "stale or child_env or i_flag or bytecode or env_fact or isolating_table"
+........................................................................ [ 77%]
+.....................                                                    [100%]
+93 passed, 845 deselected in 4.55s
+```
+93 = round 1's 52 + 24 (s20-s43) + 17 (i1-i17). T10 list and T4 params (`-rA`, filtered by `grep -E "wider fixtures|PASSED|SKIPPED|FAILED|passed"`):
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-141-r2-nqml85h7/pyc-6ms6l1il python3 -m pytest -q -p no:cacheprovider -rA tests/test_stale_bytecode.py -k "wider_fixtures_use_child_env or isolated_cli_guard"
+wider fixtures: ['tests/conftest.py::runs', 'tests/conftest.py::synth_a', 'tests/test_realtest.py::bac', 'tests/test_realtest.py::data_root', 'tests/test_report.py::infeasible_csv', 'tests/test_report.py::quick']
+PASSED tests/test_stale_bytecode.py::test_isolated_cli_guard[current]
+PASSED tests/test_stale_bytecode.py::test_isolated_cli_guard[oldest]
+PASSED tests/test_stale_bytecode.py::test_wider_fixtures_use_child_env
+3 passed, 86 deselected in 0.57s
+```
+Feasibility (RI-001): the same 6 wider fixtures, 0 flagged (T10 passes with `flagged == []`), so the new refusals fire on no real fixture; each new refusal fires on its synthetic row (T8 s20-s43 pass, `grep -cE "^PASSED"` over `-rA -k "flags_synthetic or isolating_table"` printed `60` = 43 + 17). I3's shapes: k1 = s20, k2 = s30, k3 = s34, k5 = s5 flagged; k4 = s38 not flagged (all pass as written).
+
+Python 3.10/3.11 (Runs 3): `which python3.10` printed nothing; `which python3.11` printed `/usr/bin/python3.11`; `tests/test_safety.py::test_every_py_compiles_on_oldest_python` passed (`PASSED tests/test_safety.py::test_every_py_compiles_on_oldest_python`, `1 passed, 8 deselected in 0.26s`). T4[oldest] RAN and passed (above). No py_compile was run. Done line and red run not repeated (04 round 2: scripts/mutants.py unchanged since 37af812).
+
+Compound checks (04 round 2 Guardrail tests), lister output before the build commit (the build commit holds these same bytes; the re-run at the build sha, with `--check`, follows in the mutants part). CONJUNCTS printed vs I1's predictions: `_fixture_scope` 12 (12), `_child_env_call` 5 (5), `_isolating` 7 (7), `_argv` 10 (10), `_sys_executable` 6 (6), `_spawn_aliases` 5 (5), `_spawn_problem` 29 (29), `_wider_spawns` 4 (4). Every printed key is a key in 04's tables and every 04 key is printed; NOT LISTED counts equal 04's predictions (`_argv` other-call 2, subscript 2, int-constant 3; `_sys_executable` other-call 2; `_spawn_aliases` other-call 2, binop 1; `_spawn_problem` other-call 12, subscript 3, int-constant 3; `_wider_spawns` other-call 10). No mismatch, so nothing goes back to I1.
+
+File count (item 123), this round, before the build commit:
+```
+$ env -u GIT_LITERAL_PATHSPECS git status --porcelain --no-renames -uall -- ':/' ':!/work' ':!/logs'; echo "git exit $?"
+ M tests/conftest.py
+ M tests/test_stale_bytecode.py
+git exit 0
+$ env -u GIT_LITERAL_PATHSPECS git status --porcelain --no-renames -uall -- ':/' ':!/work' ':!/logs' | grep -c .
+2
+```
+Both listed paths are this round's own edits; 2 equals 04 round 2's "2 files planned".
+
+Build part written before the build commit; the full suite, compound checks, mutants and check_pipeline follow it (items 053/124).
 
 ## Real-data effect (diff_reports output, pasted)
 not required (`git diff --stat HEAD` lists .claude/agents/a1-auditor.md, .claude/agents/i2-builder.md, .claude/agents/i3-verifier.md, scripts/mutants.py, tests/conftest.py, tests/test_pipeline_check.py, tests/test_stale_bytecode.py; nothing under ccbot/, config/ or data/real/)

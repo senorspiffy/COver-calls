@@ -30,7 +30,9 @@ def child_env(**extra):
 # A child started with -I or -E ignores it. It only stops writing: an existing pyc is still read
 # (RI-015; tests/test_stale_bytecode.py). A session/module/class/package fixture runs before this function fixture,
 # so a child it starts must use env=child_env() (static test in tests/test_stale_bytecode.py). That test sees direct
-# calls in the fixture body only, not a helper that spawns (item 141).
+# calls in the fixture body only, not a helper that spawns (item 141). It accepts only argv
+# [sys.executable, <str literals>] with no shell=, executable= or ** keyword, and it does not read what that child
+# program runs (item 141 round 2).
 @pytest.fixture(autouse=True)
 def no_child_bytecode(monkeypatch):
     monkeypatch.setenv("PYTHONDONTWRITEBYTECODE", "1")
