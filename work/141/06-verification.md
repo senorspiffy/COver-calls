@@ -1,7 +1,8 @@
 # 06 Verification - 141
-Verdict: FAIL (round 1; earlier rounds: none)
-Sent back to: I1 I2
+Verdict: PASS (round 2; earlier rounds: FAIL round 1)
+Sent back to: none
 Scratch dir: /tmp/scratch/i3-141-r1-5x1p4gll
+Scratch dir: /tmp/scratch/i3-141-r2-2hmmicb6
 
 Round 1 (I3, 2026-12-09 UTC). Inputs: work/141/request.md, 01-05, logs/recurring-issues.md, templates/verification.md. Head checked: 3b1fd73 (build 37af812 + I2's 05 and log line; `git diff --stat 37af812 3b1fd73` lists only logs/implementation/2026-12-09.md and work/141/05-build-report.md). All my runs are in my own worktree `/tmp/scratch/i3-141-r1-5x1p4gll/wt` of 3b1fd73 (and two throw-away worktrees of 37af812 and b9367d8 for the Done line, removed after). I ran no `git stash`.
 
@@ -473,3 +474,621 @@ Sent back to I1 and I2 (round 1). No 07 is written.
 - I1: Problem 3. Add negatives for a value-taking letter before I/E (`-mIPython`, `-WE`, `-XI`, `-cI`), so that p3 (`PY_FLAGS.__contains__` -> `str.isalpha`) is KILLED.
 - I2: Problem 4. Rebuild per the revised 04. Re-run all conjunct keys of the changed helpers and the new rows through scripts/mutants.py at the new sha, with the `--check` runs on the new 05.
 Everything else checks out and needs no change: mutants.py load (Done line 1 -> 0), child_env, T1-T11, and I_FLAG_RULE (wording accurate, byte-equal to 03, pinned once in i2/i3/a1 right after BYTECODE, 0 in run-item.md).
+
+## I1 audit (round 2)
+Round 2 (I3, 2026-12-09 UTC). Inputs: 04 `## Round 2 (I1, 2026-12-09)`, 05 `## Test output (round 2, pasted)`, the code at 09546bc (build) and 4cc9762 (head, build + 05 + I2 log line; `git diff --stat 09546bc 4cc9762` lists only logs/implementation/2026-12-09.md and work/141/05-build-report.md), logs/recurring-issues.md. All runs are in my own worktree `/tmp/scratch/i3-141-r2-2hmmicb6/wt` of 4cc9762. I ran no `git stash`.
+- Problem 1 (`args=`): closed. `_argv` reads one literal list/tuple given as the first positional or as `args=`, sourced to the Popen signature (R2-1). s20 is my k1 and is flagged `-I or -E in argv` (probe below). My mutant k1m (`args=` dropped from `parts`) is KILLED by s20 alone.
+- Problem 2 (shell strings): closed with fix (a), fail closed. `create_subprocess_shell`, any `shell=` (even False), `executable=` and `**` are refused (s22, s30, s34, s35, s36). k2 = s30 and k3 = s34 are flagged. The added argv rule (`[sys.executable, <str literals>...]` only) is a second barrier: with the whole shell line disabled (my k23m), s30 and s34 are still flagged, now with the argv reason. So k23m is killed by the reason text, not by a fail-open. Both refusals are narrowings of 03 step 6 (fail closed), and each is sourced (R2-1: `executable` replaces the program, `shell`/`executable` can be positional, hence s32).
+- Problem 3 ("takes no value"): closed. T12 i6-i9 (`-cI`, `-mIPython`, `-WE`, `-XI`) and s38 (k4) are the in-text negatives. My p3 (`PY_FLAGS.__contains__` -> `str.isalpha`) is now KILLED by i6, i7, i8, i9 and s38, the same set as I2's hp1.
+- I1's own addition (spawn aliases, beyond my asks), checked: `_spawn_aliases` maps `from <m> import <spawn name> as <alias>` to the spawn name. It is not an unsourced widening of scope: it is the same per-call name matching as round 1's C3, applied to a rename, and it can only make the check stricter or keep it the same. An alias whose target is not a spawn name is not mapped, so the written name is still checked (s41). I probed reverse and cross aliases (x5: `from subprocess import run as create_subprocess_exec`, then an `-I` argv) and a module alias (x1: `import subprocess as sp`): all flagged. I found no alias shape that turns a flagged call into an accepted one, because the map's values are all spawn names and every spawn name is checked. The real-tree claim (only `from ccbot import ... realtest as rt`, not a spawn) holds: T10 still lists the same 6 wider fixtures with flagged == [].
+- The Limit paragraph is honest. I probed each shape it names as out of scope, only to confirm it is unflagged as stated: assignment (L1), `functools.partial` (L2), `getattr` (L3), fixture -> helper (L4), and an `-I` inside the child's `-c` code (L5). All five give `[]`. A `multiprocessing.Pool` (L6) is not flagged, and its stated reason holds on 3.13: `subprocess._args_from_interpreter_flags()` prints `['-B']` under PYTHONDONTWRITEBYTECODE=1 and `['-B', '-I', '-X', 'pycache_prefix=...']` under `-I -B -X pycache_prefix`, and `multiprocessing.spawn.get_command_line` calls it (`True`). The Limit says what the check does not see. It claims no reach it lacks.
+- Rule trace (round 2): every 06 r1 problem and the alias addition has a plan line, tests and named killers. No 03 decision is reversed.
+
+## I2 audit (round 2)
+- Line by line: each of the 4 fenced code blocks in 04 round 2 (SHELL_KEYS, the three helpers, `_spawn_problem`, `_wider_spawns`) appears byte for byte in tests/test_stale_bytecode.py at 4cc9762 (my script: `1 lines: True`, `18 lines: True`, `21 lines: True`, `16 lines: True`). `git diff 37af812 09546bc -- tests/` shows only those blocks, `SHELL, ARGV`, the s2 body without `-1`, s20-s43 with 04's bodies and whys, the T8 docstring, the T9 SHELL_KEYS assert and T12 i1-i17 with 04's table. The conftest.py change is the 04 sentence as a comment only (`grep -c 'It accepts only argv'` = 1). Nothing under ccbot/, config/, scripts/ or .claude/ changed (2 files, as 04 planned).
+- The Limit paragraph in 05 equals 04's, byte for byte (script: `05 Limit == 04 Limit: True`).
+- Connectivity re-done: `_spawn_aliases` is called by `_wider_spawns`; `_argv`, `_sys_executable` and SHELL_KEYS by `_spawn_problem`; SHELL_KEYS is pinned in T9; SHELL/ARGV are used by SYNTH; T12 calls `_isolating`. No TODO.
+- Mutant evidence in 05 round 2: 29 ROWS lines add up to 114 (awk over 05 from the round 2 heading), 114 runner lines read KILLED, 0 SURVIVED or ERROR. BASE lines, quoted in prose: 28 x `BASE exit 0 | 89 ids | 09546bc12e10 | 89 passed, 0 skipped` and 1 x `BASE exit 0 | 1 ids | 09546bc12e10 | 1 passed, 0 skipped`. 09546bc holds the build and 05's round 2 build part (item 053/124). I re-ran 4 of I2's rows (`_argv/cmp@+2.1:ne` = ar01, `_spawn_problem/opnd@+12.4:drop` = sp17, hp2, hk2) at 4cc9762. Each gave the same failed set as 05 (8 ids starting s10, s13 / s30 s35 s36 / i4 / test_spawn_tables s30 s36).
+- Grep reasons in 05: the missing-data grep gives 38 in ccbot/, unchanged; the `+`-line greps on tests/ print nothing. Agreed: the build compares AST nodes and strings only.
+- Data-hole edges (absent inputs): no argv (s28), argv a Name (s21) or Starred (s37), a non-literal element (s26), a bytes element (s27), a `**` keyword (s22) and an extra positional (s32) are all flagged. None is read as a pass.
+- RI-012 / item 059: `_isolating` classifies argv text; T12 holds the in-text negatives (`pI`, `-Wignore::ImportWarning`, `-cI`, `-mIPython`, `-WE`, `-XI`). Present.
+- Item 062: not a simulator. N/A. Rule the person follows (001): none changed.
+- BUG check (step 3): fix and guardrail were confirmed in round 1 (Done line 1 pyc -> 0, M1 and p1 KILLED). scripts/mutants.py is unchanged since 37af812 (`git diff --stat 37af812 4cc9762 -- scripts/` is empty), so that evidence stands; the round 2 change only widens the static guardrail. The guardrail would catch the round 1 fail-open shapes: k1, k2, k3 are flagged now, and their mutants are KILLED (run A).
+- Deviations: none in round 2. The conftest wrap and plain strings for s41-s43 do not change the text.
+
+## Tests re-run (round 2)
+Scratch dir for this round: `/tmp/scratch/i3-141-r2-2hmmicb6` (mkdtemp, prefix `i3-141-r2-`, dir /tmp/scratch). The pyc dir was made by the same mkdtemp command, prefix `pyc-`, inside it. Every pytest, mutants.py, conjuncts.py, check_* command and every probe below carried both variables. The two commands that ran without them were the two `python3 -c 'import tempfile ...'` mkdtemp calls, which import only the standard library. The one `-I` command carried `-B -X pycache_prefix=<pyc dir>`. After every run, `find wt -name '*.pyc' | wc -l` printed 0 and `git status --porcelain` in the worktree printed 0 lines.
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-141-r2-2hmmicb6/pyc-qgy4w2ol python3 -c 'import sys; print(sys.dont_write_bytecode, sys.pycache_prefix)'
+True /tmp/scratch/i3-141-r2-2hmmicb6/pyc-qgy4w2ol
+```
+
+check_handoff (re-run by me, exit 0):
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-141-r2-2hmmicb6/pyc-qgy4w2ol python3 scripts/check_handoff.py 141; echo "exit $?"
+sources count (unique URLs in 01-research.md): 12
+fact-check rows: 55
+totals line: 55 rows -> 49 as-is, 4 fixed, 2 removed
+PASS
+exit 0
+```
+
+Targeted tests (04 round 2 selection, `-rA` filtered by `grep -E "wider fixtures|SKIPPED|FAILED|passed|failed|isolated_cli"`):
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-141-r2-2hmmicb6/pyc-qgy4w2ol python3 -m pytest -q -p no:cacheprovider -rA tests/test_stale_bytecode.py tests/test_pipeline_check.py -k "stale or child_env or i_flag or bytecode or env_fact or isolating_table"
+wider fixtures: ['tests/conftest.py::runs', 'tests/conftest.py::synth_a', 'tests/test_realtest.py::bac', 'tests/test_realtest.py::data_root', 'tests/test_report.py::infeasible_csv', 'tests/test_report.py::quick']
+PASSED tests/test_stale_bytecode.py::test_isolated_cli_guard[current]
+PASSED tests/test_stale_bytecode.py::test_isolated_cli_guard[oldest]
+93 passed, 845 deselected in 4.69s
+```
+Feasibility (RI-001): 6 wider fixtures, 0 flagged, the same as round 1 and 05. `which python3.10` prints nothing, and `which python3.11` prints /usr/bin/python3.11, so T4[oldest] ran on 3.11.
+
+Python >= 3.10 (items 027, 032): ran on python3.11, not skipped.
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-141-r2-2hmmicb6/pyc-qgy4w2ol python3 -m pytest -q -p no:cacheprovider -rA tests/test_safety.py -k oldest
+PASSED tests/test_safety.py::test_every_py_compiles_on_oldest_python
+1 passed, 8 deselected in 0.22s
+```
+
+Full suite, my worktree of 4cc9762, 08:09:45 to 08:15:25 UTC (tail):
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-141-r2-2hmmicb6/pyc-qgy4w2ol python3 -m pytest -q -p no:cacheprovider
+=========================== short test summary info ============================
+FAILED tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items
+1 failed, 1835 passed, 1 skipped in 340.44s (0:05:40)
+```
+This is the same count as 05's round 2 `Suite:` line. The one failure is test_repo_pipeline_has_no_skipped_items. Its E lines are `I3 FAIL: 122, 141` (141 is waiting for this round's 06), `LOOP LIMIT: 122`, `STUCK: 142, 143, 144, 145`, `INCOMPLETE: none`, `UNTRACKED CHANGE: none` and `SKIPPED: none`. None of these is a defect of this build (item 071, RI-018). The skip is tests/test_calendar.py:110 (`could not import 'exchange_calendars'`).
+
+Static-check probes, no mutation: `_wider_spawns(_case(S, body), id)` imported from tests/test_stale_bytecode.py at 4cc9762, with S = `@pytest.fixture(scope="session")`. k1-k5 are my round 1 probes. L1-L6 are the Limit's out-of-scope shapes, probed only to confirm they are unflagged as stated. x1-x7 are extra shapes, all expected to be flagged.
+```
+$ cd tests && PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-141-r2-2hmmicb6/pyc-qgy4w2ol python3 - <<'EOF'   # bodies below
+k1 subprocess.run(args=[sys.executable, "-I", "-c", "1"], env=child_env())
+k2 subprocess.run("python3 -I x.py", shell=True, env=child_env())
+k3 asyncio.create_subprocess_shell("python3 -E x.py", env=child_env())
+k4 subprocess.run([sys.executable, "-mIPython"], env=child_env())
+k5 subprocess.run([sys.executable, "-I"], env=child_env())
+L1-assign go = subprocess.run; go([sys.executable, "-I"], env=child_env())
+L2-partial go = functools.partial(subprocess.run, env=child_env()); go([sys.executable, "-I"])
+L3-getattr getattr(subprocess, "run")([sys.executable, "-I"], env=child_env())
+L4-helper helper([sys.executable, "-I"])
+L5-ccode subprocess.run([sys.executable, "-c", "import subprocess; subprocess.run(['python3', '-I', 'x.py'])"], env=child_env())
+L6-pool multiprocessing.Pool(2)
+x1-modalias import subprocess as sp; sp.run([sys.executable, "-I"], env=child_env())
+x2-execv os.execv(sys.executable, [sys.executable, "-I"])
+x3-star-exec asyncio.create_subprocess_exec(*cmd, env=child_env())
+x4-both subprocess.run([sys.executable], args=[sys.executable, "-I"], env=child_env())
+x5-revalias from subprocess import run as create_subprocess_exec; asyncio.create_subprocess_exec(sys.executable, "-I", env=child_env())
+x6-pyrelative subprocess.run(["python3", "-c", "1"], env=child_env())
+x7-Wsep subprocess.run([sys.executable, "-W", "-I", "-c", "1"], env=child_env())
+output:
+k1 (['k1:6 fx -I or -E in argv'], ['k1::fx'])
+k2 (['k2:6 fx shell, executable= or ** keyword'], ['k2::fx'])
+k3 (['k3:6 fx shell, executable= or ** keyword'], ['k3::fx'])
+k4 ([], ['k4::fx'])
+k5 (['k5:6 fx -I or -E in argv'], ['k5::fx'])
+L1-assign ([], ['L1-assign::fx'])
+L2-partial ([], ['L2-partial::fx'])
+L3-getattr ([], ['L3-getattr::fx'])
+L4-helper ([], ['L4-helper::fx'])
+L5-ccode ([], ['L5-ccode::fx'])
+L6-pool ([], ['L6-pool::fx'])
+x1-modalias (['x1-modalias:6 fx -I or -E in argv'], ['x1-modalias::fx'])
+x2-execv (['x2-execv:6 fx spawn with no env= parameter'], ['x2-execv::fx'])
+x3-star-exec (['x3-star-exec:6 fx argv not [sys.executable, str literals]'], ['x3-star-exec::fx'])
+x4-both (['x4-both:6 fx argv not [sys.executable, str literals]'], ['x4-both::fx'])
+x5-revalias (['x5-revalias:6 fx -I or -E in argv'], ['x5-revalias::fx'])
+x6-pyrelative (['x6-pyrelative:6 fx argv not [sys.executable, str literals]'], ['x6-pyrelative::fx'])
+x7-Wsep (['x7-Wsep:6 fx -I or -E in argv'], ['x7-Wsep::fx'])
+$ find /tmp/scratch/i3-141-r2-2hmmicb6/wt -name '*.pyc' | wc -l
+0
+```
+Pool reason in the Limit (L6), checked on 3.13:
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-141-r2-2hmmicb6/pyc-qgy4w2ol python3 -c 'import subprocess; print(subprocess._args_from_interpreter_flags())'
+['-B']
+$ python3 -I -B -X pycache_prefix=/tmp/scratch/i3-141-r2-2hmmicb6/pyc-qgy4w2ol -c 'import subprocess, inspect, multiprocessing.spawn as s; print(subprocess._args_from_interpreter_flags()); print("_args_from_interpreter_flags" in inspect.getsource(s.get_command_line))'
+['-B', '-I', '-X', 'pycache_prefix=/tmp/scratch/i3-141-r2-2hmmicb6/pyc-qgy4w2ol']
+True
+```
+
+Mutants, `scripts/mutants.py --ref 4cc9762` (holds build 09546bc and 05). The rows files are /tmp/scratch/i3-141-r2-2hmmicb6/rows/{A,B}.json, written by my `rows/mk.py`. It exits 1 unless each anchor occurs once at 4cc9762 and differs from its replacement, and it printed `anchor count 1 differs True` for all 8 rows, exit 0.
+- Run A, my probes. p3 is the round 1 survivor. k1m drops `args=` from `_argv`'s parts. k23m disables the whole shell/executable/`**` refusal (`if False:`). al1 makes the alias map empty in `_wider_spawns`.
+- Run B: 4 of I2's rows re-run.
+
+Run A whole output:
+```
+SCRATCH created /tmp/scratch/i3-141-r2-2hmmicb6/mut-A
+REF 4cc9762 = 4cc9762d0ba5b36e5617c4acb98deeff84ec5104
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == 4cc9762d0ba5:pyproject.toml
+FILE tests/conftest.py sha256 c33c7fbfa49902d88bf357fec2dcef67b575fe7072a957b6e8b0ec5d95ceaa63 == 4cc9762d0ba5:tests/conftest.py
+FILE tests/test_stale_bytecode.py sha256 e920e02268bd41f178596bdaf97840cfe15c122b1f9bcf6abf160e8f5d856ad1 == 4cc9762d0ba5:tests/test_stale_bytecode.py
+CLEAN 0 lines
+SELECT tests/test_stale_bytecode.py
+ENV True /tmp/scratch/i3-141-r2-2hmmicb6/mut-A/tmpl_c5ud7l/pyc-base-ddhj9jl0
+BASE exit 0 | 89 ids | 4cc9762d0ba5 | 89 passed, 0 skipped
+p3 KILLED | 5 failed of 89 ids | ENV True /tmp/scratch/i3-141-r2-2hmmicb6/mut-A/tmpl_c5ud7l/pyc-0-c9vfy3ys
+    FAILED tests.test_stale_bytecode::test_isolating_table[i6]
+    FAILED tests.test_stale_bytecode::test_isolating_table[i7]
+    FAILED tests.test_stale_bytecode::test_isolating_table[i8]
+    FAILED tests.test_stale_bytecode::test_isolating_table[i9]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s38]
+RESTORED tests/test_stale_bytecode.py sha256 e920e02268bd
+k1m KILLED | 1 failed of 89 ids | ENV True /tmp/scratch/i3-141-r2-2hmmicb6/mut-A/tmpl_c5ud7l/pyc-1-8_tfnuvf
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s20]
+RESTORED tests/test_stale_bytecode.py sha256 e920e02268bd
+k23m KILLED | 5 failed of 89 ids | ENV True /tmp/scratch/i3-141-r2-2hmmicb6/mut-A/tmpl_c5ud7l/pyc-2-sxl2aeoi
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s22]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s30]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s34]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s35]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s36]
+RESTORED tests/test_stale_bytecode.py sha256 e920e02268bd
+al1 KILLED | 2 failed of 89 ids | ENV True /tmp/scratch/i3-141-r2-2hmmicb6/mut-A/tmpl_c5ud7l/pyc-3-b36pb7s2
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s40]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s43]
+RESTORED tests/test_stale_bytecode.py sha256 e920e02268bd
+ROWS 4
+```
+
+Mutant base: 89 ids at 4cc9762d0ba5
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | Meaning |
+|---|---|---|---|---|
+| p3 (I2 hp1) | p3 | `PY_FLAGS.__contains__` -> `str.isalpha` | KILLED 5 of 89 | round 1 Problem 3 closed: i6, i7, i8, i9, s38 |
+| k1m | k1m | `_argv` parts without the `args=` keyword | KILLED 1 of 89 | round 1 Problem 1 closed: s20 (my k1) |
+| k23m | k23m | shell/executable/`**` refusal disabled (`if False:`) | KILLED 5 of 89 | round 1 Problem 2 closed: s22, s30, s34, s35, s36 (s30/s34 then flagged by the argv rule, with the other reason) |
+| al1 | al1 | `renamed = _spawn_aliases(tree)` -> `renamed = {}` | KILLED 2 of 89 | I1's alias addition pinned: s40, s43 |
+
+Run B whole output:
+```
+SCRATCH created /tmp/scratch/i3-141-r2-2hmmicb6/mut-B
+REF 4cc9762 = 4cc9762d0ba5b36e5617c4acb98deeff84ec5104
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == 4cc9762d0ba5:pyproject.toml
+FILE tests/conftest.py sha256 c33c7fbfa49902d88bf357fec2dcef67b575fe7072a957b6e8b0ec5d95ceaa63 == 4cc9762d0ba5:tests/conftest.py
+FILE tests/test_stale_bytecode.py sha256 e920e02268bd41f178596bdaf97840cfe15c122b1f9bcf6abf160e8f5d856ad1 == 4cc9762d0ba5:tests/test_stale_bytecode.py
+CLEAN 0 lines
+SELECT tests/test_stale_bytecode.py
+ENV True /tmp/scratch/i3-141-r2-2hmmicb6/mut-B/tmpgula9w3i/pyc-base-f9m7x217
+BASE exit 0 | 89 ids | 4cc9762d0ba5 | 89 passed, 0 skipped
+argv-cmp2.1ne KILLED | 8 failed of 89 ids | ENV True /tmp/scratch/i3-141-r2-2hmmicb6/mut-B/tmpgula9w3i/pyc-0-49dp5omk
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s10]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s13]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s20]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s2]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s33]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s38]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s39]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s5]
+RESTORED tests/test_stale_bytecode.py sha256 e920e02268bd
+sp-opnd12.4 KILLED | 3 failed of 89 ids | ENV True /tmp/scratch/i3-141-r2-2hmmicb6/mut-B/tmpgula9w3i/pyc-1-nlqug5ch
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s30]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s35]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s36]
+RESTORED tests/test_stale_bytecode.py sha256 e920e02268bd
+hp2 KILLED | 1 failed of 89 ids | ENV True /tmp/scratch/i3-141-r2-2hmmicb6/mut-B/tmpgula9w3i/pyc-2-q3f8qa41
+    FAILED tests.test_stale_bytecode::test_isolating_table[i4]
+RESTORED tests/test_stale_bytecode.py sha256 e920e02268bd
+hk2 KILLED | 3 failed of 89 ids | ENV True /tmp/scratch/i3-141-r2-2hmmicb6/mut-B/tmpgula9w3i/pyc-3-wc12yjws
+    FAILED tests.test_stale_bytecode::test_spawn_tables
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s30]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s36]
+RESTORED tests/test_stale_bytecode.py sha256 e920e02268bd
+ROWS 4
+```
+
+Mutant base: 89 ids at 4cc9762d0ba5
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | Killer named in 04/05 (in failed set) | Same failed set as 05 |
+|---|---|---|---|---|---|
+| _argv/cmp@+2.1:ne | argv-cmp2.1ne | `kw.arg == "args"` -> `!=` | KILLED 8 of 89 | s2 s20: yes | yes (05 ar01, 8 ids) |
+| _spawn_problem/opnd@+12.4:drop | sp-opnd12.4 | drop `kw.arg in SHELL_KEYS` | KILLED 3 of 89 | s30 s35: yes | yes (05 sp17: s30 s35 s36) |
+| hp2 | hp2 | `PY_FLAGS.__contains__` -> `ISOLATE.__contains__` | KILLED 1 of 89 | i4: yes | yes (i4) |
+| hk2 | hk2 | `("shell", "executable")` -> `("executable",)` | KILLED 3 of 89 | s30 s36: yes | yes (test_spawn_tables, s30, s36) |
+
+Compound checks, `--check` on 05 (item 125). All eight functions exit 0, and every listed key is covered:
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-141-r2-2hmmicb6/pyc-qgy4w2ol python3 scripts/conjuncts.py tests/test_stale_bytecode.py _fixture_scope --check work/141/05-build-report.md; echo "exit $?"
+_fixture_scope/test@+2.1:negate isinstance(dec, ast.Call)
+_fixture_scope/test@+3.1:negate call
+_fixture_scope/test@+4.1:negate isinstance(f, ast.Attribute)
+_fixture_scope/cmp@+5.1:eq name != "fixture"
+_fixture_scope/cmp@+7.1:is-not call is None
+_fixture_scope/test@+9.1:negate call.args
+_fixture_scope/cmp@+12.1:is-not kw.arg is None
+_fixture_scope/cmp@+14.1:ne kw.arg == "scope"
+_fixture_scope/and@+15.1:swap isinstance(kw.value, ast.Constant) and kw.value.value == "function"
+_fixture_scope/opnd@+15.1:drop isinstance(kw.value, ast.Constant)
+_fixture_scope/opnd@+15.2:drop kw.value.value == "function"
+_fixture_scope/cmp@+15.1:ne kw.value.value == "function"
+NOT LISTED other-call 4
+NOT LISTED subscript 0
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 0
+CONJUNCTS 12
+CHECK 12 of 12 listed covered, 0 missing, 0 unknown
+exit 0
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-141-r2-2hmmicb6/pyc-qgy4w2ol python3 scripts/conjuncts.py tests/test_stale_bytecode.py _child_env_call --check work/141/05-build-report.md; echo "exit $?"
+_child_env_call/and@+2.1:swap isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "child_env"
+_child_env_call/opnd@+2.1:drop isinstance(node, ast.Call)
+_child_env_call/opnd@+2.2:drop isinstance(node.func, ast.Name)
+_child_env_call/opnd@+2.3:drop node.func.id == "child_env"
+_child_env_call/cmp@+2.1:ne node.func.id == "child_env"
+NOT LISTED other-call 2
+NOT LISTED subscript 0
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 0
+CONJUNCTS 5
+CHECK 5 of 5 listed covered, 0 missing, 0 unknown
+exit 0
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-141-r2-2hmmicb6/pyc-qgy4w2ol python3 scripts/conjuncts.py tests/test_stale_bytecode.py _isolating --check work/141/05-build-report.md; echo "exit $?"
+_isolating/and@+2.1:swap isinstance(node, ast.Constant) and isinstance(node.value, str)
+_isolating/opnd@+2.1:drop isinstance(node, ast.Constant)
+_isolating/opnd@+2.2:drop isinstance(node.value, str)
+_isolating/and@+3.1:swap s[:1] == "-" and bool(ISOLATE & set(itertools.takewhile(PY_FLAGS.__contains__, s[1:])))
+_isolating/opnd@+3.1:drop s[:1] == "-"
+_isolating/cmp@+3.1:ne s[:1] == "-"
+_isolating/opnd@+3.2:drop bool(ISOLATE & set(itertools.takewhile(PY_FLAGS.__contains__, s[1:])))
+NOT LISTED other-call 5
+NOT LISTED subscript 2
+NOT LISTED binop 1
+NOT LISTED augassign 0
+NOT LISTED int-constant 2
+CONJUNCTS 7
+CHECK 7 of 7 listed covered, 0 missing, 0 unknown
+exit 0
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-141-r2-2hmmicb6/pyc-qgy4w2ol python3 scripts/conjuncts.py tests/test_stale_bytecode.py _argv --check work/141/05-build-report.md; echo "exit $?"
+_argv/cmp@+2.1:ne kw.arg == "args"
+_argv/or@+3.1:swap name == "create_subprocess_exec" or len(parts) != 1 or not isinstance(parts[0], (ast.List, ast.Tuple))
+_argv/opnd@+3.1:drop name == "create_subprocess_exec"
+_argv/cmp@+3.1:ne name == "create_subprocess_exec"
+_argv/opnd@+3.2:drop len(parts) != 1
+_argv/cmp@+3.2:eq len(parts) != 1
+_argv/cmp@+3.2:lt len(parts) != 1
+_argv/cmp@+3.2:gt len(parts) != 1
+_argv/opnd@+3.3:drop not isinstance(parts[0], (ast.List, ast.Tuple))
+_argv/not@+3.1:drop not isinstance(parts[0], (ast.List, ast.Tuple))
+NOT LISTED other-call 2
+NOT LISTED subscript 2
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 3
+CONJUNCTS 10
+CHECK 10 of 10 listed covered, 0 missing, 0 unknown
+exit 0
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-141-r2-2hmmicb6/pyc-qgy4w2ol python3 scripts/conjuncts.py tests/test_stale_bytecode.py _sys_executable --check work/141/05-build-report.md; echo "exit $?"
+_sys_executable/and@+2.1:swap isinstance(node, ast.Attribute) and node.attr == "executable" and getattr(node.value, "id", None) == "sys"
+_sys_executable/opnd@+2.1:drop isinstance(node, ast.Attribute)
+_sys_executable/opnd@+2.2:drop node.attr == "executable"
+_sys_executable/cmp@+2.1:ne node.attr == "executable"
+_sys_executable/opnd@+2.3:drop getattr(node.value, "id", None) == "sys"
+_sys_executable/cmp@+2.2:ne getattr(node.value, "id", None) == "sys"
+NOT LISTED other-call 2
+NOT LISTED subscript 0
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 0
+CONJUNCTS 6
+CHECK 6 of 6 listed covered, 0 missing, 0 unknown
+exit 0
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-141-r2-2hmmicb6/pyc-qgy4w2ol python3 scripts/conjuncts.py tests/test_stale_bytecode.py _spawn_aliases --check work/141/05-build-report.md; echo "exit $?"
+_spawn_aliases/test@+3.1:negate isinstance(n, ast.ImportFrom)
+_spawn_aliases/and@+4.1:swap a.asname and a.name in names
+_spawn_aliases/opnd@+4.1:drop a.asname
+_spawn_aliases/opnd@+4.2:drop a.name in names
+_spawn_aliases/cmp@+4.1:not-in a.name in names
+NOT LISTED other-call 2
+NOT LISTED subscript 0
+NOT LISTED binop 1
+NOT LISTED augassign 0
+NOT LISTED int-constant 0
+CONJUNCTS 5
+CHECK 5 of 5 listed covered, 0 missing, 0 unknown
+exit 0
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-141-r2-2hmmicb6/pyc-qgy4w2ol python3 scripts/conjuncts.py tests/test_stale_bytecode.py _spawn_problem --check work/141/05-build-report.md; echo "exit $?"
+_spawn_problem/test@+3.1:negate isinstance(f, ast.Attribute)
+_spawn_problem/cmp@+5.1:not-in name in ALWAYS_SPAWNS
+_spawn_problem/cmp@+7.1:in name not in ENV_SPAWNS
+_spawn_problem/cmp@+9.1:ne kw.arg == "env"
+_spawn_problem/or@+10.1:swap not env or not _child_env_call(env[0])
+_spawn_problem/opnd@+10.1:drop not env
+_spawn_problem/not@+10.1:drop not env
+_spawn_problem/opnd@+10.2:drop not _child_env_call(env[0])
+_spawn_problem/not@+10.2:drop not _child_env_call(env[0])
+_spawn_problem/or@+12.1:swap name == "create_subprocess_shell" or any(kw.arg is None or kw.arg in SHELL_KEYS for kw in call.keywords)
+_spawn_problem/opnd@+12.1:drop name == "create_subprocess_shell"
+_spawn_problem/cmp@+12.1:ne name == "create_subprocess_shell"
+_spawn_problem/opnd@+12.2:drop any(kw.arg is None or kw.arg in SHELL_KEYS for kw in call.keywords)
+_spawn_problem/or@+12.2:swap kw.arg is None or kw.arg in SHELL_KEYS
+_spawn_problem/opnd@+12.3:drop kw.arg is None
+_spawn_problem/cmp@+12.2:is-not kw.arg is None
+_spawn_problem/opnd@+12.4:drop kw.arg in SHELL_KEYS
+_spawn_problem/cmp@+12.3:not-in kw.arg in SHELL_KEYS
+_spawn_problem/and@+15.1:swap isinstance(n, ast.Constant) and isinstance(n.value, str)
+_spawn_problem/opnd@+15.1:drop isinstance(n, ast.Constant)
+_spawn_problem/opnd@+15.2:drop isinstance(n.value, str)
+_spawn_problem/or@+16.1:swap not argv or not _sys_executable(argv[0]) or not rest
+_spawn_problem/opnd@+16.1:drop not argv
+_spawn_problem/not@+16.1:drop not argv
+_spawn_problem/opnd@+16.2:drop not _sys_executable(argv[0])
+_spawn_problem/not@+16.2:drop not _sys_executable(argv[0])
+_spawn_problem/opnd@+16.3:drop not rest
+_spawn_problem/not@+16.3:drop not rest
+_spawn_problem/test@+18.1:negate any(_isolating(n) for n in argv)
+NOT LISTED other-call 12
+NOT LISTED subscript 3
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 3
+CONJUNCTS 29
+CHECK 29 of 29 listed covered, 0 missing, 0 unknown
+exit 0
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-141-r2-2hmmicb6/pyc-qgy4w2ol python3 scripts/conjuncts.py tests/test_stale_bytecode.py _wider_spawns --check work/141/05-build-report.md; echo "exit $?"
+_wider_spawns/not@+6.1:drop not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+_wider_spawns/cmp@+8.1:in "wider" not in [_fixture_scope(d) for d in node.decorator_list]
+_wider_spawns/test@+12.1:negate isinstance(sub, ast.Call)
+_wider_spawns/test@+13.1:negate why
+NOT LISTED other-call 10
+NOT LISTED subscript 0
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 0
+CONJUNCTS 4
+CHECK 4 of 4 listed covered, 0 missing, 0 unknown
+exit 0
+```
+
+Compound checks, `--check` on this 06 (item 125), run from my worktree against the 06 in the main checkout. This 06 has key rows only for `_argv/cmp@+2.1:ne` and `_spawn_problem/opnd@+12.4:drop` (run B), so the other keys are MISSING here, as expected. I2's runs of every key are covered in 05 (above, all eight exit 0):
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-141-r2-2hmmicb6/pyc-qgy4w2ol python3 scripts/conjuncts.py tests/test_stale_bytecode.py _fixture_scope --check /home/claude/cover-calls/work/141/06-verification.md; echo "exit $?"
+_fixture_scope/test@+2.1:negate isinstance(dec, ast.Call)
+_fixture_scope/test@+3.1:negate call
+_fixture_scope/test@+4.1:negate isinstance(f, ast.Attribute)
+_fixture_scope/cmp@+5.1:eq name != "fixture"
+_fixture_scope/cmp@+7.1:is-not call is None
+_fixture_scope/test@+9.1:negate call.args
+_fixture_scope/cmp@+12.1:is-not kw.arg is None
+_fixture_scope/cmp@+14.1:ne kw.arg == "scope"
+_fixture_scope/and@+15.1:swap isinstance(kw.value, ast.Constant) and kw.value.value == "function"
+_fixture_scope/opnd@+15.1:drop isinstance(kw.value, ast.Constant)
+_fixture_scope/opnd@+15.2:drop kw.value.value == "function"
+_fixture_scope/cmp@+15.1:ne kw.value.value == "function"
+NOT LISTED other-call 4
+NOT LISTED subscript 0
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 0
+CONJUNCTS 12
+MISSING _fixture_scope/test@+2.1:negate
+MISSING _fixture_scope/test@+3.1:negate
+MISSING _fixture_scope/test@+4.1:negate
+MISSING _fixture_scope/cmp@+5.1:eq
+MISSING _fixture_scope/cmp@+7.1:is-not
+MISSING _fixture_scope/test@+9.1:negate
+MISSING _fixture_scope/cmp@+12.1:is-not
+MISSING _fixture_scope/cmp@+14.1:ne
+MISSING _fixture_scope/and@+15.1:swap
+MISSING _fixture_scope/opnd@+15.1:drop
+MISSING _fixture_scope/opnd@+15.2:drop
+MISSING _fixture_scope/cmp@+15.1:ne
+CHECK 0 of 12 listed covered, 12 missing, 0 unknown
+exit 1
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-141-r2-2hmmicb6/pyc-qgy4w2ol python3 scripts/conjuncts.py tests/test_stale_bytecode.py _child_env_call --check /home/claude/cover-calls/work/141/06-verification.md; echo "exit $?"
+_child_env_call/and@+2.1:swap isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "child_env"
+_child_env_call/opnd@+2.1:drop isinstance(node, ast.Call)
+_child_env_call/opnd@+2.2:drop isinstance(node.func, ast.Name)
+_child_env_call/opnd@+2.3:drop node.func.id == "child_env"
+_child_env_call/cmp@+2.1:ne node.func.id == "child_env"
+NOT LISTED other-call 2
+NOT LISTED subscript 0
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 0
+CONJUNCTS 5
+MISSING _child_env_call/and@+2.1:swap
+MISSING _child_env_call/opnd@+2.1:drop
+MISSING _child_env_call/opnd@+2.2:drop
+MISSING _child_env_call/opnd@+2.3:drop
+MISSING _child_env_call/cmp@+2.1:ne
+CHECK 0 of 5 listed covered, 5 missing, 0 unknown
+exit 1
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-141-r2-2hmmicb6/pyc-qgy4w2ol python3 scripts/conjuncts.py tests/test_stale_bytecode.py _isolating --check /home/claude/cover-calls/work/141/06-verification.md; echo "exit $?"
+_isolating/and@+2.1:swap isinstance(node, ast.Constant) and isinstance(node.value, str)
+_isolating/opnd@+2.1:drop isinstance(node, ast.Constant)
+_isolating/opnd@+2.2:drop isinstance(node.value, str)
+_isolating/and@+3.1:swap s[:1] == "-" and bool(ISOLATE & set(itertools.takewhile(PY_FLAGS.__contains__, s[1:])))
+_isolating/opnd@+3.1:drop s[:1] == "-"
+_isolating/cmp@+3.1:ne s[:1] == "-"
+_isolating/opnd@+3.2:drop bool(ISOLATE & set(itertools.takewhile(PY_FLAGS.__contains__, s[1:])))
+NOT LISTED other-call 5
+NOT LISTED subscript 2
+NOT LISTED binop 1
+NOT LISTED augassign 0
+NOT LISTED int-constant 2
+CONJUNCTS 7
+MISSING _isolating/and@+2.1:swap
+MISSING _isolating/opnd@+2.1:drop
+MISSING _isolating/opnd@+2.2:drop
+MISSING _isolating/and@+3.1:swap
+MISSING _isolating/opnd@+3.1:drop
+MISSING _isolating/cmp@+3.1:ne
+MISSING _isolating/opnd@+3.2:drop
+CHECK 0 of 7 listed covered, 7 missing, 0 unknown
+exit 1
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-141-r2-2hmmicb6/pyc-qgy4w2ol python3 scripts/conjuncts.py tests/test_stale_bytecode.py _argv --check /home/claude/cover-calls/work/141/06-verification.md; echo "exit $?"
+_argv/cmp@+2.1:ne kw.arg == "args"
+_argv/or@+3.1:swap name == "create_subprocess_exec" or len(parts) != 1 or not isinstance(parts[0], (ast.List, ast.Tuple))
+_argv/opnd@+3.1:drop name == "create_subprocess_exec"
+_argv/cmp@+3.1:ne name == "create_subprocess_exec"
+_argv/opnd@+3.2:drop len(parts) != 1
+_argv/cmp@+3.2:eq len(parts) != 1
+_argv/cmp@+3.2:lt len(parts) != 1
+_argv/cmp@+3.2:gt len(parts) != 1
+_argv/opnd@+3.3:drop not isinstance(parts[0], (ast.List, ast.Tuple))
+_argv/not@+3.1:drop not isinstance(parts[0], (ast.List, ast.Tuple))
+NOT LISTED other-call 2
+NOT LISTED subscript 2
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 3
+CONJUNCTS 10
+MISSING _argv/or@+3.1:swap
+MISSING _argv/opnd@+3.1:drop
+MISSING _argv/cmp@+3.1:ne
+MISSING _argv/opnd@+3.2:drop
+MISSING _argv/cmp@+3.2:eq
+MISSING _argv/cmp@+3.2:lt
+MISSING _argv/cmp@+3.2:gt
+MISSING _argv/opnd@+3.3:drop
+MISSING _argv/not@+3.1:drop
+CHECK 1 of 10 listed covered, 9 missing, 0 unknown
+exit 1
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-141-r2-2hmmicb6/pyc-qgy4w2ol python3 scripts/conjuncts.py tests/test_stale_bytecode.py _sys_executable --check /home/claude/cover-calls/work/141/06-verification.md; echo "exit $?"
+_sys_executable/and@+2.1:swap isinstance(node, ast.Attribute) and node.attr == "executable" and getattr(node.value, "id", None) == "sys"
+_sys_executable/opnd@+2.1:drop isinstance(node, ast.Attribute)
+_sys_executable/opnd@+2.2:drop node.attr == "executable"
+_sys_executable/cmp@+2.1:ne node.attr == "executable"
+_sys_executable/opnd@+2.3:drop getattr(node.value, "id", None) == "sys"
+_sys_executable/cmp@+2.2:ne getattr(node.value, "id", None) == "sys"
+NOT LISTED other-call 2
+NOT LISTED subscript 0
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 0
+CONJUNCTS 6
+MISSING _sys_executable/and@+2.1:swap
+MISSING _sys_executable/opnd@+2.1:drop
+MISSING _sys_executable/opnd@+2.2:drop
+MISSING _sys_executable/cmp@+2.1:ne
+MISSING _sys_executable/opnd@+2.3:drop
+MISSING _sys_executable/cmp@+2.2:ne
+CHECK 0 of 6 listed covered, 6 missing, 0 unknown
+exit 1
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-141-r2-2hmmicb6/pyc-qgy4w2ol python3 scripts/conjuncts.py tests/test_stale_bytecode.py _spawn_aliases --check /home/claude/cover-calls/work/141/06-verification.md; echo "exit $?"
+_spawn_aliases/test@+3.1:negate isinstance(n, ast.ImportFrom)
+_spawn_aliases/and@+4.1:swap a.asname and a.name in names
+_spawn_aliases/opnd@+4.1:drop a.asname
+_spawn_aliases/opnd@+4.2:drop a.name in names
+_spawn_aliases/cmp@+4.1:not-in a.name in names
+NOT LISTED other-call 2
+NOT LISTED subscript 0
+NOT LISTED binop 1
+NOT LISTED augassign 0
+NOT LISTED int-constant 0
+CONJUNCTS 5
+MISSING _spawn_aliases/test@+3.1:negate
+MISSING _spawn_aliases/and@+4.1:swap
+MISSING _spawn_aliases/opnd@+4.1:drop
+MISSING _spawn_aliases/opnd@+4.2:drop
+MISSING _spawn_aliases/cmp@+4.1:not-in
+CHECK 0 of 5 listed covered, 5 missing, 0 unknown
+exit 1
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-141-r2-2hmmicb6/pyc-qgy4w2ol python3 scripts/conjuncts.py tests/test_stale_bytecode.py _spawn_problem --check /home/claude/cover-calls/work/141/06-verification.md; echo "exit $?"
+_spawn_problem/test@+3.1:negate isinstance(f, ast.Attribute)
+_spawn_problem/cmp@+5.1:not-in name in ALWAYS_SPAWNS
+_spawn_problem/cmp@+7.1:in name not in ENV_SPAWNS
+_spawn_problem/cmp@+9.1:ne kw.arg == "env"
+_spawn_problem/or@+10.1:swap not env or not _child_env_call(env[0])
+_spawn_problem/opnd@+10.1:drop not env
+_spawn_problem/not@+10.1:drop not env
+_spawn_problem/opnd@+10.2:drop not _child_env_call(env[0])
+_spawn_problem/not@+10.2:drop not _child_env_call(env[0])
+_spawn_problem/or@+12.1:swap name == "create_subprocess_shell" or any(kw.arg is None or kw.arg in SHELL_KEYS for kw in call.keywords)
+_spawn_problem/opnd@+12.1:drop name == "create_subprocess_shell"
+_spawn_problem/cmp@+12.1:ne name == "create_subprocess_shell"
+_spawn_problem/opnd@+12.2:drop any(kw.arg is None or kw.arg in SHELL_KEYS for kw in call.keywords)
+_spawn_problem/or@+12.2:swap kw.arg is None or kw.arg in SHELL_KEYS
+_spawn_problem/opnd@+12.3:drop kw.arg is None
+_spawn_problem/cmp@+12.2:is-not kw.arg is None
+_spawn_problem/opnd@+12.4:drop kw.arg in SHELL_KEYS
+_spawn_problem/cmp@+12.3:not-in kw.arg in SHELL_KEYS
+_spawn_problem/and@+15.1:swap isinstance(n, ast.Constant) and isinstance(n.value, str)
+_spawn_problem/opnd@+15.1:drop isinstance(n, ast.Constant)
+_spawn_problem/opnd@+15.2:drop isinstance(n.value, str)
+_spawn_problem/or@+16.1:swap not argv or not _sys_executable(argv[0]) or not rest
+_spawn_problem/opnd@+16.1:drop not argv
+_spawn_problem/not@+16.1:drop not argv
+_spawn_problem/opnd@+16.2:drop not _sys_executable(argv[0])
+_spawn_problem/not@+16.2:drop not _sys_executable(argv[0])
+_spawn_problem/opnd@+16.3:drop not rest
+_spawn_problem/not@+16.3:drop not rest
+_spawn_problem/test@+18.1:negate any(_isolating(n) for n in argv)
+NOT LISTED other-call 12
+NOT LISTED subscript 3
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 3
+CONJUNCTS 29
+MISSING _spawn_problem/test@+3.1:negate
+MISSING _spawn_problem/cmp@+5.1:not-in
+MISSING _spawn_problem/cmp@+7.1:in
+MISSING _spawn_problem/cmp@+9.1:ne
+MISSING _spawn_problem/or@+10.1:swap
+MISSING _spawn_problem/opnd@+10.1:drop
+MISSING _spawn_problem/not@+10.1:drop
+MISSING _spawn_problem/opnd@+10.2:drop
+MISSING _spawn_problem/not@+10.2:drop
+MISSING _spawn_problem/or@+12.1:swap
+MISSING _spawn_problem/opnd@+12.1:drop
+MISSING _spawn_problem/cmp@+12.1:ne
+MISSING _spawn_problem/opnd@+12.2:drop
+MISSING _spawn_problem/or@+12.2:swap
+MISSING _spawn_problem/opnd@+12.3:drop
+MISSING _spawn_problem/cmp@+12.2:is-not
+MISSING _spawn_problem/cmp@+12.3:not-in
+MISSING _spawn_problem/and@+15.1:swap
+MISSING _spawn_problem/opnd@+15.1:drop
+MISSING _spawn_problem/opnd@+15.2:drop
+MISSING _spawn_problem/or@+16.1:swap
+MISSING _spawn_problem/opnd@+16.1:drop
+MISSING _spawn_problem/not@+16.1:drop
+MISSING _spawn_problem/opnd@+16.2:drop
+MISSING _spawn_problem/not@+16.2:drop
+MISSING _spawn_problem/opnd@+16.3:drop
+MISSING _spawn_problem/not@+16.3:drop
+MISSING _spawn_problem/test@+18.1:negate
+CHECK 1 of 29 listed covered, 28 missing, 0 unknown
+exit 1
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-141-r2-2hmmicb6/pyc-qgy4w2ol python3 scripts/conjuncts.py tests/test_stale_bytecode.py _wider_spawns --check /home/claude/cover-calls/work/141/06-verification.md; echo "exit $?"
+_wider_spawns/not@+6.1:drop not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+_wider_spawns/cmp@+8.1:in "wider" not in [_fixture_scope(d) for d in node.decorator_list]
+_wider_spawns/test@+12.1:negate isinstance(sub, ast.Call)
+_wider_spawns/test@+13.1:negate why
+NOT LISTED other-call 10
+NOT LISTED subscript 0
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 0
+CONJUNCTS 4
+MISSING _wider_spawns/not@+6.1:drop
+MISSING _wider_spawns/cmp@+8.1:in
+MISSING _wider_spawns/test@+12.1:negate
+MISSING _wider_spawns/test@+13.1:negate
+CHECK 0 of 4 listed covered, 4 missing, 0 unknown
+exit 1
+```
+
+## Real-data effect (round 2)
+not required (`git diff --stat 37af812 4cc9762` lists logs/implementation/2026-12-09.md, tests/conftest.py, tests/test_stale_bytecode.py, work/141/04-build-plan.md, work/141/05-build-report.md, work/141/06-verification.md; nothing in TRIGGER or TRIGGER_DIRS)
+
+## Recurring issues checked (round 2)
+Recurring issues checked: RI-001, RI-014, RI-016, RI-017 (open or ESCALATED); also RI-002, RI-006, RI-008, RI-012, RI-015, RI-018
+- RI-001 (ESCALATED): I re-ran the filter count. The AST walk gives 6 wider fixtures and 0 flagged under the stricter round 2 rules (T10 passes). Each new refusal fires on its own synthetic row: T8 passes, and my k1m, k23m and al1 are KILLED.
+- RI-014 (OPEN): no check reads git history. T8, T10 and T12 parse source text.
+- RI-016 (OPEN): all 8 of my rows ran through scripts/mutants.py at 4cc9762. Both runs had `BASE exit 0`, CLEAN 0 lines, FILE hashes equal to the sha and 89 ids on every row. The 4 I2 rows I re-ran gave 05's failed sets.
+- RI-017 (OPEN): the round 2 text adds no HTML comment to this 06.
+- RI-002: every unknown argv form fails closed (s21-s28, s32, s37; x3, x4, x6 above), and no value is defaulted. The Limit shapes are named, not silent.
+- RI-006: every count is copied from command output (ROWS, BASE, CHECK, pytest lines, and the awk sum of 05's ROWS = 114).
+- RI-008: the oldest-Python compile ran on 3.11, not skipped. No py_compile was run.
+- RI-012: T12 holds the in-text negatives for `_isolating`.
+- RI-015 (this item): fix unchanged since round 1 (scripts/ diff empty); the guardrail's static check now also covers `args=`, shell, executable and alias forms. My pyc dir line is pasted above.
+- RI-018: the suite's only failure is test_repo_pipeline_has_no_skipped_items, from 122 (LOOP LIMIT), 142-145 (STUCK) and 141's own pending 06.
+
+## Pipeline line (round 2)
+check_pipeline line: `141: awaiting A1 (FULL)` (run after this 06, 07 and my `--log` line `08:18 | I3 | 141 | PASS | sent to audit: yes`; exit 1 from other items: `STUCK: 142, 143, 144, 145`, `I3 FAIL: 122`, `LOOP LIMIT: 122`; also `INCOMPLETE: none`, `UNTRACKED CHANGE: none`, `UNCOMMITTED STEP: none`, `STASH: none`, `SKIPPED: none`)
+
+## Sent back / sent to Audit (round 2)
+PASS, sent to Audit: work/141/07-audit-task.md. All of round 1's Problems 1-4 are closed. k1, k2 and k3 are flagged (s20, s30, s34). k4 is pinned as a negative (s38, T12 i6-i9). p3 is KILLED. I2 rebuilt to 04 round 2 byte for byte, with 114 of 114 rows KILLED at 09546bc. I1's spawn-alias addition only tightens the check (al1 KILLED). The Limit paragraph matches what the check does (L1-L6 probed). Nothing is sent back.
