@@ -1,27 +1,46 @@
 """Run mutant rows on a fresh detached worktree of one committed sha, against one test selection (item 124).
 
     python3 scripts/mutants.py --ref <sha> --rows <rows.json> --paths <p> [<p> ...] [-k <expr>]
-        [--deselect <nodeid>]... [--scratch <dir>] [--timeout 600] [--repo <root>]
+        [--deselect <nodeid>]... [--scratch <dir>] [--timeout 600] [--mem-cap 3072000000] [--repo <root>]
 
 rows.json is a JSON list of {"id", "file", "anchor", "replacement"}: each row replaces the one exact
 occurrence of `anchor` in `file` (repo-relative) with `replacement`.
 
-Exit codes: 0 every row KILLED or SURVIVED; 1 any row ERROR, ANCHOR MISSING or IDS CHANGED; 2 setup
-(a `SETUP:` line), STALE, NOT IN COMMIT, DIRTY, ENV ERROR before BASE, BASE ERROR, NOT RESTORED. A run
+Exit codes: 0 every row KILLED or SURVIVED; 1 any row ERROR (also `ERROR (memory)` and `ERROR (no run
+record)`), ANCHOR MISSING or IDS CHANGED; 2 setup (a `SETUP:` line, also the --mem-cap and memory cap
+texts), STALE, NOT IN COMMIT, DIRTY, ENV ERROR before BASE, BASE ERROR (also `BASE ERROR (memory)`, `BASE
+ERROR (ids differ from collection: -<m> +<n>)` and `BASE ERROR (no collection record)`), NOT RESTORED. A run
 that exits 2 is not evidence.
 
 One selection per run: BASE runs the unmutated worktree once on the selection (no flake re-run), and every
-row runs that same selection. BASE is not a row. A row's id set must equal BASE's, else IDS CHANGED. A kill
-is a failed id that passed in BASE. Results come from the exit code and junit only (RI-012), never from
-pytest's text output. Before BASE every probed file (each row file, every file under each --paths entry,
-tracked conftest.py and pyproject.toml) must hash equal to its blob at the sha, and `git status --porcelain
+row runs that same selection. BASE is not a row. A row's id set must equal BASE's, else IDS CHANGED. BASE
+ids must equal the ids pytest collected in that same run (run record plugin, not stdout), else BASE ERROR.
+A kill is a failed id that passed in BASE. A MemoryError in any recorded phase (setup, call, teardown) is
+`ERROR (memory)` for a row and `BASE ERROR (memory)` for BASE, never KILLED, with one `    MEMORY <id>` line
+per id. Results come from the exit code, junit and the run record only (RI-012), never from pytest's text
+output. Before BASE every probed file (each row file, every file under each --paths entry, tracked
+conftest.py and pyproject.toml) must hash equal to its blob at the sha, and `git status --porcelain
 --untracked-files=all` must print 0 lines; the same is re-checked after each restore (items 120, 122).
 
-The repo's working files are never opened for writing: the worktree, the junit files and every `pyc-`
-prefix dir live in a TemporaryDirectory under --scratch (or the system temp dir), never in the repo, removed
-in `finally` (RI-009). Each pytest run gets PYTHONDONTWRITEBYTECODE=1 and a fresh PYTHONPYCACHEPREFIX, and
-the child's own `sys` line must print `True <prefix>` (RI-015). Known limit: BASE runs once, so a flaky id
-can still give a false kill or a false IDS CHANGED.
+Run record (item 140): the plugin is copied from scripts/_mutants_rec.py into the temp dir (a missing file
+is a SETUP line) and loaded as `-p _mutants_rec`; each pytest run writes a fresh record file named by
+MUTANTS_RECORD (always assigned, never inherited). A missing or malformed record is `BASE ERROR (no
+collection record)` for BASE and `ERROR (no run record)` for a row, never "all collected" or "no
+MemoryError".
+
+--mem-cap: RLIMIT_AS address space in bytes (not RAM) per pytest child, default 3072000000 (= `ulimit -v
+3000000`), > 0, not above the inherited hard limit (equal is allowed). Each pytest child starts through an
+exec launcher that sets the limit and then execs pytest; the env-line and module-check children are not
+capped. There is no "no cap" value; an unreadable limit is `SETUP: memory cap not supported (<Error>)`.
+
+--scratch is created if missing (last component only, its parent must exist), never inside the repo, and
+only after every SETUP check passes; the run then prints `SCRATCH created <path>` first.
+
+The repo's working files are never opened for writing: the worktree, the junit files, the plugin copy, the
+record files and every `pyc-` prefix dir live in a TemporaryDirectory under --scratch (or the system temp
+dir), never in the repo, removed in `finally` (RI-009). Each pytest run gets PYTHONDONTWRITEBYTECODE=1 and a
+fresh PYTHONPYCACHEPREFIX, and the child's own `sys` line must print `True <prefix>` (RI-015). Known limit:
+BASE runs once, so a flaky id can still give a false kill or a false IDS CHANGED.
 """
 import argparse
 import hashlib
@@ -44,10 +63,19 @@ junit_key, read_junit, JunitError = _pg.junit_key, _pg.read_junit, _pg.JunitErro
 
 # Words a runner line can start with; no row id may be one of them (BASE and ROWS lines stay unique).
 RESERVED = ("BASE", "ROWS", "ENV", "FILE", "REF", "SELECT", "CLEAN", "STALE", "DIRTY", "SETUP", "STOPPED",
-            "RESTORED")
+            "RESTORED", "SCRATCH", "MEMORY")
 ROW_ID = re.compile(r"[A-Za-z][A-Za-z0-9_.-]*")          # .fullmatch only
 KEYS = ("id", "file", "anchor", "replacement")
 STALE_HINT = "(check core.autocrlf and filter config)"
+# Item 140: RLIMIT_AS bytes per pytest child (= `ulimit -v 3000000`; 8 of 8 BASE runs passed at this value,
+# 2026-12-01 to 2026-12-06, work/140/03 step 4).
+DEFAULT_MEM_CAP = 3072000000
+# The run record plugin (item 140): copied into the run's temp dir, never imported by the runner.
+PLUGIN = Path(__file__).resolve().with_name("_mutants_rec.py")
+# The exec launcher (item 140, 03 Decision 4): argv = [cap, python, -m, pytest, ...]; sets RLIMIT_AS, then
+# replaces itself with pytest (same pid, the limit is kept across execve and the run timeout reaches pytest).
+LAUNCHER = ("import os, resource, sys\nc = int(sys.argv[1])\nresource.setrlimit(resource.RLIMIT_AS, (c, c))\n"
+            "os.execv(sys.argv[2], sys.argv[2:])\n")
 
 
 def _git(repo, *args):
@@ -133,10 +161,16 @@ def _git_status(wt):
     return r.returncode, [ln for ln in r.stdout.splitlines() if ln]
 
 
-def _child_env(prefix):
+def _child_env(prefix, plugin_dir=None, record=None):
+    """The child env. With plugin_dir (a pytest run and its env-line check, item 140 C3): plugin_dir is
+    prepended to PYTHONPATH and MUTANTS_RECORD is always assigned `record`, never inherited."""
     env = {k: v for k, v in os.environ.items() if k != "PYTEST_ADDOPTS"}
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     env["PYTHONPYCACHEPREFIX"] = str(prefix)
+    if plugin_dir is not None:
+        old = env.get("PYTHONPATH")
+        env["PYTHONPATH"] = str(plugin_dir) + (os.pathsep + old if old else "")
+        env["MUTANTS_RECORD"] = str(record)
     return env
 
 
@@ -151,10 +185,105 @@ def _env_line(env, wt, timeout):
     return r.stdout.strip()
 
 
-def pytest_cmd(wt, junit, paths, k, deselects):
-    """The exact pytest command (R6); never with `-I` (it would drop PYTHON* and the cwd from sys.path)."""
-    return [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-rfE", f"--rootdir={wt}",
-            f"--junit-xml={junit}", *paths, *(["-k", k] if k else []), *[f"--deselect={d}" for d in deselects]]
+def pytest_cmd(wt, junit, paths, k, deselects, cap):
+    """The exact pytest command (R6), started through LAUNCHER with RLIMIT_AS = cap (item 140); never with `-I`
+    (it would drop PYTHON* and the cwd from sys.path)."""
+    return [sys.executable, "-c", LAUNCHER, str(cap), sys.executable, "-m", "pytest", "-q", "-p",
+            "no:cacheprovider", "-p", "_mutants_rec", "-rfE", f"--rootdir={wt}", f"--junit-xml={junit}", *paths,
+            *(["-k", k] if k else []), *[f"--deselect={d}" for d in deselects]]
+
+
+def _cap_problem(cap):
+    """None when `cap` can be set as RLIMIT_AS for the pytest children, else the `SETUP:` text (item 140 C5).
+    `resource` is imported here, in a try: no import line at module level (141 owns those)."""
+    if cap <= 0:
+        return f"--mem-cap {cap} is not a positive byte count"
+    try:
+        import resource
+        _soft, hard = resource.getrlimit(resource.RLIMIT_AS)
+    except (ImportError, OSError) as e:
+        return f"memory cap not supported ({type(e).__name__})"
+    if hard != resource.RLIM_INFINITY and hard < cap:
+        return f"--mem-cap {cap} is above the inherited hard limit {hard}"
+    return None
+
+
+def _scratch_problem(arg, repo):
+    """(resolved path, None) or (None, `SETUP:` text), in 03 Decision 6 order; creates nothing."""
+    path = Path(arg).resolve()
+    if path == repo or repo in path.parents:
+        return None, f"scratch {path} is inside the repo"
+    if path.exists() and not path.is_dir():
+        return None, f"scratch {arg} is not a directory"
+    if not path.parent.is_dir():
+        return None, f"scratch {arg} parent does not exist"
+    return path, None
+
+
+def _make_scratch(path, arg):
+    """(True, None) when the last component was made, (False, None) when it existed, (None, `SETUP:` text)
+    on an OSError. No `parents`, no `parent_mode` (RI-008). Called only after every SETUP check (C4)."""
+    if path.is_dir():
+        return False, None
+    try:
+        path.mkdir(exist_ok=True)
+    except OSError as e:
+        return None, f"scratch {arg} cannot be created ({type(e).__name__})"
+    return True, None
+
+
+def _read_record(path):
+    """{"collected": [nodeid, ...], "memory": [(nodeid, when), ...]} from one run record file, else None:
+    missing, unreadable, a line that is not a JSON object of a known kind, a start count or a collected count
+    other than 1, a collected value that is not a list of str, or a memory entry whose ids are not str."""
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return None
+    starts, collected, memory = 0, [], []
+    for line in text.splitlines():
+        try:
+            obj = json.loads(line)
+        except ValueError:
+            return None
+        if not isinstance(obj, dict):
+            return None
+        if "start" in obj:
+            starts += 1
+        elif "collected" in obj:
+            collected.append(obj["collected"])
+        elif "memory" in obj:
+            if not isinstance(obj["memory"], str) or not isinstance(obj.get("when"), str):
+                return None
+            memory.append((obj["memory"], obj["when"]))
+        else:
+            return None
+    if starts != 1 or len(collected) != 1:
+        return None
+    if not isinstance(collected[0], list) or not all(isinstance(n, str) for n in collected[0]):
+        return None
+    return {"collected": collected[0], "memory": memory}
+
+
+def _memory_ids(record):
+    """The sorted junit ids of the record's MemoryError entries ([] when the record is None)."""
+    if record is None:
+        return []
+    return sorted({"::".join(junit_key(n)) for n, _when in record["memory"]})
+
+
+def _base_record_verdict(record, base):
+    """(why, lines) when BASE's junit ids differ from the ids pytest collected in that run, else (None, [])
+    (item 140, 03 Decision 2). Runs only after _base_verdict is ok."""
+    if record is None:
+        return "no collection record", []
+    collected = {junit_key(n) for n in record["collected"]}
+    missing = sorted(f"{c}::{n}" for c, n in collected - set(base))
+    extra = sorted(f"{c}::{n}" for c, n in set(base) - collected)
+    if missing or extra:
+        return (f"ids differ from collection: -{len(missing)} +{len(extra)}",
+                [f"MISSING {m}" for m in missing] + [f"EXTRA {x}" for x in extra])
+    return None, []
 
 
 def _run(cmd, wt, env, timeout):
@@ -227,33 +356,39 @@ def _base_verdict(rc, timed_out, results, timeout):
     return True, None
 
 
-def _row_verdict(rc, timed_out, results, base, timeout):
-    """(verdict, K, missing, extra) for one row run (R9, first match wins). K = ids passed in BASE and failed
-    in the row (sorted); missing/extra = ids only in BASE / only in the row (IDS CHANGED)."""
+def _row_verdict(rc, timed_out, results, base, timeout, record):
+    """(verdict, K, missing, extra, memory) for one row run (R9, first match wins; item 140 order: timeout,
+    memory, pytest exit, junit, run record). K = ids passed in BASE and failed in the row (sorted);
+    missing/extra = ids only in BASE / only in the row (IDS CHANGED); memory = the MemoryError ids."""
     if timed_out:
-        return f"ERROR (timeout {timeout} s)", [], [], []
+        return f"ERROR (timeout {timeout} s)", [], [], [], []
+    memory = _memory_ids(record)
+    if memory:
+        return "ERROR (memory)", [], [], [], memory
     if rc not in (0, 1):
-        return f"ERROR (pytest exit {rc})", [], [], []
+        return f"ERROR (pytest exit {rc})", [], [], [], []
     if results is None:
-        return "ERROR (no junit result)", [], [], []
+        return "ERROR (no junit result)", [], [], [], []
+    if record is None:
+        return "ERROR (no run record)", [], [], [], []
     errors = _counts(results)["error"]
     if errors:
-        return f"ERROR ({errors} errors)", [], [], []
+        return f"ERROR ({errors} errors)", [], [], [], []
     if set(results) != set(base):
         missing = sorted(f"{c}::{n}" for c, n in set(base) - set(results))
         extra = sorted(f"{c}::{n}" for c, n in set(results) - set(base))
-        return f"IDS CHANGED (-{len(missing)} +{len(extra)})", [], missing, extra
+        return f"IDS CHANGED (-{len(missing)} +{len(extra)})", [], missing, extra, []
     failed = _ids(results, "failed")
     k = sorted(f"{c}::{n}" for (c, n), s in results.items() if s == "failed" and base[(c, n)] == "passed")
     if rc == 1 and k:
-        return "KILLED", k, [], []
+        return "KILLED", k, [], [], []
     if rc == 1 and failed:
-        return f"ERROR (failed only ids not passed in BASE: {', '.join(failed)})", [], [], []
+        return f"ERROR (failed only ids not passed in BASE: {', '.join(failed)})", [], [], [], []
     if rc == 1:
-        return "ERROR (exit 1 with 0 failed)", [], [], []
+        return "ERROR (exit 1 with 0 failed)", [], [], [], []
     if not failed:
-        return "SURVIVED", [], [], []
-    return f"ERROR (exit 0 with {len(failed)} failed)", [], [], []
+        return "SURVIVED", [], [], [], []
+    return f"ERROR (exit 0 with {len(failed)} failed)", [], [], [], []
 
 
 def _restore(path, original):
@@ -289,6 +424,8 @@ def main(argv=None):
     ap.add_argument("--deselect", action="append", default=[])
     ap.add_argument("--scratch", default=None)
     ap.add_argument("--timeout", type=int, default=600)
+    ap.add_argument("--mem-cap", type=int, default=DEFAULT_MEM_CAP,
+                    help="RLIMIT_AS address space in bytes, not RAM, per pytest child")
     ap.add_argument("--repo", default=str(Path(__file__).resolve().parents[1]))
     args = ap.parse_args(argv)
     repo = Path(args.repo).resolve()
@@ -303,14 +440,18 @@ def main(argv=None):
     if why:
         _say(f"SETUP: {why}")
         return 2
+    why = _cap_problem(args.mem_cap)
+    if why:
+        _say(f"SETUP: {why}")
+        return 2
+    if not PLUGIN.is_file():
+        _say(f"SETUP: run record plugin {PLUGIN} not found")
+        return 2
     scratch = None
     if args.scratch is not None:
-        scratch = Path(args.scratch).resolve()
-        if not scratch.is_dir():
-            _say(f"SETUP: scratch {args.scratch} is not a directory")
-            return 2
-        if scratch == repo or repo in scratch.parents:
-            _say(f"SETUP: scratch {scratch} is inside the repo")
+        scratch, why = _scratch_problem(args.scratch, repo)
+        if why:
+            _say(f"SETUP: {why}")
             return 2
     _git(repo, "worktree", "prune")
     rev = _git(repo, "rev-parse", "--verify", "-q", args.ref + "^{commit}")
@@ -322,6 +463,13 @@ def main(argv=None):
     if why:
         _say(f"SETUP: {why}")
         return 2
+    if scratch is not None:                                 # C4: created only after every SETUP check
+        made, why = _make_scratch(scratch, args.scratch)
+        if why:
+            _say(f"SETUP: {why}")
+            return 2
+        if made:
+            _say(f"SCRATCH created {scratch}")
 
     with tempfile.TemporaryDirectory(dir=scratch) as tmp_name:
         tmp = Path(tmp_name).resolve()
@@ -373,25 +521,47 @@ def _run_all(args, repo, sha, files, rows, tmp, wt):
     select = [*args.paths, *(["-k", args.k] if args.k else []), *[f"--deselect={d}" for d in args.deselect]]
     _say(f"SELECT {' '.join(select)}")
 
+    plugin_dir = tmp / "plugin"                             # item 140: the run record plugin, alone in its dir
+    try:
+        plugin_dir.mkdir()
+        shutil.copyfile(PLUGIN, plugin_dir / "_mutants_rec.py")
+    except OSError as e:
+        _say(f"SETUP: run record plugin {PLUGIN} cannot be copied ({type(e).__name__})")
+        return 2
     prefix = tempfile.mkdtemp(prefix="pyc-base-", dir=tmp)  # R5, C6: beside wt, never inside it
-    env = _child_env(prefix)
+    rec = tmp / "rec-base.jsonl"
+    env = _child_env(prefix, plugin_dir, rec)
     got = _env_line(env, wt, args.timeout)
     if got != f"True {prefix}":
         _say(f"ENV ERROR (got '{got}')")
         return 2
     _say(f"ENV True {prefix}")
     junit = tmp / "base.xml"
-    rc, timed_out, _secs = _run(pytest_cmd(wt, junit, args.paths, args.k, args.deselect), wt, env, args.timeout)
+    rc, timed_out, _secs = _run(pytest_cmd(wt, junit, args.paths, args.k, args.deselect, args.mem_cap), wt, env,
+                                args.timeout)
     base = None
     if not timed_out and rc in (0, 1):
         try:
             base = read_junit(junit)
         except JunitError:
             base = None
+    record = _read_record(rec)
+    memory = _memory_ids(record)
+    if not timed_out and memory:                            # item 140: after timeout, before _base_verdict
+        _say("BASE ERROR (memory)")
+        for m in memory:
+            _say(f"    MEMORY {m}")
+        return 2
     ok, why = _base_verdict(rc, timed_out, base, args.timeout)
     if not ok:
         _say(f"BASE ERROR ({why})")
         for ln in _bad_lines(base):
+            _say(ln)
+        return 2
+    why, lines = _base_record_verdict(record, base)
+    if why:
+        _say(f"BASE ERROR ({why})")
+        for ln in lines:
             _say(ln)
         return 2
     n = _counts(base)
@@ -433,7 +603,8 @@ def _run_all(args, repo, sha, files, rows, tmp, wt):
         prefix = None
         if verdict is None:
             prefix = tempfile.mkdtemp(prefix=f"pyc-{i}-", dir=tmp)
-            env = _child_env(prefix)
+            rec = tmp / f"rec-{i}.jsonl"
+            env = _child_env(prefix, plugin_dir, rec)
             got = _env_line(env, wt, args.timeout)
             if got != f"True {prefix}":
                 verdict = f"ERROR (ENV ERROR (got '{got}'))"
@@ -444,8 +615,8 @@ def _run_all(args, repo, sha, files, rows, tmp, wt):
         junit = tmp / f"row-{i}.xml"
         try:
             path.write_bytes(mutated.encode("utf-8"))
-            rc, timed_out, _secs = _run(pytest_cmd(wt, junit, args.paths, args.k, args.deselect), wt, env,
-                                        args.timeout)
+            rc, timed_out, _secs = _run(pytest_cmd(wt, junit, args.paths, args.k, args.deselect, args.mem_cap),
+                                        wt, env, args.timeout)
         finally:
             _restore(path, original)
         results = None
@@ -454,12 +625,15 @@ def _run_all(args, repo, sha, files, rows, tmp, wt):
                 results = read_junit(junit)
             except JunitError:
                 results = None
-        verdict, killed, missing, extra = _row_verdict(rc, timed_out, results, base, args.timeout)
+        record = _read_record(rec)
+        verdict, killed, missing, extra, memory = _row_verdict(rc, timed_out, results, base, args.timeout, record)
         counts = (f"{_counts(results)['failed']} failed of {len(results)} ids" if results is not None
                   else "counts n/a")
         _say(f"{rid} {verdict} | {counts} | ENV True {prefix}")
         for k in killed:
             _say(f"    FAILED {k}")
+        for m in memory:
+            _say(f"    MEMORY {m}")
         for m in missing:
             _say(f"MISSING {m}")
         for x in extra:
