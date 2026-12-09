@@ -33,15 +33,16 @@ BOM: one leading U+FEFF is dropped before splitting (cmark-gfm blocks.c S_proces
 on the first line), so a file starting with BOM + `<!--` is checked; line numbers are unchanged.
 
 Scope (scope_files): logs/recurring-issues.md, templates/*.md, .claude/agents/*.md, .claude/commands/*.md,
-each read through check_pipeline._read. Never an rglob over .claude: Claude Code puts worktrees under
+and (item 142, WIDE_SCOPE) work/*/*.md and logs/audit/*.md, each read through check_pipeline._read. Never an rglob over .claude: Claude Code puts worktrees under
 .claude/worktrees/<name>/, so an rglob would scan other checkouts. test_claude_md_dirs_in_scope fails when a
 new .claude/<dir>/*.md appears, until its scope is decided. An unreadable file, an empty glob, a missing
 recurring-issues.md or a missing fixture is a failure with its reason, never "no comments" or a skip.
-Known gap: work/ and logs/audit/ are out of scope (item 139 step 9), and check_pipeline._md_lines drops
-comments before it tracks fences (the item 077 gap, check_pipeline L357-360).
+Closed by item 142: work/*/*.md and logs/audit/*.md are in scope, and check_pipeline._md_lines tracks fences
+before comments.
 """
 import importlib.util
 import re
+import shutil
 
 import pytest
 
@@ -55,6 +56,7 @@ OPENER = re.compile(r" {0,3}<!--")          # .match only
 HEADING = re.compile(r"## RI-\d{3}:")       # .match only
 TEMPLATE_HEADING = "## RI-<NNN>: <short name>"
 SCOPE_DIRS = ("templates", ".claude/agents", ".claude/commands")
+WIDE_SCOPE = (("work", "*/*.md"), ("logs/audit", "*.md"))   # item 142: (dir, glob); work depth 2 only
 RI = "logs/recurring-issues.md"
 FIXTURE = REPO / "tests" / "md_comment_fixture_8c9d8b3_recurring_issues.md"   # git show 8c9d8b3:logs/recurring-issues.md
 FIXTURE_NAME = "logs/recurring-issues.md@8c9d8b3"
@@ -135,8 +137,8 @@ def scope_files(root):
         files.append(ri)
     else:
         problems.append(f"missing: {RI}")
-    for d in SCOPE_DIRS:
-        found = sorted((root / d).glob("*.md"))
+    for d, pattern in (*((d, "*.md") for d in SCOPE_DIRS), *WIDE_SCOPE):
+        found = sorted((root / d).glob(pattern))
         if not found:
             problems.append(f"no files under {d}")
         files += found
@@ -175,27 +177,38 @@ def _head_ri():
 
 def _scope_tree(root, skip=()):
     """A minimal valid scope under root (one 'ok' file per input), leaving out the inputs named in skip."""
-    for rel in (RI, *(f"{d}/a.md" for d in SCOPE_DIRS)):
+    for rel in (RI, *(f"{d}/a.md" for d in SCOPE_DIRS), "work/001/a.md", "logs/audit/a.md"):
         path = root / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         if rel not in skip:
             path.write_text("ok\n", encoding="utf-8")
 
 
+def _in_wide_scope(p, root=REPO):
+    return any(root / d in p.parents for d, _ in WIDE_SCOPE)
+
+
 def test_repo_markdown_comments_closed():
     files, problems = scope_files(REPO)
     assert problems == []
-    messages, openers = scan_paths(files, REPO)
+    new = [p for p in files if _in_wide_scope(p)]
+    old = [p for p in files if not _in_wide_scope(p)]
+    messages, openers = scan_paths(old, REPO)
+    new_messages, new_openers = scan_paths(new, REPO)
+    print(f"{len(new)} new-scope files, {new_openers} openers")
     assert messages == [], "\n".join(messages)
+    assert new_messages == [], "\n".join(new_messages)
     assert openers >= 11                     # 03 step 3: 10 template + 1 recurring-issues line-start openers
+    assert new_openers >= 20                 # item 142 C2 (2026-12-09 08:34 UTC): 20 openers in work/ + logs/audit/
 
 
 def test_scope_pins():
     files, problems = scope_files(REPO)
     assert problems == []
     assert REPO / RI in files
-    for d, pin in (("templates", 8), (".claude/agents", 7), (".claude/commands", 2)):
-        assert sum(p.parent == REPO / d for p in files) >= pin, d
+    for d, pin in (("templates", 8), (".claude/agents", 7), (".claude/commands", 2), ("work", 1129),
+                   ("logs/audit", 120)):     # item 142 C1 (2026-12-09 08:34 UTC): 1129 / 120 files
+        assert sum(REPO / d in p.parents for p in files) >= pin, d
 
 
 def test_claude_md_dirs_in_scope():
@@ -209,8 +222,13 @@ def test_scope_ignores_worktrees(tmp_path):
     bad = tmp_path / ".claude" / "worktrees" / "x" / ".claude" / "agents" / "bad.md"
     bad.parent.mkdir(parents=True)
     bad.write_text("<!-- x\n", encoding="utf-8")
+    shallow, deep = tmp_path / "work" / "x.md", tmp_path / "work" / "001" / "sub" / "y.md"
+    deep.parent.mkdir(parents=True)
+    for p in (shallow, deep):                # item 142: work/*/*.md is depth 2 only
+        p.write_text("\x3c!-- x\n", encoding="utf-8")
     files, problems = scope_files(tmp_path)
-    assert problems == [] and bad not in files and len(files) == 4
+    assert problems == [] and bad not in files and len(files) == 6
+    assert shallow not in files and deep not in files
     assert scan_paths(files, tmp_path) == ([], 0)
 
 
@@ -248,6 +266,7 @@ def test_closer_dropped_from_head_copy_hides_headings():
     # test_ri_headings_visible does. Expected values are derived from the file, not literals (A1 edits it).
     lines = _lines(_head_ri())
     assert OPENER.match(lines[5]) and "-->" not in lines[5]   # the L6 opener, no same-line closer
+    assert "--\x3e" in lines, f"{RI}: no line equal to the closer"   # item 142 (139 extra): a message, not ValueError
     del lines[lines.index("-->")]                # synthetic: the head file with its first `-->` line removed
     text = "\n".join(lines) + "\n"
     end = next((k for k in range(7, len(lines) + 1) if "-->" in lines[k - 1]), None)   # independent closer
@@ -296,6 +315,7 @@ SCAN_FIXTURES = {   # 03 Self-check rows; expected problems as comment_scan retu
     "short_closer_in_long_fence": ("````\n```\n<!-- x\n````\n", []),
     "tilde_fence_then_opener": ("~~~\n~~~\n<!-- x\n", [(3, "UNCLOSED", 3)]),
     "lf_then_bom": ("\n\ufeff\n<!-- x\n", [(3, "UNCLOSED", 3)]),
+    "reopen_short": ("\x3c!-- a --\x3e\x3c!--\x3e\nok\n", []),   # item 142 (139 r6): reopen closes at k+2
 }
 CODE_SPAN_CLOSER = SCAN_FIXTURES["closer_in_code_span"][0]
 
@@ -303,6 +323,10 @@ CODE_SPAN_CLOSER = SCAN_FIXTURES["closer_in_code_span"][0]
 @pytest.mark.parametrize("text,expected", SCAN_FIXTURES.values(), ids=SCAN_FIXTURES.keys())
 def test_scan_fixture(text, expected):
     assert comment_scan(text)[0] == expected
+
+
+def test_reopen_counts_two_openers():
+    assert comment_scan(SCAN_FIXTURES["reopen_short"][0])[2] == 2   # item 142 (139 r3)
 
 
 def test_message_format():
@@ -315,6 +339,13 @@ def test_scan_paths_reports_every_file(tmp_path):
     a.write_text("<!-- x\n", encoding="utf-8")
     b.write_text("ok\n", encoding="utf-8")
     assert scan_paths([a, b], tmp_path) == (["a.md:1 <!-- never closed; hides L1-L1"], 1)
+
+
+def test_scan_paths_names_relative_path(tmp_path):
+    p = tmp_path / "d" / "a.md"              # item 142 (139 r2): the message names the path from root
+    p.parent.mkdir()
+    p.write_text("\x3c!-- x\n", encoding="utf-8")
+    assert scan_paths([p], tmp_path)[0][0].startswith("d/a.md:1 ")
 
 
 def _unreadable(tmp_path):
@@ -338,11 +369,71 @@ def _fixture_missing(tmp_path):
     return list(load_fixture(path)), [None, f"fixture missing: {path}"]
 
 
+def _missing_dir(tmp_path):
+    _scope_tree(tmp_path)                    # item 142 (139 x4): a missing dir, not only an empty one
+    shutil.rmtree(tmp_path / ".claude" / "commands")
+    return scope_files(tmp_path)[1], ["no files under .claude/commands"]
+
+
+def _empty_work(tmp_path):
+    _scope_tree(tmp_path, skip=("work/001/a.md",))
+    return scope_files(tmp_path)[1], ["no files under work"]
+
+
+def _empty_audit(tmp_path):
+    _scope_tree(tmp_path, skip=("logs/audit/a.md",))
+    return scope_files(tmp_path)[1], ["no files under logs/audit"]
+
+
 MISSING = {"unreadable": _unreadable, "empty_dir": _empty_dir, "no_ri_file": _no_ri_file,
-           "fixture_missing": _fixture_missing}
+           "fixture_missing": _fixture_missing, "missing_dir": _missing_dir, "empty_work": _empty_work,
+           "empty_audit": _empty_audit}
 
 
 @pytest.mark.parametrize("case", MISSING.values(), ids=MISSING.keys())
 def test_missing_inputs(case, tmp_path):
     got, expected = case(tmp_path)
     assert got == expected
+
+
+SPLITLINES_ONLY = "\x0b\x0c\x1c\x1d\x1e\x85\u2028\u2029"   # str.splitlines breaks that are not LF (03 G7)
+
+
+def _scoped_texts():
+    files, problems = scope_files(REPO)
+    assert problems == []
+    out = []
+    for p in files:
+        text, why = cp._read(p)
+        assert why is None, why
+        out.append((p, text))
+    return out
+
+
+def test_md_lines_keeps_line_numbers():
+    """Item 142 (03 step 3a): _md_lines gives one row per str.splitlines() line for every scoped file."""
+    bad = [p.relative_to(REPO).as_posix() for p, t in _scoped_texts()
+           if len(cp._md_lines(t)[0]) != len(t.splitlines())]
+    assert bad == []
+
+
+def test_md_lines_agrees_with_comment_scan():
+    """Item 142 (03 step 3b): in every scoped file with no comment_scan problem, a line inside a comment that
+    holds neither delimiter is an empty _md_lines row. A file whose splitlines() and LF line counts differ is
+    left out only when it holds a splitlines-only break (G7); the list is printed."""
+    left_out, bad = [], []
+    for p, t in _scoped_texts():
+        name = p.relative_to(REPO).as_posix()
+        if len(t.splitlines()) != len(_lines(t)):
+            assert any(ch in t for ch in SPLITLINES_ONLY), name
+            left_out.append(name)
+            continue
+        problems, comment_lines, _ = comment_scan(t)
+        if problems:
+            continue
+        rows = cp._md_lines(t)[0]
+        lines = _lines(t)
+        bad += [f"{name}:{n}" for n in sorted(comment_lines)
+                if "\x3c!--" not in lines[n - 1] and "--\x3e" not in lines[n - 1] and rows[n - 1] != ("", "out")]
+    print(f"left out (G7): {len(left_out)}: {left_out}")
+    assert bad == [], bad

@@ -5828,6 +5828,26 @@ def test_bytecode_sentence_same_in_four_files():
         assert (REPO / f).read_text(encoding="utf-8").count(BYTECODE) == 1, f
 
 
+# Item 141 (RI-015): the -I/-E sentence, once in each of i2/i3/a1, right after BYTECODE; not in run-item.md.
+I_FLAG_RULE = ("Under `-I` or `-E` (item 141): Python then ignores `PYTHONDONTWRITEBYTECODE` and "
+               "`PYTHONPYCACHEPREFIX`, so every `python3 -I` or `python3 -E` command you run also carries `-B -X "
+               "pycache_prefix=<pyc dir>` (the absolute path the `pyc-` mkdtemp command printed), and you paste the "
+               "item-107 check line run under the same flags: `python3 -I -B -X pycache_prefix=<pyc dir> -c 'import "
+               "sys; print(sys.dont_write_bytecode, sys.pycache_prefix)'` (must be `True <pyc dir>`). `python3 -m "
+               "py_compile` writes a `.pyc` whatever `-B` says; check syntax with the builtin `compile()`, as "
+               "`tests/test_safety.py::test_every_py_compiles_on_oldest_python` does.")
+
+
+def test_i_flag_rule_in_three_agents():
+    """Item 141 Decision 2: I_FLAG_RULE once in i2/i3/a1 right after BYTECODE; run-item.md holds it 0 times."""
+    assert "-B -X pycache_prefix=<pyc dir>" in I_FLAG_RULE and "py_compile" in I_FLAG_RULE
+    for f in (".claude/agents/i2-builder.md", ".claude/agents/i3-verifier.md", ".claude/agents/a1-auditor.md"):
+        text = (REPO / f).read_text(encoding="utf-8")
+        assert text.count(I_FLAG_RULE) == 1, f
+        assert (BYTECODE + " " + I_FLAG_RULE) in text, f
+    assert (REPO / ".claude/commands/run-item.md").read_text(encoding="utf-8").count(I_FLAG_RULE) == 0
+
+
 # Item 097 step 2 (RI-009): the end-of-item check names STASH; text pins, each exactly once.
 STASH_CLAUSE = ("and `LOG BATCH:` must not name it (item 086) and `STASH:` must be `none`; only the person drops or "
                 "clears a stash entry, and an agent never drops one it did not make (item 097)")
@@ -8824,3 +8844,128 @@ def test_claude_md_names_code_paths():
     assert tuple(re.findall(r"`([^`]+)`", hits[0])) == cp.CODE_PATHS
     assert len(text.splitlines()) < 200
     assert "<!--" not in text
+
+
+# Item 142 (RI-017): _md_lines reads HTML comments as GitHub does (03 Decision 2 R-a to R-g, 04 C1-C5).
+# Delimiters are escaped so no line here holds a literal comment opener.
+_O, _C = "\x3c!--", "--\x3e"
+_V = "Verdict: PASS (round 1)"
+_F = "```"
+
+
+def _same(text):
+    """Every text.splitlines() line as an "out" row (the fixture's text is unchanged)."""
+    return [(line, "out") for line in text.splitlines()]
+
+
+def _states(text, *states):
+    """text.splitlines() lines paired with the given states, in order."""
+    lines = text.splitlines()
+    assert len(lines) == len(states)
+    return list(zip(lines, states))
+
+
+def _out(*rows):
+    return [(r, "out") for r in rows]
+
+
+_F1 = (f"# 06\nProse `{_O}` here.\nVerdict: PASS (round 1; earlier rounds: none)\nSent back to: none\n"
+       f"Suite: 1 passed in 0.01s\nMore `{_C}` prose.\n")
+_T = {
+    "F1 reconstructed (138/06 L190)": _F1,
+    "F2": f"``x`` {_O} y\n{_V}\nz {_C}\n",
+    "F3": f"`` {_O} `` b\n{_V}\n{_C}\n",
+    "F4": f"a ` {_O} b\n{_V}\nc {_C}\n",
+    "F5": f"see {_O} x\n\n{_V}\ny {_C}\n",
+    "F6": f"{_F}\n{_O}\n{_F}\n{_V}\n{_C}\n",
+    "F7": f"a `x\n{_O}\n{_V}\n{_C} `y`\n",
+    "F8": f"{_O} a\nx `{_C}` y\n{_V}\n",
+    "F9": f"{_O} x\n{_V}\n",
+    "F10": f"`{_O}` and {_O} x {_C} and {_O} y {_C} z\n",
+    "F11": f"{_O}\na\n{_C}\nAdopts: " + "0" * 40 + "\n",
+    "F12": f"{_O}>\n{_V}\n{_C}\n",
+    "F13": f"a {_O} b\n## H\nc {_C}\n",
+    "F14": f"a {_O} b\n{_F}\nc {_C}\n{_F}\n",
+    "F15": f"    {_O} x {_C}\n",
+    "F16": f"x `a\nb {_O} c` d {_C}\n",
+    "F17": f"a {_O} b\n{_O} c {_C}\nd {_C}\n",
+    "F18": f"   {_O} x\n\nz\n",
+    "F19": f"    {_O} x\n\nz\n",
+    "F20": f"a {_O} b\nc {_O} d # e {_C}\n",
+    "F21": f"a {_O} b\n##\nc {_C}\n",
+    "F22": f"a {_O} b\n#\tH\nc {_C}\n",
+    "F23": f"a {_O} b\n#x\n####### y\n    # z\nc {_C}\n",
+    "F24": f"x {_F}\ny\n",
+    "F25": f"   {_F}\n{_O} x\n   {_F}\nz\n",
+    "F26": f"## a {_O} b\nc {_C}\n",
+    "F27": f"a {_O}> b {_C}\n",
+    "F28": f"a # b {_O} c\nd {_C}\n",
+    "F29": f"{_F}\n{_F}py\na {_F}\n{_F}\n",
+    "F30": "````\n```\n````\n",
+    "F31": f"`` x ` {_O} y `` {_C}\n",
+    "F32": f"` x `` {_O} y ` {_C}\n",
+    "F33": f"a {_O} b\nc\n",
+    "F34": f"{_F}a`\n{_O} x\n",
+    "F35": f"~~~a`\n{_O} x\n~~~\n",
+    "F36": f"{_O} a --!>\nb\n",
+    "F37": f"a {_O}> b\nc\n",
+    "F38": f"- {_O} a\nb {_C}\n",
+    "F39": "a\x0cb\nc\n",
+    "F40": f"﻿{_O} x\ny\n",
+}
+_E = {   # 04 T1 expected rows; open_at_end is False for every fixture
+    "F1 reconstructed (138/06 L190)": _same(_T["F1 reconstructed (138/06 L190)"]),
+    "F2": _out("``x`` ", "", ""),
+    "F3": _same(_T["F3"]),
+    "F4": _out("a ` ", "", ""),
+    "F5": _same(_T["F5"]),
+    "F6": _states(_T["F6"], "mark", "in", "mark", "out", "out"),
+    "F7": _out("a `x", "", "", " `y`"),
+    "F8": _out("", "` y", _V),
+    "F9": _out("", ""),
+    "F10": _out(f"`{_O}` and  and  z"),
+    "F11": _out("", "", "", "Adopts: " + "0" * 40),
+    "F12": _out("", _V, _C),
+    "F13": _same(_T["F13"]),
+    "F14": _states(_T["F14"], "out", "mark", "in", "mark"),
+    "F15": _out("    "),
+    "F16": _out("x `a", "b "),
+    "F17": _out(f"a {_O} b", "", f"d {_C}"),
+    "F18": _out("   ", "", ""),
+    "F19": _same(_T["F19"]),
+    "F20": _out("a ", ""),
+    "F21": _same(_T["F21"]),
+    "F22": _same(_T["F22"]),
+    "F23": _out("a ", "", "", "", ""),
+    "F24": _same(_T["F24"]),
+    "F25": _states(_T["F25"], "mark", "in", "mark", "out"),
+    "F26": _same(_T["F26"]),
+    "F27": _out("a "),
+    "F28": _out("a # b ", ""),
+    "F29": _states(_T["F29"], "mark", "in", "in", "mark"),
+    "F30": _states(_T["F30"], "mark", "in", "mark"),
+    "F31": _same(_T["F31"]),
+    "F32": _same(_T["F32"]),
+    "F33": _same(_T["F33"]),
+    "F34": _out(f"{_F}a`", ""),
+    "F35": _states(_T["F35"], "mark", "in", "mark"),
+    "F36": _out("", ""),
+    "F37": _same(_T["F37"]),
+    "F38": _out("- ", ""),
+    "F39": _out("a", "b", "c"),
+    "F40": _same(_T["F40"]),
+}
+MD_FIXTURES = {k: (_T[k], _E[k]) for k in _T}
+
+
+@pytest.mark.parametrize("text,rows", MD_FIXTURES.values(), ids=MD_FIXTURES.keys())
+def test_md_lines_comment_rules(text, rows):
+    assert _cp()._md_lines(text) == (rows, False)
+
+
+def test_md_lines_readers_on_f1_f11():
+    cp = _cp()
+    f1 = MD_FIXTURES["F1 reconstructed (138/06 L190)"][0]
+    assert cp._i3_verdict_text(f1) == ("PASS", "none")
+    assert cp._suite_lines(f1) == ["1 passed in 0.01s"]
+    assert cp._adopt_rows(MD_FIXTURES["F11"][0]) == [(4, "0" * 40)]
