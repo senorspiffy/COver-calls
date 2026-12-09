@@ -434,3 +434,318 @@ Sources:
 - https://docs.pytest.org/en/stable/reference/reference.html (pytest.fixture signature, keyword-only scope; stored copy 2026-12-08)
 
 Log fields: FIT WITH CHANGES | 7 files planned
+
+## Round 2 (I1, 2026-12-09)
+Fit verdict: FIT WITH CHANGES
+
+Inputs: 06 round 1 (I3 FAIL, Problems 1-4), 05 round 1, the build at 37af812 as read in tests/test_stale_bytecode.py L116-185 and L334-395 and tests/conftest.py L23-36 (2026-12-09), logs/recurring-issues.md (all 201 lines). Round 1 above is kept as history; where this round differs, this round wins. Fit is unchanged: tests/ only (no ccbot/, config/, scripts/, agent text). 03's decisions are kept; round 2 narrows what the static check accepts (fail closed), so no 03 decision is reversed.
+
+How each I3 problem is closed:
+- **Problem 1 (argv as `args=`).** C2 is replaced. The argv of a spawn is read by the new helper `_argv`: the items of one literal list/tuple given once, either as the first positional or as `args=` (Popen's `args` is positional-or-keyword, Extra research R2-1), or every positional for `create_subprocess_exec`. I3's k1 is now s20 (flagged `-I or -E in argv`); its killers are `_argv/cmp@+2.1:ne` and M6.
+- **Problem 2 (shell strings).** Fix (a), fail closed. A spawn with `env=child_env()` is flagged `shell, executable= or ** keyword` when its name is `create_subprocess_shell`, or it has a `shell=` keyword (any value, `shell=False` included), an `executable=` keyword (it replaces the program, so `["x", "-c", "..."]` can run a shell: Extra research R2-1), or a `**` keyword (unknown keys, RI-002). I3's k2 is s30 and k3 is s34. In addition, the argv must be `[sys.executable, <str literals>...]` (new `_sys_executable`; `rest` line), else `argv not [sys.executable, str literals]`. This closes the same hole through literal argv (`["sh", "-c", "python3 -I x.py"]`, s29), extra positionals (Popen's 3rd positional is `executable` and its 9th is `shell`, R2-1; s32), a variable or starred argv (s21, s37), a non-literal element (s23, s26), and bytes elements, which `_isolating` never reads (s27).
+- **Problem 3 ("takes no value" unpinned).** New unit table T12 `test_isolating_table[i1..i17]` with a value-taking letter before I/E for each of c, m, W, X (i6-i9: `-cI`, `-mIPython`, `-WE`, `-XI`), plus i4 `-BE` (E after a no-value letter). I3's p3 (`PY_FLAGS.__contains__` → `str.isalpha`) becomes hand row hp1, killed by i6-i9 and by s38 (`[PY, "-mIPython"]`, I3's k4, not flagged). `_isolating`'s code does not change.
+- **Problem 4 (I2).** All keys of all eight functions and every hand row are re-run at the new sha (Mutant ids below).
+- **I1's own addition (same family as Problem 1): renamed imports.** C3 matched only the written last name, so `from subprocess import run as go; go(...)` was not matched. New helper `_spawn_aliases` maps `from <m> import <spawn name> as <alias>` anywhere in the module (fixture bodies included), and `_spawn_problem` looks the name up. An alias of a non-spawn name keeps the written name, so `from shlex import split as run; run(...)` is still flagged (fail closed, s41). Real tree: the only `from ... import ... as` under tests/ is `from ccbot import costs, expiries, realtest as rt` (tests/test_realtest.py L16, grep 2026-12-09); `realtest` is in neither table, so the map is empty there and T10 is unchanged.
+
+Limit (05/06 copy this paragraph word for word; it replaces round 1's Limit, 03 Decision 4 widened): a text pin proves the sentence exists, not that a manual command obeyed it. The static check reads spawn calls written inside a wider fixture's own def only, not fixture -> helper -> subprocess. It matches a spawn by its last name or a `from ... import ... as` alias of it; a spawn bound by assignment, `functools.partial` or `getattr` is not matched, because following a value through names is data flow that a per-call AST check cannot see. For a matched spawn it accepts only env=child_env(), argv `[sys.executable, <str literals>...]` and no shell=, executable= or ** keyword; it does not read what that child program then runs (its -c code, script or modules), the same reach as the helper limit. multiprocessing and concurrent.futures process pools are not listed: their child command line copies the parent's -B, -I and -E through subprocess._args_from_interpreter_flags (multiprocessing/spawn.py get_command_line), so their children write bytecode only when the parent does.
+
+### Extra research (round 2, with sources)
+- R2-1. **Popen arguments.** Signature `Popen(args, bufsize=-1, executable=None, stdin=None, stdout=None, stderr=None, preexec_fn=None, close_fds=True, shell=False, cwd=None, env=None, ..., *, group=None, ...)`: `args` has no `/` marker, so `args=` is a valid keyword, and `executable` (3rd) and `shell` (9th) can be passed by position. "When `shell=False`, *executable* replaces the program to execute specified by *args*", and with `shell=True` it replaces `/bin/sh` (https://docs.python.org/3/library/subprocess.html, stored copy 2026-12-08). So: read `args=` (Problem 1), refuse extra positionals and `executable=` (Problem 2).
+- R2-2. **Process pools mirror the parent.** `multiprocessing/spawn.py` `get_command_line` returns `[exe] + opts + ['-c', prog, '--multiprocessing-fork']` with `opts = util._args_from_interpreter_flags()` (https://raw.githubusercontent.com/python/cpython/main/Lib/multiprocessing/spawn.py, read 2026-12-09). `subprocess._args_from_interpreter_flags` maps `sys.flags.dont_write_bytecode` to `-B` and adds `-I` (or `-E`) from the parent's flags (https://raw.githubusercontent.com/python/cpython/main/Lib/subprocess.py, stored copy 2026-11-21). So a pool child writes bytecode only when its parent does. This is why pools are named in the Limit and not added to the tables.
+
+### Files to create/change (round 2)
+1. **tests/test_stale_bytecode.py**
+   - After `ISOLATE = frozenset("IE")` add exactly:
+     ```
+     SHELL_KEYS = ("shell", "executable")   # keywords that let a child run a program string (subprocess docs)
+     ```
+   - Between `_isolating` and `_spawn_problem` add these three helpers, exactly (two blank lines between top-level defs, each docstring on one line):
+     ```
+     def _argv(call, name):
+         """argv nodes of one ENV_SPAWNS call: the items of one literal list/tuple, else the parts as given (item 141)."""
+         parts = [*call.args, *(kw.value for kw in call.keywords if kw.arg == "args")]
+         if name == "create_subprocess_exec" or len(parts) != 1 or not isinstance(parts[0], (ast.List, ast.Tuple)):
+             return parts
+         return parts[0].elts
+
+
+     def _sys_executable(node):
+         """True for the expression sys.executable, the one accepted argv[0] in a wider fixture (item 141)."""
+         return isinstance(node, ast.Attribute) and node.attr == "executable" and getattr(node.value, "id", None) == "sys"
+
+
+     def _spawn_aliases(tree):
+         """{alias: name} for each `from <m> import <spawn name> as <alias>` anywhere in one module (item 141)."""
+         names = ENV_SPAWNS + ALWAYS_SPAWNS
+         return {a.asname: a.name for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) for a in n.names
+                 if a.asname and a.name in names}
+     ```
+   - Replace `_spawn_problem` with exactly:
+     ```
+     def _spawn_problem(call, renamed):
+         """None, or why one call in a wider fixture may start a child that writes bytecode (item 141)."""
+         f = call.func
+         name = f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", None)
+         name = renamed.get(name, name)
+         if name in ALWAYS_SPAWNS:
+             return "spawn with no env= parameter"
+         if name not in ENV_SPAWNS:
+             return None
+         env = [kw.value for kw in call.keywords if kw.arg == "env"]
+         if not env or not _child_env_call(env[0]):
+             return "no env=child_env()"
+         if name == "create_subprocess_shell" or any(kw.arg is None or kw.arg in SHELL_KEYS for kw in call.keywords):
+             return "shell, executable= or ** keyword"
+         argv = _argv(call, name)
+         rest = all(isinstance(n, ast.Constant) and isinstance(n.value, str) for n in argv[1:])
+         if not argv or not _sys_executable(argv[0]) or not rest:
+             return "argv not [sys.executable, str literals]"
+         if any(_isolating(n) for n in argv):
+             return "-I or -E in argv"
+         return None
+     ```
+   - Replace `_wider_spawns` with exactly:
+     ```
+     def _wider_spawns(source, name):
+         """(`name:line fixture why` per flagged spawn, `name::fixture` per wider fixture) for one file (item 141)."""
+         flagged, wider = [], []
+         tree = ast.parse(source)
+         renamed = _spawn_aliases(tree)
+         for node in ast.walk(tree):
+             if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                 continue
+             if "wider" not in [_fixture_scope(d) for d in node.decorator_list]:
+                 continue
+             wider.append(f"{name}::{node.name}")
+             for sub in ast.walk(node):
+                 why = _spawn_problem(sub, renamed) if isinstance(sub, ast.Call) else None
+                 if why:
+                     flagged.append(f"{name}:{sub.lineno} {node.name} {why}")
+         return flagged, wider
+     ```
+   - `_fixture_scope`, `_child_env_call`, `_isolating`, ENV_SPAWNS, ALWAYS_SPAWNS, PY_FLAGS, ISOLATE: unchanged.
+   - Next to `NO_CE, NO_ENV, I_ARGV` add `SHELL, ARGV = "shell, executable= or ** keyword", "argv not [sys.executable, str literals]"`.
+   - SYNTH: s2's body loses `-1` (an extra positional is now refused, s32). New s2 body: `R([PY, "-B", "-Wignore::ImportWarning", "-c", "pI"], CE)`, still not flagged. Add rows s20-s43 (T8 below). T8's docstring becomes "141 T8: a row with a why is flagged with it; a row with None is not." (no typed total, RI-006).
+   - T9: add `assert SHELL_KEYS == ("shell", "executable")`.
+   - Add T12 (below).
+2. **tests/conftest.py**: the comment above `no_child_bytecode` gets one more sentence after "...not a helper that spawns (item 141).", word for word, wrapped as `# ` lines no longer than the lines above it: "It accepts only argv [sys.executable, <str literals>] with no shell=, executable= or ** keyword, and it does not read what that child program runs (item 141 round 2)." No code change in conftest.py.
+
+Not changed in round 2: scripts/mutants.py, tests/test_pipeline_check.py, the three agent texts, ccbot/, config/, templates/, logs/.
+
+### Tests and checks (round 2)
+Short forms as in T8: S, R, CE, PY. Every new row uses deco S, params "", kind def, so it is wide. The body is one line (line 6); s40-s43 put an import and a call on that line with `;`.
+
+T8 new rows:
+
+| id | body | why |
+|---|---|---|
+| s20 | `R(args=[PY, "-I", "-c", "1"], CE)` (I3 k1) | -I or -E in argv |
+| s21 | `R(cmd, CE)` | argv not [sys.executable, str literals] |
+| s22 | `R([PY, "-c", "1"], CE, **kw)` | shell, executable= or ** keyword |
+| s23 | `R([exe, "-c", "1"], CE)` | argv not [sys.executable, str literals] |
+| s24 | `R([sys.prefix, "-c", "1"], CE)` | argv not [sys.executable, str literals] |
+| s25 | `R([a.b.executable, "-c", "1"], CE)` | argv not [sys.executable, str literals] |
+| s26 | `R([PY, "-c", code], CE)` | argv not [sys.executable, str literals] |
+| s27 | `R([PY, b"-I", "-c", "1"], CE)` | argv not [sys.executable, str literals] |
+| s28 | `R(CE)` | argv not [sys.executable, str literals] |
+| s29 | `R(["sh", "-c", "python3 -I x.py"], CE)` | argv not [sys.executable, str literals] |
+| s30 | `R("python3 -I x.py", shell=True, CE)` (I3 k2) | shell, executable= or ** keyword |
+| s31 | `asyncio.create_subprocess_exec([PY, "-c", "1"], CE)` | argv not [sys.executable, str literals] |
+| s32 | `R([PY, "-c", "1"], -1, CE)` | argv not [sys.executable, str literals] |
+| s33 | `R((PY, "-I", "-c", "1"), CE)` | -I or -E in argv |
+| s34 | `asyncio.create_subprocess_shell("python3 -E x.py", CE)` (I3 k3) | shell, executable= or ** keyword |
+| s35 | `R([PY, "-c", "1"], executable="/bin/sh", CE)` | shell, executable= or ** keyword |
+| s36 | `R([PY, "-c", "1"], shell=False, CE)` | shell, executable= or ** keyword |
+| s37 | `R([PY, *rest], CE)` | argv not [sys.executable, str literals] |
+| s38 | `R([PY, "-mIPython"], CE)` (I3 k4) | None |
+| s39 | `asyncio.create_subprocess_exec(PY, "-c", "1", CE)` | None |
+| s40 | `from subprocess import run as go; go([PY, "-c", "1"])` | no env=child_env() |
+| s41 | `from shlex import split as run; run(["x"])` | no env=child_env() |
+| s42 | `from subprocess import run; fns[0](["x"])` | None |
+| s43 | `from os import system as sh; sh("x")` | spawn with no env= parameter |
+
+CE is the keyword `env=child_env()`, written where the table shows it (a keyword after a positional, before `**kw`). Rows s1-s19 keep their why (s2 with its new body). I3's k5 is s5.
+
+T12 `test_isolating_table[i1..i17]`: `assert _isolating(ast.parse(expr, mode="eval").body) is want`.
+
+| id | expr | want | why |
+|---|---|---|---|
+| i1 | `"-I"` | True | |
+| i2 | `"-E"` | True | |
+| i3 | `"-IB"` | True | cluster (C1) |
+| i4 | `"-BE"` | True | E after a no-value letter |
+| i5 | `"-Ec"` | True | E before a value letter |
+| i6 | `"-cI"` | False | c takes a value: I is the command |
+| i7 | `"-mIPython"` | False | m takes a value |
+| i8 | `"-WE"` | False | W takes a value |
+| i9 | `"-XI"` | False | X takes a value (x, no value, is in PY_FLAGS) |
+| i10 | `"-B"` | False | |
+| i11 | `"pI"` | False | no leading `-` |
+| i12 | `"-Wignore::ImportWarning"` | False | |
+| i13 | `"-"` | False | |
+| i14 | `b"-I"` | False | bytes: refused earlier by `rest` (s27) |
+| i15 | `1` | False | non-str constant |
+| i16 | `x` | False | Name, no .value |
+| i17 | `sys.executable` | False | Attribute |
+
+Runs: as round 1 Runs 2-6 (targeted selection adds `isolating_table`), with the Done line and red run not repeated (scripts/mutants.py is unchanged since 37af812). T10 must still list the same 6 wider fixtures with flagged == [].
+
+### Rule trace (round 2)
+| Rule (03 step, or 06 round 1 problem) | Plan line, or DROPPED: <reason> |
+|---|---|
+| 03 step 6 "literal list/tuple argv holding -I/-E" (replaces round 1 C2) | `_argv` (positional or `args=`, spread for create_subprocess_exec); s5, s10, s13, s20, s33; argv refused unless `[sys.executable, <str literals>]`: s21, s23-s29, s31, s32, s37 |
+| 06 r1 Problem 1 (`args=`) | `_argv` line +2; s20; key `_argv/cmp@+2.1:ne` |
+| 06 r1 Problem 2 (shell strings), fix (a) | `_spawn_problem` line +12, SHELL_KEYS; s22, s30, s34, s35, s36; argv-form refusal s29, s32; Limit paragraph names the child program's own content |
+| 06 r1 Problem 3 (C1 "takes no value") | T12 i4, i6-i9; s38; hand rows hp1 (I3's p3), hp2 |
+| 06 r1 Problem 4 (I2 rebuild and re-run) | Guardrail tests (round 2), all eight functions |
+| C3 renamed imports (I1) | `_spawn_aliases`; s40-s43; Limit names assignment/partial/getattr |
+| 03 Decision 4 Limit | Round 2 Limit paragraph above; conftest sentence (Files 2) |
+| Missing input: argv absent | s28 (flagged) |
+| Missing input: argv a Name, Starred or non-literal element | s21, s26, s37, s23 (flagged) |
+| Missing input: `**` keyword next to env=child_env() | s22 (flagged) |
+| Missing input: non-str argv constant | s27 (flagged), i14, i15 |
+| Feasibility: new refusals on the real tree | 0 spawns in the 6 wider fixtures (03 count, I3 06 r1 re-run 2026-12-09: 6 wider, 0 flagged) → T10 `flagged == []` unchanged; synthetic rows show each new refusal fires |
+| Rule the person follows (001) | none changed |
+
+### Guardrail tests (round 2)
+- Feasibility: as round 1 (T10 exact list, flagged == []). The new refusals can only flag spawns, and the real wider fixtures hold none.
+- Missing inputs: see the Rule trace rows above.
+- Compound checks: I2 pastes, whole and fenced, the lister output and the `--check work/141/05-build-report.md` output for each of the eight functions `_fixture_scope`, `_child_env_call`, `_isolating`, `_argv`, `_sys_executable`, `_spawn_aliases`, `_spawn_problem`, `_wider_spawns` (plus `tests/conftest.py child_env`, still `ERROR empty window`, M10/M11 stand in). 05's round 2 run section repeats the full mutant table and every `equivalent:` line (conjuncts rule h reads only the last run section). Predicted CONJUNCTS (predictions, not counts to copy): `_fixture_scope` 12, `_child_env_call` 5, `_isolating` 7, `_argv` 10, `_sys_executable` 6, `_spawn_aliases` 5, `_spawn_problem` 29, `_wider_spawns` 4. A printed key not listed here, or a listed key not printed, is a Deviation (trace a killer or write back). In this repo `swap` is the operator swap (`and` ↔ `or`), as 05 round 1 ran it.
+
+  **`_fixture_scope`**: code and keys unchanged; killers as round 1 (T7), M8b (d2).
+
+  **`_child_env_call`**: unchanged; killers as round 1 (s9, s12, s11, s2; s2 still has CE and is still not flagged).
+
+  **`_isolating`** (code unchanged; s2 lost `-1`, so the killers move to T12):
+
+  | Key | Killer |
+  |---|---|
+  | and@+2.1:swap | i15 (`1[:1]` crash) |
+  | opnd@+2.1:drop | i16 (Name has no .value, crash) |
+  | opnd@+2.2:drop | i15 (crash) |
+  | and@+3.1:swap | i10, i11 |
+  | opnd@+3.1:drop | i11 |
+  | opnd@+3.2:drop | i10 |
+  | cmp@+3.1:ne | i1 |
+
+  NOT LISTED: other-call 5, subscript 2, binop 1, int-constant 2. Hand rows: hs1 (i1), hs2 (i1), hi1 (i1), hi2 (i1), hb1 (i10), ht1 (i6, i12), hp1 `PY_FLAGS.__contains__` → `str.isalpha` (I3's p3: i6, i7, i8, i9, s38), hp2 `PY_FLAGS.__contains__` → `ISOLATE.__contains__` (i4). Other calls: as round 1.
+
+  **`_argv`** (new):
+
+  | Key | Killer |
+  |---|---|
+  | cmp@+2.1:ne | s2, s20 (env's call read as argv) |
+  | or@+3.1:swap | s21 (Name has no .elts, crash), s32 |
+  | opnd@+3.1:drop | s31 |
+  | opnd@+3.2:drop | s32 |
+  | opnd@+3.3:drop | s21 (crash) |
+  | cmp@+3.1:ne | s2 |
+  | cmp@+3.2:eq | s2 |
+  | cmp@+3.2:lt | s32 |
+  | cmp@+3.2:gt | s28 (`parts[0]` IndexError) |
+  | not@+3.1:drop | s2 |
+
+  NOT LISTED (predicted): other-call 2, subscript 2, int-constant 3. Hand rows: hi5 `len(parts) != 1` → `len(parts) != 2` (s2); hi6 `isinstance(parts[0]` → `isinstance(parts[1]` (s2, IndexError); hi7 `parts[0].elts` → `parts[1].elts` (s2, IndexError); ha3 `(ast.List, ast.Tuple)` → `ast.List` (s33). Other calls: "none: len is an operand of the keyed cmp@+3.2; isinstance is the operand of not@+3.1 and opnd@+3.3".
+
+  **`_sys_executable`** (new):
+
+  | Key | Killer |
+  |---|---|
+  | and@+2.1:swap | s29 (Constant has no .attr, crash), s24 |
+  | opnd@+2.1:drop | s23, s29 (crash) |
+  | opnd@+2.2:drop | s24 |
+  | opnd@+2.3:drop | s25 |
+  | cmp@+2.1:ne | s2 |
+  | cmp@+2.2:ne | s2 |
+
+  NOT LISTED (predicted): other-call 2. Hand row M8c `getattr(node.value, "id", None)` → `node.value.id` (s25, crash). isinstance: "none: operand with its own drop key".
+
+  **`_spawn_aliases`** (new):
+
+  | Key | Killer |
+  |---|---|
+  | test@+3.1:negate | s1 (Module has no .names, crash) |
+  | and@+4.1:swap | s41 |
+  | opnd@+4.1:drop | s42 (map {None: "run"} flags `fns[0](...)`) |
+  | opnd@+4.2:drop | s41 |
+  | cmp@+4.1:not-in | s40 |
+
+  NOT LISTED (predicted): other-call 2, binop 1. Hand rows: hb2 `ENV_SPAWNS + ALWAYS_SPAWNS` → `ENV_SPAWNS` (s43); hw3 `for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)` → `for n in tree.body if isinstance(n, ast.ImportFrom)` (s40: the import sits in the fixture body). isinstance: "none: it is the keyed test@+3".
+
+  **`_spawn_problem`** (rewritten; locs from the exact code above):
+
+  | Key | Killer |
+  |---|---|
+  | test@+3.1:negate | s1 |
+  | cmp@+5.1:not-in | s1 (reason text), s2 |
+  | cmp@+7.1:in | s1 |
+  | cmp@+9.1:ne | s2 |
+  | or@+10.1:swap | s1 (env[0] IndexError) |
+  | opnd@+10.1:drop | s1 (IndexError) |
+  | opnd@+10.2:drop | s9, s11, s12 (reason becomes the argv one) |
+  | not@+10.1:drop | s2 |
+  | not@+10.2:drop | s2 |
+  | or@+12.1:swap | s30, s34 |
+  | opnd@+12.1:drop | s34 |
+  | cmp@+12.1:ne | s2 |
+  | opnd@+12.2:drop | s30, s35 |
+  | or@+12.2:swap | s30 |
+  | opnd@+12.3:drop | s22 |
+  | cmp@+12.2:is-not | s2 |
+  | opnd@+12.4:drop | s30, s35 |
+  | cmp@+12.3:not-in | s2 |
+  | and@+15.1:swap | s27, s26 (Name has no .value, crash) |
+  | opnd@+15.1:drop | s26 (crash) |
+  | opnd@+15.2:drop | s27 |
+  | or@+16.1:swap | s29, s28 (crash) |
+  | opnd@+16.1:drop | s28 (IndexError) |
+  | not@+16.1:drop | s2 |
+  | opnd@+16.2:drop | s29 |
+  | not@+16.2:drop | s2 |
+  | opnd@+16.3:drop | s27, s26 |
+  | not@+16.3:drop | s2 |
+  | test@+18.1:negate | s2, s5 |
+
+  NOT LISTED (predicted): other-call 12, subscript 3, int-constant 3. Hand rows: M8 `getattr(f, "id", None)` → `None` here (s8); M8d `name = renamed.get(name, name)` → `name = name` (s40); ha2 `rest = all(` → `rest = any(` (s27); hi3 `argv[1:]` → `argv[0:]` (s2); hi4 `_sys_executable(argv[0])` → `_sys_executable(argv[1])` (s2). `env[0]` and its 0: "none: env holds at most one item for every source that compiles" (round 1 reason, T9). Other calls: "none: isinstance is the keyed test@+3; _child_env_call, _argv, _sys_executable and _isolating have their own keys; any (+12) is dropped by opnd@+12.2; isinstance (+15) calls are operands with drop keys; any (+18) is the keyed test@+18". hw1 is gone (no ast.walk in this function now).
+
+  **`_wider_spawns`** (two lines added, locs move):
+
+  | Key | Killer |
+  |---|---|
+  | not@+6.1:drop | s1, and T10 |
+  | cmp@+8.1:in | s1, s6, and T10 |
+  | test@+12.1:negate | s1 (crash) |
+  | test@+13.1:negate | s2 |
+
+  NOT LISTED (predicted): other-call 10. Hand rows hw2 (`for sub in ast.walk(node):` → `for sub in node.body:`, s1) and ha1 (s18) as round 1. Rest: as round 1, plus `_spawn_aliases` has its own keys.
+
+- Guard flags: none. SHELL_KEYS is pinned whole by T9, and each entry has a killing row: hk1 `("shell", "executable")` → `("shell",)` (s35), hk2 → `("executable",)` (s30, s36).
+- Mutant ids (round 2). One `scripts/mutants.py --ref <sha holding the round 2 build + 05>` series, `--paths tests/test_stale_bytecode.py`, chunks allowed:
+  - one row per printed key of the eight functions;
+  - hand rows M2, M4, M5, M6 (anchor `if any(_isolating(n) for n in argv):`; killers s5, s10, s13, s20, s33), M7 (s7, s14, s43), M8, M8b, M8c, M8d, M10, M11, hs1, hs2, hi1-hi7, hb1, hb2, ht1, hp1, hp2, hw2, hw3, ha1, ha2, ha3, hk1, hk2;
+  - M1, M1c (scripts/mutants.py unchanged since 37af812, re-run once so the series is at the new sha);
+  - call 2, `--paths tests/test_pipeline_check.py -k i_flag_rule`: M9, M9b.
+  - Equivalent, not run: M1b (round 1 reason). Anchors are I2's and each must occur once. Counts come from the ROWS lines only (item 122); BASE exit 0 and the same ids on every row (RI-016).
+
+### Expected result (round 2)
+- I3's k1-k5 shapes: k1 (s20), k2 (s30), k3 (s34) and k5 (s5) are flagged; k4 (s38) is not; p3 (hp1) is KILLED.
+- Every SYNTH row gives exactly its why (None rows: s2, s4, s6, s17, s38, s39, s42). T12 passes. T10 lists the same 6 wider fixtures, flagged == [].
+- Every printed key of the eight functions is KILLED by a named killer or has a column-0 `equivalent:` line; every hand row is KILLED; the eight `--check` runs on 05 exit 0.
+- Full suite: only the known `test_repo_pipeline_has_no_skipped_items` line fails. No file under ccbot/, config/, scripts/ or .claude/ changes in this round.
+
+### Recurring issues checked (round 2)
+I read logs/recurring-issues.md first (all 201 lines) and checked this round against each open or ESCALATED entry:
+- RI-001 (ESCALATED): the new refusals are filter rules on spawns; the real count stays 0 spawns in 6 wider fixtures (I3 re-run 2026-12-09), pinned by T10, and every new refusal has a synthetic row that fires it.
+- RI-014 (OPEN): nothing reads git history.
+- RI-016 (OPEN): every row at one sha through scripts/mutants.py, BASE exit 0, same ids; every key has a named killer before the build.
+- RI-017 (OPEN): no HTML comment in this file.
+Also: RI-002 (every unknown argv form, `**` keyword, missing argv and non-str element fails closed), RI-006 (no typed totals; CONJUNCTS are labelled predictions; T8 docstring has no count), RI-008 (no py_compile), RI-012 (T12 puts in-text negatives beside the positives: `-cI`, `-mIPython`, `-WE`, `-XI`, `pI`), RI-015 (this item), RI-018 (known 122 line only).
+
+Scratch dir: /tmp/scratch/i1-141-r2-760fwplb (made by the orchestrator with mkdtemp, 2026-12-09 07:30 UTC). Not used; I1 has no shell and wrote no file there.
+
+Sources (round 2):
+- https://docs.python.org/3/library/subprocess.html (Popen signature, `executable`, `args`; stored copy 2026-12-08)
+- https://raw.githubusercontent.com/python/cpython/main/Lib/multiprocessing/spawn.py (get_command_line; read 2026-12-09)
+- https://raw.githubusercontent.com/python/cpython/main/Lib/subprocess.py (_args_from_interpreter_flags; stored copy 2026-11-21)
+
+Log fields: FIT WITH CHANGES | 2 files planned
