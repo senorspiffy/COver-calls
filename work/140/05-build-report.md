@@ -1,5 +1,6 @@
 # 05 Build report - 140
 Scratch dir: /tmp/scratch/i2-140-r1-_6f5tkuq
+Scratch dir: /tmp/scratch/i2-140-r2-44ankbbm
 
 Round 1 (I2, 2026-12-08/09 UTC). Built from work/140/04-build-plan.md (FIT WITH CHANGES, C1-C7). Base: dac02f1 (branch daily-fixes/2026-12-08). Nothing under ccbot/ or config/ changes; the import block of scripts/mutants.py (L39-43, owned by 141) is untouched.
 
@@ -195,7 +196,10 @@ Check 6 (step 9, full suite), from the repo root at the build commit 7a8f58d (th
 FAILED tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items
 1 failed, 1735 passed, 1 skipped in 285.74s (0:04:45)
 ```
+Round 1's `Suite:` line (moved into this fence in round 2, item 082):
+```
 Suite: 1 failed, 1735 passed, 1 skipped in 285.74s (0:04:45)
+```
 
 The one failure is `test_repo_pipeline_has_no_skipped_items`; its message is check_pipeline's listing, whose failing lines are `I3 FAIL: 122` and `LOOP LIMIT: 122` (person-parked item 122, item 071: expected, not a defect of this build; the same id fails on main, RI-018) and `INCOMPLETE: 140 (no log line for I2; 05 has no 'Mutant rows:' line (item 122); 05 has no 'Mutant base:' line (item 124))`, which is this item's own in-progress state at the build commit (this 05 adds the markers; the I2 log line is written after it). tests/test_mutants.py, tests/test_safety.py (the plugin is under its L55/L96 checks and test_every_py_compiles_on_oldest_python) pass.
 
@@ -2709,6 +2713,94 @@ Rule text vs fixtures (item 121), the docstring clauses of scripts/mutants.py at
 | c8 "the plugin is copied from scripts/_mutants_rec.py ...; a missing file is a SETUP line" | plugin_missing; every runner case loads the copy (test_m3: the inherited env does not reach it) | holds |
 | c9 "--scratch is created only after every SETUP check passes" | scratch_badref (bad ref, `<tmp>/new` absent), scratch_in_missing; S4 KILLED | holds |
 | c10 "MUTANTS_RECORD (always assigned, never inherited)" | test_m3 (direct probe under E1: fails) | holds |
+
+## Test output (round 2, pasted)
+
+### Round 2 build
+Send-back: work/140/06-verification.md round 1 (I3 FAIL, 2164229), Problems 1-5; plan: work/140/04-build-plan.md `## Round 2 (2026-12-09, I1, after I3 FAIL round 1)` (I1, FIT WITH CHANGES, 98faf72). Branch daily-fixes/2026-12-08, HEAD at round 2 start `98faf72ec074d23f1289964f0bec6b5b987353f4` (98faf72; holds build 7a8f58d, round 1 05, I3's 06 and I1's round 2 plan). Scratch dir (mkdtemp, prefix `i2-140-r2-`): `/tmp/scratch/i2-140-r2-44ankbbm`. Nothing under ccbot/ or config/ changes; the import block of scripts/mutants.py (141's lines) is untouched.
+
+Changes (exactly 04 round 2; expected texts are 04's, written as the plan gives them, none adjusted):
+- `scripts/mutants.py` (R2-C3): docstring only. The c4b sentence "...then execs pytest; the env-line and module-check children are not capped." becomes "...then execs pytest." (the paragraph is re-wrapped to the same 3 lines, so no code line moves).
+- `scripts/_mutants_rec.py` (R2-C2 step 2): module global `_PATH = None`; `pytest_configure` does `global _PATH` / `_PATH = os.environ["MUTANTS_RECORD"]` before its write; `_write` opens `_PATH`. Docstring: "writes JSON lines to the file $MUTANTS_RECORD names when pytest_configure runs (read once, so a test that changes the variable cannot move or break the record)". No try/except; a missing variable at configure is still a KeyError (fail closed); `_write` before configure would be `open(None)`, a TypeError (fail closed).
+- `tests/test_mutants.py`:
+  - R2-C2 step 1: module-level autouse fixture `_no_inherited_record` (`monkeypatch.delenv("MUTANTS_RECORD", raising=False)`) with the why in its docstring.
+  - F1 `test_base_record_verdict_sides[same, missing, extra, both]` (unit, no git; base built with `mutants.junit_key`).
+  - F2 `test_scratch_existing_dir_used`.
+  - F3 `test_o_setup_refusals[scratch_root]`.
+  - F4 `test_scratch_created` parametrized on `name` (`[new]`, `[zzz]`).
+  - F5 `_RECORD_SHAPES["collectedstr"]`.
+  - F6 `test_mem_teardown_phase`.
+  - F7 helper `_fake_getrlimit(monkeypatch, hard)` (answers `(1, hard)` only for RLIMIT_AS, unlimited for others, returns `asked`), used by `cap_hard_below` and `test_cap_hard_limit_runs[equal, infinity]`, each asserting `asked == [resource.RLIMIT_AS]`.
+  - F8 `test_row_exit_0_with_failed_is_error[k, nb]`.
+  - F9 `test_plugin_record_path_fixed_at_configure` (unit, `exec(compile(...))`, no import, no pyc); imports `SimpleNamespace`.
+
+File listing (items 123/128), from the repo root before the build commit:
+```
+$ env -u GIT_LITERAL_PATHSPECS git status --porcelain --no-renames -uall -- ':/' ':!/work' ':!/logs'; echo "git exit $?"
+ M scripts/_mutants_rec.py
+ M scripts/mutants.py
+ M tests/test_mutants.py
+git exit 0
+$ env -u GIT_LITERAL_PATHSPECS git status --porcelain --no-renames -uall -- ':/' ':!/work' ':!/logs' | grep -c .
+3
+$ git diff --stat
+ scripts/_mutants_rec.py |   9 +++-
+ scripts/mutants.py      |   4 +-
+ tests/test_mutants.py   | 132 +++++++++++++++++++++++++++++++++++++++++++++---
+ 3 files changed, 134 insertions(+), 11 deletions(-)
+```
+All three listed paths are this round's; no listed path from another item. Log field: `3 files changed`.
+
+Environment (RI-015, item 107). The pyc dir was made with the mkdtemp command (prefix `pyc-`) inside this round's scratch dir before any test ran, and `/tmp/scratch/i2-140-r2-44ankbbm/stamp` touched (02:10:10 UTC). One edit command (a `python3 -` heredoc using only pathlib, the c4b docstring edit) ran before I exported the two variables; it imports no repo module, and `find` below shows no new pyc. Every later python3/pytest/mutants/conjuncts command carried both variables:
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r2-44ankbbm/pyc-8thteenw python3 -c 'import sys; print(sys.dont_write_bytecode, sys.pycache_prefix)'
+True /tmp/scratch/i2-140-r2-44ankbbm/pyc-8thteenw
+```
+
+Check 1 (04 round 2 check 1: no code line of scripts/mutants.py changes), before the build commit, against the checkout (re-run at the build sha below):
+```
+$ git diff 7a8f58d -- scripts/mutants.py
+diff --git a/scripts/mutants.py b/scripts/mutants.py
+index 3ebda98..3f681bc 100644
+--- a/scripts/mutants.py
++++ b/scripts/mutants.py
+@@ -30,8 +30,8 @@ MemoryError".
+ 
+ --mem-cap: RLIMIT_AS address space in bytes (not RAM) per pytest child, default 3072000000 (= `ulimit -v
+ 3000000`), > 0, not above the inherited hard limit (equal is allowed). Each pytest child starts through an
+-exec launcher that sets the limit and then execs pytest; the env-line and module-check children are not
+-capped. There is no "no cap" value; an unreadable limit is `SETUP: memory cap not supported (<Error>)`.
++exec launcher that sets the limit and then execs pytest. There is no "no cap" value; an unreadable limit is
++`SETUP: memory cap not supported (<Error>)`.
+ 
+ --scratch is created if missing (last component only, its parent must exist), never inside the repo, and
+ only after every SETUP check passes; the run then prints `SCRATCH created <path>` first.
+$ git diff 7a8f58d -- scripts/mutants.py | grep -c '^[-+][^-+]'
+4
+```
+4 = 2 docstring lines removed + 2 added, all inside the docstring (L30-L37 hunk); the line count of the file is unchanged, so every round 1 anchor and body-relative key loc holds.
+
+Check 2 (RI-008, RI-015):
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r2-44ankbbm/pyc-8thteenw python3.11 -m py_compile scripts/mutants.py scripts/_mutants_rec.py tests/test_mutants.py; echo "exit $?"
+exit 0
+$ find scripts tests -name '*.pyc' -newer /tmp/scratch/i2-140-r2-44ankbbm/stamp; echo "find exit $?"
+find exit 0
+```
+(`find` printed no path.)
+
+Check 3 (04 round 2 check 3; 04 expects 109 ids in tests/test_mutants.py):
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r2-44ankbbm/pyc-8thteenw python3 -m pytest -q -p no:cacheprovider tests/test_mutants.py tests/test_safety.py
+........................................................................ [ 61%]
+..............................................                           [100%]
+118 passed in 82.32s (0:01:22)
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r2-44ankbbm/pyc-8thteenw python3 -m pytest -q -p no:cacheprovider --collect-only tests/test_mutants.py | tail -1
+109 tests collected in 0.09s
+```
+tests/test_mutants.py 98 -> 109 (+11: F1 4, F2 1, F3 1, F4 +1 net, F6 1, F8 2, F9 1; F5 and F7 add no id), as 04 expects; tests/test_safety.py 9. F8 leg k at the unmutated build exits 0 with test_f failed, as 04 states (the test passes; no finding).
+
+Connectivity (round 2): no new function in scripts/; the plugin's new `_PATH` global is set in `pytest_configure` and read in `_write`, the only writer; the autouse fixture and `_fake_getrlimit` are used (every test / cap_hard_below and test_cap_hard_limit_runs). Missing-data grep: `grep -rnE "<pattern>" ccbot/ | wc -l` printed `38`, `git diff --stat HEAD -- ccbot/ config/` printed nothing (0 new or changed hits under ccbot/); the same pattern plus `: (float|int) = [0-9]|TODO|FIXME` on the added lines of scripts/ and tests/ (`git diff -U0 HEAD -- scripts tests | grep '^+' | grep -nE ...`) printed nothing (exit 1). `_PATH = None` is not a numeric default: an unset path makes `open(None)` raise (fail closed, never a defaulted record). No new `<`/`>` test.
 
 ## Real-data effect (diff_reports output, pasted)
 not required (`git diff --stat dac02f1 7a8f58d` lists scripts/_mutants_rec.py, scripts/mutants.py, tests/test_mutants.py, work/140/05-build-report.md; no TRIGGER file).

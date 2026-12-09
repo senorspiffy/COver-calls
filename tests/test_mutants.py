@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -25,6 +26,13 @@ cp = importlib.util.module_from_spec(_cspec)
 _cspec.loader.exec_module(cp)
 
 NO_GIT = pytest.mark.skipif(shutil.which("git") is None, reason="git not on PATH")
+
+
+@pytest.fixture(autouse=True)
+def _no_inherited_record(monkeypatch):
+    """Item 140 round 2 (R2-C2): in step 8 this file runs inside a runner child whose MUTANTS_RECORD names the
+    outer row's record; an inner runner must never inherit it (C3), so every test starts with it unset."""
+    monkeypatch.delenv("MUTANTS_RECORD", raising=False)
 
 FILES = {
     "pkg/__init__.py": "",
@@ -491,9 +499,23 @@ def _setup_case(tmp_path, capsys, root, rows, extra=(), paths=PATHS, ref=None, r
 GOOD = [_row("k1", "return 1", "return 2")]
 
 
+def _fake_getrlimit(monkeypatch, hard):
+    """Item 140 round 2 (F7, cc1): getrlimit answers (1, hard) only for RLIMIT_AS, unlimited for any other
+    resource; returns the list of resources asked for."""
+    import resource
+    asked = []
+
+    def fake(r):
+        asked.append(r)
+        return (1, hard) if r == resource.RLIMIT_AS else (resource.RLIM_INFINITY, resource.RLIM_INFINITY)
+    monkeypatch.setattr(resource, "getrlimit", fake)
+    return asked
+
+
 @NO_GIT
 @pytest.mark.parametrize("case", [
-    "git", "ref", "scratch_in", "scratch_file", "scratch_noparent", "scratch_in_missing", "scratch_badref",
+    "git", "ref", "scratch_in", "scratch_root", "scratch_file", "scratch_noparent", "scratch_in_missing",
+    "scratch_badref",
     "memcap0", "memcap_neg", "cap_unsupported", "cap_getrlimit_raises", "cap_hard_below", "plugin_missing",
     "unreadable", "notlist", "noanchor", "dup", "badid", "notincommit", "dotdot", "abs", "pathempty", "pathdot",
     "nopaths", "notobject",
@@ -511,6 +533,8 @@ def test_o_setup_refusals(tmp_path, capsys, monkeypatch, case):
     elif case == "scratch_in":
         (root / "sub").mkdir()
         extra, want = ("--scratch", str(root / "sub")), f"SETUP: scratch {root / 'sub'} is inside the repo"
+    elif case == "scratch_root":
+        extra, want = ("--scratch", str(root)), f"SETUP: scratch {root} is inside the repo"
     elif case == "scratch_file":
         (tmp_path / "afile").write_text("x", encoding="utf-8")
         extra = ("--scratch", str(tmp_path / "afile"))
@@ -538,8 +562,7 @@ def test_o_setup_refusals(tmp_path, capsys, monkeypatch, case):
         monkeypatch.setattr(resource, "getrlimit", boom)
         want = "SETUP: memory cap not supported (OSError)"
     elif case == "cap_hard_below":
-        import resource
-        monkeypatch.setattr(resource, "getrlimit", lambda r: (1, 3071999999))
+        asked = _fake_getrlimit(monkeypatch, 3071999999)
         want = "SETUP: --mem-cap 3072000000 is above the inherited hard limit 3071999999"
     elif case == "plugin_missing":
         monkeypatch.setattr(mutants, "PLUGIN", tmp_path / "nosuch" / "_mutants_rec.py")
@@ -581,6 +604,9 @@ def test_o_setup_refusals(tmp_path, capsys, monkeypatch, case):
     assert _worktrees(root) == 1
     if absent is not None:
         assert not absent.exists(), absent
+    if case == "cap_hard_below":
+        import resource
+        assert asked == [resource.RLIMIT_AS], asked
 
 
 @NO_GIT
@@ -732,16 +758,32 @@ def test_ref_is_required(capsys):
 # ---- item 140: --scratch creation, run record plugin, memory cap ----
 
 @NO_GIT
-def test_scratch_created(tmp_path, capsys):
-    """C4/Decision 6: a missing --scratch (last component) is made after every SETUP check, named first."""
+@pytest.mark.parametrize("name", ["new", "zzz"])
+def test_scratch_created(tmp_path, capsys, name):
+    """C4/Decision 6: a missing --scratch (last component) is made after every SETUP check, named first.
+    [zzz] (round 2 F4, sp05): a sibling that sorts after `repo` is not inside the repo."""
     root = _fixture(tmp_path)
-    new = tmp_path / "new"
+    new = tmp_path / name
     code, lines = _main(root, tmp_path, capsys, [_row("k1", "return 1", "return 2")], "--scratch", str(new))
     _expect(lines, [re.escape(f"SCRATCH created {new.resolve()}")] + _head(root) + [SELECT] + _base(root) + [
         rf"k1 KILLED \| 1 failed of 6 ids \| ENV True {P}", re.escape("    FAILED tests.test_mod::test_f"),
         RESTORED, "ROWS 1"])
     assert code == 0
     assert new.is_dir() and list(new.iterdir()) == []
+
+
+@NO_GIT
+def test_scratch_existing_dir_used(tmp_path, capsys):
+    """Round 2 F2 (sp10): an existing empty --scratch dir is used, not refused, and gets no SCRATCH line."""
+    root = _fixture(tmp_path)
+    have = tmp_path / "have"
+    have.mkdir()
+    code, lines = _main(root, tmp_path, capsys, [_row("k1", "return 1", "return 2")], "--scratch", str(have))
+    _expect(lines, _head(root) + [SELECT] + _base(root) + [
+        rf"k1 KILLED \| 1 failed of 6 ids \| ENV True {P}", re.escape("    FAILED tests.test_mod::test_f"),
+        RESTORED, "ROWS 1"])
+    assert code == 0
+    assert have.is_dir() and list(have.iterdir()) == []
 
 
 C6_CONFTEST = ("import pytest\n\n\n@pytest.hookimpl(tryfirst=True)\ndef pytest_runtest_protocol(item, nextitem):\n"
@@ -781,6 +823,23 @@ def test_x2_no_collection_record(tmp_path, capsys, monkeypatch):
     assert code == 2
 
 
+_BX, _BY, _BZ = "tests/test_a.py::test_x", "tests/test_a.py::test_y", "tests/test_a.py::test_z"
+
+
+@pytest.mark.parametrize("collected, base, want", [
+    ([_BX, _BY], [_BX, _BY], (None, [])),
+    ([_BX, _BY], [_BX], ("ids differ from collection: -1 +0", ["MISSING tests.test_a::test_y"])),
+    ([_BX], [_BX, _BZ], ("ids differ from collection: -0 +1", ["EXTRA tests.test_a::test_z"])),
+    ([_BX, _BY], [_BX, _BZ], ("ids differ from collection: -1 +1",
+                              ["MISSING tests.test_a::test_y", "EXTRA tests.test_a::test_z"])),
+], ids=["same", "missing", "extra", "both"])
+def test_base_record_verdict_sides(collected, base, want):
+    """Round 2 F1 (br04, br5): both sides of `missing or extra`, as a unit test (an EXTRA junit id end to end
+    would need pytest's private report API; 04 round 2 notes)."""
+    b = {mutants.junit_key(n): "passed" for n in base}
+    assert mutants._base_record_verdict({"collected": collected, "memory": []}, b) == want
+
+
 @NO_GIT
 def test_no_run_record_row(tmp_path, capsys, monkeypatch):
     """A row with no run record is ERROR (no run record), never KILLED (k1 kills test_f otherwise)."""
@@ -806,6 +865,7 @@ _RECORD_SHAPES = {
     "nocollected": '{"start": true}\n',
     "twocollected": '{"start": true}\n{"collected": []}\n{"collected": []}\n',
     "notstr": '{"start": true}\n{"collected": [1]}\n',
+    "collectedstr": '{"start": true}\n{"collected": "tests/a.py::t"}\n',
     "unknownkey": '{"start": true}\n{"other": 1}\n{"collected": []}\n',
     "memnotstr": '{"start": true}\n{"collected": []}\n{"memory": 1, "when": "call"}\n',
     "whennotstr": '{"start": true}\n{"collected": []}\n{"memory": "tests/test_a.py::test_x"}\n',
@@ -868,13 +928,14 @@ def test_cap_hard_limit_runs(tmp_path, capsys, monkeypatch, hard):
     """Decision 5: an inherited hard limit equal to the cap, or unlimited, runs (139/146 `ulimit -v 3000000`)."""
     import resource
     h = 3072000000 if hard == "equal" else resource.RLIM_INFINITY
-    monkeypatch.setattr(resource, "getrlimit", lambda r: (1, h))
+    asked = _fake_getrlimit(monkeypatch, h)
     root = _fixture(tmp_path)
     code, lines = _main(root, tmp_path, capsys, [_row("k1", "return 1", "return 2")])
     _expect(lines, _head(root) + [SELECT] + _base(root) + [
         rf"k1 KILLED \| 1 failed of 6 ids \| ENV True {P}", re.escape("    FAILED tests.test_mod::test_f"),
         RESTORED, "ROWS 1"])
     assert code == 0
+    assert asked == [resource.RLIMIT_AS], asked
 
 
 @NO_GIT
@@ -911,6 +972,63 @@ def test_mem_base(tmp_path, capsys, monkeypatch):
         re.escape("SELECT tests/test_memb.py"), f"ENV True {P}", re.escape("BASE ERROR (memory)"),
         re.escape("    MEMORY tests.test_memb::test_m")])
     assert code == 2
+
+
+@NO_GIT
+def test_mem_teardown_phase(tmp_path, capsys, monkeypatch):
+    """Round 2 F6 (T1, docstring c3): a MemoryError in a yield fixture's teardown is recorded; junit keeps the
+    teardown error on the call's testcase (04 round 2 research 5)."""
+    monkeypatch.setitem(FILES, "tests/test_memt.py", "import pytest\n\n\n@pytest.fixture\ndef td():\n    yield 1\n"
+                                                     "    pass  # td-end\n\n\ndef test_ok():\n    assert True\n\n\n"
+                                                     "def test_t(td):\n    assert td == 1\n")
+    root = _fixture(tmp_path)
+    code, lines = _main(root, tmp_path, capsys, [_row("td", "    pass  # td-end", "    raise MemoryError",
+                                                      file="tests/test_memt.py")], paths=("tests/test_memt.py",))
+    _expect(lines, _head(root, ("tests/test_memt.py",)) + [re.escape("SELECT tests/test_memt.py")]
+            + _base(root, n=2, passed=2, skipped=0) + [
+                rf"td ERROR \(memory\) \| 0 failed of 2 ids \| ENV True {P}",
+                re.escape("    MEMORY tests.test_memt::test_t"),
+                f"RESTORED tests/test_memt\\.py sha256 {HEX}{{12}}", "ROWS 1"])
+    assert code == 1
+
+
+@NO_GIT
+@pytest.mark.parametrize("rid, anchor, repl", [("k1", "return 1", "return 2"), ("nb", "FLAG = False", "FLAG = True")],
+                         ids=["k", "nb"])
+def test_row_exit_0_with_failed_is_error(tmp_path, capsys, monkeypatch, rid, anchor, repl):
+    """Round 2 F8 (04 research 7): a run forced to exit 0 with a failed id is ERROR (exit 0 with 1 failed), never
+    KILLED [k] and never the failed-only text [nb]."""
+    monkeypatch.setitem(FILES, "tests/conftest.py", "def pytest_sessionfinish(session, exitstatus):\n"
+                                                    "    session.exitstatus = 0  # hook-140\n")
+    root = _fixture(tmp_path)
+    code, lines = _main(root, tmp_path, capsys, [_row(rid, anchor, repl)])
+    _expect(lines, _head(root, ("pkg/mod.py", "tests/conftest.py", "tests/test_mod.py", "tests/test_tab.py"))
+            + [SELECT] + _base(root) + [
+                rf"{rid} ERROR \(exit 0 with 1 failed\) \| 1 failed of 6 ids \| ENV True {P}", RESTORED, "ROWS 1"])
+    assert code == 1
+
+
+def test_plugin_record_path_fixed_at_configure(tmp_path, monkeypatch):
+    """Round 2 F9 (R2-C2, G1, T1, pm01-pm05): the plugin reads MUTANTS_RECORD once, at pytest_configure, and
+    records a MemoryError of the teardown phase; exec(compile()) writes no pyc, unlike an import."""
+    src_path = REPO / "scripts" / "_mutants_rec.py"
+    ns = {"__name__": "_mutants_rec_t"}
+    exec(compile(src_path.read_text(encoding="utf-8"), str(src_path), "exec"), ns)
+    a, b = tmp_path / "a.jsonl", tmp_path / "b.jsonl"
+    monkeypatch.setenv("MUTANTS_RECORD", str(a))
+    ns["pytest_configure"](None)
+    monkeypatch.delenv("MUTANTS_RECORD")
+    ns["pytest_collection_finish"](SimpleNamespace(items=[SimpleNamespace(nodeid="t.py::a")]))
+    monkeypatch.setenv("MUTANTS_RECORD", str(b))
+    item = SimpleNamespace(nodeid="t.py::a")
+    assert ns["pytest_runtest_makereport"](item, SimpleNamespace(excinfo=SimpleNamespace(value=MemoryError()),
+                                                                 when="teardown")) is None
+    assert ns["pytest_runtest_makereport"](item, SimpleNamespace(excinfo=None, when="call")) is None
+    assert ns["pytest_runtest_makereport"](item, SimpleNamespace(excinfo=SimpleNamespace(value=ValueError()),
+                                                                 when="call")) is None
+    assert a.read_text(encoding="utf-8").splitlines() == [
+        '{"start": true}', '{"collected": ["t.py::a"]}', '{"memory": "t.py::a", "when": "teardown"}']
+    assert not b.exists()
 
 
 _T3 = "def test_1():\n    assert True\n\n\ndef test_2({a}):\n    assert True\n\n\ndef test_3():\n    assert True\n"

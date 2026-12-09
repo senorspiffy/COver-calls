@@ -30,8 +30,8 @@ MemoryError".
 
 --mem-cap: RLIMIT_AS address space in bytes (not RAM) per pytest child, default 3072000000 (= `ulimit -v
 3000000`), > 0, not above the inherited hard limit (equal is allowed). Each pytest child starts through an
-exec launcher that sets the limit and then execs pytest; the env-line and module-check children are not
-capped. There is no "no cap" value; an unreadable limit is `SETUP: memory cap not supported (<Error>)`.
+exec launcher that sets the limit and then execs pytest. There is no "no cap" value; an unreadable limit is
+`SETUP: memory cap not supported (<Error>)`.
 
 --scratch is created if missing (last component only, its parent must exist), never inside the repo, and
 only after every SETUP check passes; the run then prints `SCRATCH created <path>` first.

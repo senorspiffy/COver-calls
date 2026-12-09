@@ -1,5 +1,6 @@
 """Run record plugin for scripts/mutants.py (item 140). Loaded only as `-p _mutants_rec` from a copy in the
-runner's temp dir; writes JSON lines to $MUTANTS_RECORD; never catches an exception.
+runner's temp dir; writes JSON lines to the file $MUTANTS_RECORD names when pytest_configure runs (read once,
+so a test that changes the variable cannot move or break the record); never catches an exception.
 
 Lines: `{"start": true}` (pytest_configure), `{"collected": [<nodeid>, ...]}` (pytest_collection_finish, after
 -k/--deselect), `{"memory": <nodeid>, "when": <phase>}` (each report whose exception is a MemoryError, any
@@ -10,13 +11,17 @@ import os
 
 import pytest
 
+_PATH = None
+
 
 def _write(obj):
-    with open(os.environ["MUTANTS_RECORD"], "a", encoding="utf-8") as f:
+    with open(_PATH, "a", encoding="utf-8") as f:
         f.write(json.dumps(obj) + "\n")
 
 
 def pytest_configure(config):
+    global _PATH
+    _PATH = os.environ["MUTANTS_RECORD"]
     _write({"start": True})
 
 
