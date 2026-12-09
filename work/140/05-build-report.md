@@ -6086,9 +6086,2960 @@ tests/test_mutants.py 109 -> 112 (`[neg2]`, `cap_hard_zero`, F10), as 04 expects
 
 Connectivity (round 3): no new function; `cap_hard_zero` and `[neg2]` are parametrize legs of existing tests, F10 is collected (112). Every branch of `_cap_problem` still ends in a SETUP text or None: `cap <= 0`, import/getrlimit failure, a non-negative hard limit below the cap (refused), a negative or equal-or-above hard limit (runs). Missing-data grep: `grep -rnE "<pattern>" ccbot/ | wc -l` printed `38`, `git diff --stat HEAD -- ccbot/ config/` printed nothing (0 new or changed hits under ccbot/); the same pattern plus `: (float|int) = [0-9]|TODO|FIXME` on the added lines of scripts/ and tests/ (`git diff -U0 HEAD -- scripts tests | grep '^+' | grep -nE ...`) printed nothing (exit 1). New compare `hard >= 0 and hard < cap`: both sides are ints from `resource.getrlimit` (never NaN, never None); an unreadable limit is still `memory cap not supported`. No dataclass field.
 
+### Round 3 mutants, suite and checks
+Build commit: `b21b5cf4635669987672f6655548984473fc40bb` (b21b5cf; code + this 05's round 3 build part, items 053/124). Every command below ran at that commit, with the checkout clean outside work/ and logs/.
+
+Restart (2026-12-09): a container restart cut off the first I2 round 3 run during mutant chunk 28 (started 05:18:42 UTC; it printed T1, G1 and Z1 and stopped before Z2, `ROWS` and `mutants exit`). Chunks 01-27 and 29 had finished (each with `mutants exit 0`). I resumed in the same round 3 scratch dir: removed the runner's left-over worktree `/tmp/scratch/i2-140-r3-4d4wunxw/mut-28/tmpvilx33g1/wt` with `git worktree remove --force` and `git worktree prune`, made a new pyc dir with the mkdtemp command (prefix `pyc-`, `/tmp/scratch/i2-140-r3-4d4wunxw/pyc-2jnan_4m`) and re-ran chunk 28 whole into a new `--scratch` (`/tmp/scratch/i2-140-r3-4d4wunxw/mut-28r`). The cut-off output is kept below with a `cut: ` prefix on each line (so its BASE line is not read as a run, item 124); its three rows agree with the re-run. No result of the cut-off run is used in a table.
+```
+cut: START 05:18:42
+cut: SCRATCH created /tmp/scratch/i2-140-r3-4d4wunxw/mut-28
+cut: REF b21b5cf = b21b5cf4635669987672f6655548984473fc40bb
+cut: FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == b21b5cf46356:pyproject.toml
+cut: FILE scripts/_mutants_rec.py sha256 d647be6d8911e7055eaf5c667d78383cc0417379c43fc2f089966ce083fe5c0c == b21b5cf46356:scripts/_mutants_rec.py
+cut: FILE scripts/mutants.py sha256 932cf0080d7513e011d898efaea9fa935cc9e98a41709ff7f4bbf2c7edb6878b == b21b5cf46356:scripts/mutants.py
+cut: FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == b21b5cf46356:tests/conftest.py
+cut: FILE tests/test_mutants.py sha256 24c03d785d9326699d3e23bd2acdd3cda135478d9fa43e648d697e6dd1664ee8 == b21b5cf46356:tests/test_mutants.py
+cut: CLEAN 0 lines
+cut: SELECT tests/test_mutants.py
+cut: ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-28/tmpvilx33g1/pyc-base-2h_j7t44
+cut: BASE exit 0 | 112 ids | b21b5cf46356 | 112 passed, 0 skipped
+cut: T1 KILLED | 2 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-28/tmpvilx33g1/pyc-0-bxw738ch
+cut:     FAILED tests.test_mutants::test_mem_teardown_phase
+cut:     FAILED tests.test_mutants::test_plugin_record_path_fixed_at_configure
+cut: RESTORED scripts/_mutants_rec.py sha256 d647be6d8911
+cut: G1 KILLED | 1 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-28/tmpvilx33g1/pyc-1-xmcgb8bs
+cut:     FAILED tests.test_mutants::test_plugin_record_path_fixed_at_configure
+cut: RESTORED scripts/_mutants_rec.py sha256 d647be6d8911
+cut: Z1 KILLED | 1 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-28/tmpvilx33g1/pyc-2-s_x32otw
+cut:     FAILED tests.test_mutants::test_cap_hard_limit_runs[infinity]
+cut: RESTORED scripts/mutants.py sha256 932cf0080d75
+```
+Every command after the restart carried the new pyc dir:
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-2jnan_4m python3 -c 'import sys; print(sys.dont_write_bytecode, sys.pycache_prefix)'
+True /tmp/scratch/i2-140-r3-4d4wunxw/pyc-2jnan_4m
+```
+Chunks 01-27 and 29 ran before the restart under `/tmp/scratch/i2-140-r3-4d4wunxw/pyc-e826d5i2` (its env line is in the build part above; no command ran without both variables in between).
+
+Check 1 at the build sha (04 round 3 check 1), pasted whole; it equals the pre-commit diff in the build part:
+```
+$ git diff bf3e3bf b21b5cf -- scripts/mutants.py scripts/_mutants_rec.py
+diff --git a/scripts/mutants.py b/scripts/mutants.py
+index 3f681bc..b9051e6 100644
+--- a/scripts/mutants.py
++++ b/scripts/mutants.py
+@@ -29,9 +29,10 @@ collection record)` for BASE and `ERROR (no run record)` for a row, never "all c
+ MemoryError".
+ 
+ --mem-cap: RLIMIT_AS address space in bytes (not RAM) per pytest child, default 3072000000 (= `ulimit -v
+-3000000`), > 0, not above the inherited hard limit (equal is allowed). Each pytest child starts through an
+-exec launcher that sets the limit and then execs pytest. There is no "no cap" value; an unreadable limit is
+-`SETUP: memory cap not supported (<Error>)`.
++3000000`), > 0, not above the inherited hard limit (equal is allowed; a negative hard limit, which is
++RLIM_INFINITY or a limit of 2**63 or more read by Python 3.11, counts as unlimited). Each pytest child
++starts through an exec launcher that sets the limit and then execs pytest. There is no "no cap" value; an
++unreadable limit is `SETUP: memory cap not supported (<Error>)`.
+ 
+ --scratch is created if missing (last component only, its parent must exist), never inside the repo, and
+ only after every SETUP check passes; the run then prints `SCRATCH created <path>` first.
+@@ -203,7 +204,8 @@ def _cap_problem(cap):
+         _soft, hard = resource.getrlimit(resource.RLIMIT_AS)
+     except (ImportError, OSError) as e:
+         return f"memory cap not supported ({type(e).__name__})"
+-    if hard != resource.RLIM_INFINITY and hard < cap:
++    # A negative hard limit is above any cap: RLIM_INFINITY is -1, and python3.11 reads 2**64-2 as -2 (140/06 r2).
++    if hard >= 0 and hard < cap:
+         return f"--mem-cap {cap} is above the inherited hard limit {hard}"
+     return None
+ 
+diff exit 0
+```
+
+Check 2 (04 round 3 check 2), the bug shown caught.
+(a) In a scratch worktree of b21b5cf (`git worktree add --detach /tmp/scratch/i2-140-r3-4d4wunxw/chk2-mbn6lozf/wt b21b5cf`, worktree removed after), scripts/mutants.py replaced by `git show bf3e3bf:scripts/mutants.py`:
+```
+$ git -C /tmp/scratch/i2-140-r3-4d4wunxw/chk2-mbn6lozf/wt status --porcelain
+ M scripts/mutants.py
+$ cd /tmp/scratch/i2-140-r3-4d4wunxw/chk2-mbn6lozf/wt && PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-2jnan_4m python3 -m pytest -q -p no:cacheprovider 'tests/test_mutants.py::test_cap_hard_limit_runs[neg2]' 2>&1 | tee /tmp/scratch/i2-140-r3-4d4wunxw/out/chk2a.txt | tail -40; echo "pytest exit ${PIPESTATUS[0]}"
+F                                                                        [100%]
+=================================== FAILURES ===================================
+________________________ test_cap_hard_limit_runs[neg2] ________________________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-494/test_cap_hard_limit_runs_neg2_0')
+capsys = <_pytest.capture.CaptureFixture object at 0x7f7cbbf80440>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f7cbbb5cfc0>
+hard = 'neg2'
+
+    @NO_GIT
+    @pytest.mark.parametrize("hard", ["equal", "infinity", "neg2"])
+    def test_cap_hard_limit_runs(tmp_path, capsys, monkeypatch, hard):
+        """Decision 5: an inherited hard limit equal to the cap, or unlimited, runs (139/146 `ulimit -v 3000000`).
+        Round 3 `neg2`: python3.11 reads a hard limit of 2**64-2 as -2 (140/06 r2); a negative limit is unlimited."""
+        import resource
+        h = {"equal": 3072000000, "infinity": resource.RLIM_INFINITY, "neg2": -2}[hard]
+        asked = _fake_getrlimit(monkeypatch, h)
+        root = _fixture(tmp_path)
+        code, lines = _main(root, tmp_path, capsys, [_row("k1", "return 1", "return 2")])
+>       _expect(lines, _head(root) + [SELECT] + _base(root) + [
+            rf"k1 KILLED \| 1 failed of 6 ids \| ENV True {P}", re.escape("    FAILED tests.test_mod::test_f"),
+            RESTORED, "ROWS 1"])
+
+tests/test_mutants.py:939: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+lines = ['SETUP: --mem-cap 3072000000 is above the inherited hard limit -2']
+patterns = ['REF\\ 9eafc2228dd579529666581c2d19777e824044bf\\ =\\ 9eafc2228dd579529666581c2d19777e824044bf', 'FILE pkg/mod\\.py s...]{64} == 9eafc2228dd5:tests/test_tab\\.py', 'CLEAN 0 lines', 'SELECT\\ tests/test_mod\\.py\\ tests/test_tab\\.py', ...]
+
+    def _expect(lines, patterns):
+>       assert len(lines) == len(patterns), "\n".join(lines)
+E       AssertionError: SETUP: --mem-cap 3072000000 is above the inherited hard limit -2
+E       assert 1 == 12
+E        +  where 1 = len(['SETUP: --mem-cap 3072000000 is above the inherited hard limit -2'])
+E        +  and   12 = len(['REF\\ 9eafc2228dd579529666581c2d19777e824044bf\\ =\\ 9eafc2228dd579529666581c2d19777e824044bf', 'FILE pkg/mod\\.py s...]{64} == 9eafc2228dd5:tests/test_tab\\.py', 'CLEAN 0 lines', 'SELECT\\ tests/test_mod\\.py\\ tests/test_tab\\.py', ...])
+
+tests/test_mutants.py:126: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_mutants.py::test_cap_hard_limit_runs[neg2] - AssertionError...
+1 failed in 2.25s
+pytest exit 1
+```
+1 failed, with the `hard limit -2` refusal, as 04 expects.
+(b) I3's real-limit probe at b21b5cf (same worktree after `git checkout HEAD -- scripts/mutants.py`; status printed nothing and the file's sha256 begins `932cf0080d7513e0`, equal to the checkout's):
+```
+$ for py in python3.11 python3; do echo "$py ($($py -c 'import sys;print(sys.version.split()[0])')): $(PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-2jnan_4m prlimit --as=18446744073709551614:18446744073709551614 $py -c "import sys,resource; sys.path.insert(0,'/tmp/scratch/i2-140-r3-4d4wunxw/chk2-mbn6lozf/wt/scripts'); import mutants; print(resource.getrlimit(resource.RLIMIT_AS)[1], resource.RLIM_INFINITY, repr(mutants._cap_problem(3072000000)))" 2>&1 | tail -1)"; done
+python3.11 (3.11.18): -2 -1 None
+python3 (3.13.18): 18446744073709551614 -1 None
+```
+`_cap_problem(3072000000)` is None on both; the hard limit reads -2 on 3.11 and 18446744073709551614 on 3.13, as 04 expects.
+
+Compound checks (04 round 3 check 6). The lister's output for the six functions at b21b5cf, whole:
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-2jnan_4m python3 scripts/conjuncts.py scripts/mutants.py _row_verdict; echo "exit $?"
+_row_verdict/test@+4.1:negate timed_out
+_row_verdict/test@+7.1:negate memory
+_row_verdict/cmp@+9.1:in rc not in (0, 1)
+_row_verdict/cmp@+11.1:is-not results is None
+_row_verdict/cmp@+13.1:is-not record is None
+_row_verdict/test@+16.1:negate errors
+_row_verdict/cmp@+18.1:eq set(results) != set(base)
+_row_verdict/cmp@+18.1:lt set(results) != set(base)
+_row_verdict/cmp@+18.1:gt set(results) != set(base)
+_row_verdict/and@+23.1:swap s == "failed" and base[(c, n)] == "passed"
+_row_verdict/opnd@+23.1:drop s == "failed"
+_row_verdict/cmp@+23.1:ne s == "failed"
+_row_verdict/opnd@+23.2:drop base[(c, n)] == "passed"
+_row_verdict/cmp@+23.2:ne base[(c, n)] == "passed"
+_row_verdict/and@+24.1:swap rc == 1 and k
+_row_verdict/opnd@+24.1:drop rc == 1
+_row_verdict/cmp@+24.1:ne rc == 1
+_row_verdict/cmp@+24.1:le rc == 1
+_row_verdict/cmp@+24.1:ge rc == 1
+_row_verdict/opnd@+24.2:drop k
+_row_verdict/and@+26.1:swap rc == 1 and failed
+_row_verdict/opnd@+26.1:drop rc == 1
+_row_verdict/cmp@+26.1:ne rc == 1
+_row_verdict/cmp@+26.1:le rc == 1
+_row_verdict/cmp@+26.1:ge rc == 1
+_row_verdict/opnd@+26.2:drop failed
+_row_verdict/cmp@+28.1:ne rc == 1
+_row_verdict/cmp@+28.1:le rc == 1
+_row_verdict/cmp@+28.1:ge rc == 1
+_row_verdict/not@+30.1:drop not failed
+NOT LISTED other-call 17
+NOT LISTED subscript 2
+NOT LISTED binop 2
+NOT LISTED augassign 0
+NOT LISTED int-constant 5
+CONJUNCTS 30
+exit 0
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-2jnan_4m python3 scripts/conjuncts.py scripts/mutants.py _base_record_verdict; echo "exit $?"
+_base_record_verdict/cmp@+3.1:is-not record is None
+_base_record_verdict/or@+8.1:swap missing or extra
+_base_record_verdict/opnd@+8.1:drop missing
+_base_record_verdict/opnd@+8.2:drop extra
+NOT LISTED other-call 7
+NOT LISTED subscript 1
+NOT LISTED binop 3
+NOT LISTED augassign 0
+NOT LISTED int-constant 0
+CONJUNCTS 4
+exit 0
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-2jnan_4m python3 scripts/conjuncts.py scripts/mutants.py _scratch_problem; echo "exit $?"
+_scratch_problem/or@+3.1:swap path == repo or repo in path.parents
+_scratch_problem/opnd@+3.1:drop path == repo
+_scratch_problem/cmp@+3.1:ne path == repo
+_scratch_problem/cmp@+3.1:le path == repo
+_scratch_problem/cmp@+3.1:ge path == repo
+_scratch_problem/opnd@+3.2:drop repo in path.parents
+_scratch_problem/cmp@+3.2:not-in repo in path.parents
+_scratch_problem/and@+5.1:swap path.exists() and not path.is_dir()
+_scratch_problem/opnd@+5.1:drop path.exists()
+_scratch_problem/opnd@+5.2:drop not path.is_dir()
+_scratch_problem/not@+5.1:drop not path.is_dir()
+_scratch_problem/not@+7.1:drop not path.parent.is_dir()
+NOT LISTED other-call 5
+NOT LISTED subscript 0
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 0
+CONJUNCTS 12
+exit 0
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-2jnan_4m python3 scripts/conjuncts.py scripts/mutants.py _cap_problem; echo "exit $?"
+_cap_problem/cmp@+3.1:lt cap <= 0
+_cap_problem/cmp@+3.1:gt cap <= 0
+_cap_problem/and@+11.1:swap hard >= 0 and hard < cap
+_cap_problem/opnd@+11.1:drop hard >= 0
+_cap_problem/cmp@+11.1:gt hard >= 0
+_cap_problem/cmp@+11.1:lt hard >= 0
+_cap_problem/opnd@+11.2:drop hard < cap
+_cap_problem/cmp@+11.2:le hard < cap
+_cap_problem/cmp@+11.2:ge hard < cap
+NOT LISTED other-call 2
+NOT LISTED subscript 0
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 2
+CONJUNCTS 9
+exit 0
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-2jnan_4m python3 scripts/conjuncts.py scripts/mutants.py _read_record; echo "exit $?"
+_read_record/not@+14.1:drop not isinstance(obj, dict)
+_read_record/cmp@+16.1:not-in "start" in obj
+_read_record/cmp@+18.1:not-in "collected" in obj
+_read_record/cmp@+20.1:not-in "memory" in obj
+_read_record/or@+21.1:swap not isinstance(obj["memory"], str) or not isinstance(obj.get("when"), str)
+_read_record/opnd@+21.1:drop not isinstance(obj["memory"], str)
+_read_record/not@+21.1:drop not isinstance(obj["memory"], str)
+_read_record/opnd@+21.2:drop not isinstance(obj.get("when"), str)
+_read_record/not@+21.2:drop not isinstance(obj.get("when"), str)
+_read_record/or@+26.1:swap starts != 1 or len(collected) != 1
+_read_record/opnd@+26.1:drop starts != 1
+_read_record/cmp@+26.1:eq starts != 1
+_read_record/cmp@+26.1:lt starts != 1
+_read_record/cmp@+26.1:gt starts != 1
+_read_record/opnd@+26.2:drop len(collected) != 1
+_read_record/cmp@+26.2:eq len(collected) != 1
+_read_record/cmp@+26.2:lt len(collected) != 1
+_read_record/cmp@+26.2:gt len(collected) != 1
+_read_record/or@+28.1:swap not isinstance(collected[0], list) or not all(isinstance(n, str) for n in collected[0])
+_read_record/opnd@+28.1:drop not isinstance(collected[0], list)
+_read_record/not@+28.1:drop not isinstance(collected[0], list)
+_read_record/opnd@+28.2:drop not all(isinstance(n, str) for n in collected[0])
+_read_record/not@+28.2:drop not all(isinstance(n, str) for n in collected[0])
+NOT LISTED other-call 14
+NOT LISTED subscript 7
+NOT LISTED binop 0
+NOT LISTED augassign 1
+NOT LISTED int-constant 7
+CONJUNCTS 23
+exit 0
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-2jnan_4m python3 scripts/conjuncts.py scripts/_mutants_rec.py pytest_runtest_makereport; echo "exit $?"
+pytest_runtest_makereport/and@+2.1:swap call.excinfo is not None and isinstance(call.excinfo.value, MemoryError)
+pytest_runtest_makereport/opnd@+2.1:drop call.excinfo is not None
+pytest_runtest_makereport/cmp@+2.1:is call.excinfo is not None
+pytest_runtest_makereport/opnd@+2.2:drop isinstance(call.excinfo.value, MemoryError)
+NOT LISTED other-call 2
+NOT LISTED subscript 0
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 0
+CONJUNCTS 4
+exit 0
+```
+Keys: 30 + 4 + 12 + 9 + 23 + 4 = 82. The `_cap_problem` keys and NOT LISTED counts equal 04 R3-C1's expected block line for line; the other five functions print the same keys as round 2. Every printed key has one row in the tables below (first cell = the key); three keys also have a column-0 `equivalent:` line after the tables. The `--check` output is in the check block after the tables.
+
+Mutants (04 round 3 check 5). Run at the build commit b21b5cf with `scripts/mutants.py` from the checkout (byte-equal to b21b5cf: every run's FILE lines say `== b21b5cf46356`), default cap, no outer `ulimit`, selection tests/test_mutants.py only (`--paths`). Rows file `/tmp/scratch/i2-140-r3-4d4wunxw/gen/rows.json` and cell file `/tmp/scratch/i2-140-r3-4d4wunxw/gen/meta.json`, written by `/tmp/scratch/i2-140-r3-4d4wunxw/gen/gen_rows.py b21b5cf /tmp/scratch/i2-140-r3-4d4wunxw/gen 4` (round 2's generator copied into this round's dir: the `_cap_problem` rows moved to the +11 line, cp07 dropped, Z1, Z2 and X1 added), which exits 1 unless each anchor occurs exactly once in its file at b21b5cf. Rows: one per conjunct key (82; plan ids V1 and L3 are the rows of keys `_cap_problem/cmp@+3.1:lt` and `_cap_problem/cmp@+11.2:le`), the plan ids a1m, S1-S4, C1-C3, L1, L2, M1, M2, R1, D1, E1, P1, U1 (17), the hand rows nr1, br1, br2, br3, cc1, rr24, rr25, pm05 (8), br5, T1, G1 (3) and the round 3 hand rows Z1, Z2, X1 (3): 113 rows, none carried from bf3e3bf (RI-016). They ran as 29 runner runs of at most 4 rows (`/tmp/scratch/i2-140-r3-4d4wunxw/gen/run_chunk.sh NN`; chunk 28 re-run after the restart by `/tmp/scratch/i2-140-r3-4d4wunxw/gen/run_chunk_r.sh 28`, the same command with the new pyc dir and scratch), each with its own BASE, so each run has its own `Mutant base:` / `Mutant rows:` pair and table. The Outcome and Failed cells are copied from the runner lines by `/tmp/scratch/i2-140-r3-4d4wunxw/gen/mktable3.py` (round 2's table maker; only the chunk 28 command text differs). Every run's BASE is `112 ids | b21b5cf46356 | 112 passed, 0 skipped`, every run printed `mutants exit 0`.
+
+Chunk 01 (03:56:55 to 04:04:13 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-e826d5i2 python3 scripts/mutants.py --ref b21b5cf --rows /tmp/scratch/i2-140-r3-4d4wunxw/gen/chunk-01.json --paths tests/test_mutants.py --scratch /tmp/scratch/i2-140-r3-4d4wunxw/mut-01 --timeout 300`, mutants exit 0. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-140-r3-4d4wunxw/mut-01
+REF b21b5cf = b21b5cf4635669987672f6655548984473fc40bb
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == b21b5cf46356:pyproject.toml
+FILE scripts/mutants.py sha256 932cf0080d7513e011d898efaea9fa935cc9e98a41709ff7f4bbf2c7edb6878b == b21b5cf46356:scripts/mutants.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == b21b5cf46356:tests/conftest.py
+FILE tests/test_mutants.py sha256 24c03d785d9326699d3e23bd2acdd3cda135478d9fa43e648d697e6dd1664ee8 == b21b5cf46356:tests/test_mutants.py
+CLEAN 0 lines
+SELECT tests/test_mutants.py
+ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-01/tmp_11691pp/pyc-base-wdtmix_q
+BASE exit 0 | 112 ids | b21b5cf46356 | 112 passed, 0 skipped
+rv01 KILLED | 31 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-01/tmp_11691pp/pyc-0-zxtctpes
+    FAILED tests.test_mutants::test_a_killed_and_survived_exit_0
+    FAILED tests.test_mutants::test_b2r_row_exit_1_with_0_failed_is_error
+    FAILED tests.test_mutants::test_b3r_row_exit_0_aborted_is_error
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[equal]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[infinity]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[neg2]
+    FAILED tests.test_mutants::test_g2_same_count_other_ids_is_ids_changed
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3]
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3f]
+    FAILED tests.test_mutants::test_g_changed_id_set_is_never_killed
+    FAILED tests.test_mutants::test_h_failed_id_not_passed_in_base_is_not_a_kill
+    FAILED tests.test_mutants::test_i_p_row_errors[i]
+    FAILED tests.test_mutants::test_i_p_row_errors[p]
+    FAILED tests.test_mutants::test_l_not_restored_stops_the_run
+    FAILED tests.test_mutants::test_m3_inherited_record_env_is_replaced
+    FAILED tests.test_mutants::test_m_env_per_run
+    FAILED tests.test_mutants::test_mem_row_is_error_not_killed
+    FAILED tests.test_mutants::test_mem_setup_phase
+    FAILED tests.test_mutants::test_mem_teardown_phase
+    FAILED tests.test_mutants::test_n_row_timeout
+    FAILED tests.test_mutants::test_no_run_record_row
+    FAILED tests.test_mutants::test_q_module_check
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[k]
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[nb]
+    FAILED tests.test_mutants::test_s_contract_with_check_pipeline
+    FAILED tests.test_mutants::test_scratch_created[new]
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+    FAILED tests.test_mutants::test_scratch_existing_dir_used
+    FAILED tests.test_mutants::test_u_junit_unreadable[u2]
+    FAILED tests.test_mutants::test_v_deselect
+    FAILED tests.test_mutants::test_w_untracked_write_is_not_restored
+RESTORED scripts/mutants.py sha256 932cf0080d75
+rv02 KILLED | 30 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-01/tmp_11691pp/pyc-1-m9ln5z39
+    FAILED tests.test_mutants::test_a_killed_and_survived_exit_0
+    FAILED tests.test_mutants::test_b2r_row_exit_1_with_0_failed_is_error
+    FAILED tests.test_mutants::test_b3r_row_exit_0_aborted_is_error
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[equal]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[infinity]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[neg2]
+    FAILED tests.test_mutants::test_g2_same_count_other_ids_is_ids_changed
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3]
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3f]
+    FAILED tests.test_mutants::test_g_changed_id_set_is_never_killed
+    FAILED tests.test_mutants::test_h_failed_id_not_passed_in_base_is_not_a_kill
+    FAILED tests.test_mutants::test_i_p_row_errors[i]
+    FAILED tests.test_mutants::test_i_p_row_errors[p]
+    FAILED tests.test_mutants::test_l_not_restored_stops_the_run
+    FAILED tests.test_mutants::test_m3_inherited_record_env_is_replaced
+    FAILED tests.test_mutants::test_m_env_per_run
+    FAILED tests.test_mutants::test_mem_row_is_error_not_killed
+    FAILED tests.test_mutants::test_mem_setup_phase
+    FAILED tests.test_mutants::test_mem_teardown_phase
+    FAILED tests.test_mutants::test_no_run_record_row
+    FAILED tests.test_mutants::test_q_module_check
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[k]
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[nb]
+    FAILED tests.test_mutants::test_s_contract_with_check_pipeline
+    FAILED tests.test_mutants::test_scratch_created[new]
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+    FAILED tests.test_mutants::test_scratch_existing_dir_used
+    FAILED tests.test_mutants::test_u_junit_unreadable[u2]
+    FAILED tests.test_mutants::test_v_deselect
+    FAILED tests.test_mutants::test_w_untracked_write_is_not_restored
+RESTORED scripts/mutants.py sha256 932cf0080d75
+rv03 KILLED | 27 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-01/tmp_11691pp/pyc-2-wt_jibr5
+    FAILED tests.test_mutants::test_a_killed_and_survived_exit_0
+    FAILED tests.test_mutants::test_b2r_row_exit_1_with_0_failed_is_error
+    FAILED tests.test_mutants::test_b3r_row_exit_0_aborted_is_error
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[equal]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[infinity]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[neg2]
+    FAILED tests.test_mutants::test_g2_same_count_other_ids_is_ids_changed
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3]
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3f]
+    FAILED tests.test_mutants::test_g_changed_id_set_is_never_killed
+    FAILED tests.test_mutants::test_h_failed_id_not_passed_in_base_is_not_a_kill
+    FAILED tests.test_mutants::test_i_p_row_errors[i]
+    FAILED tests.test_mutants::test_i_p_row_errors[p]
+    FAILED tests.test_mutants::test_l_not_restored_stops_the_run
+    FAILED tests.test_mutants::test_m3_inherited_record_env_is_replaced
+    FAILED tests.test_mutants::test_m_env_per_run
+    FAILED tests.test_mutants::test_no_run_record_row
+    FAILED tests.test_mutants::test_q_module_check
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[k]
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[nb]
+    FAILED tests.test_mutants::test_s_contract_with_check_pipeline
+    FAILED tests.test_mutants::test_scratch_created[new]
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+    FAILED tests.test_mutants::test_scratch_existing_dir_used
+    FAILED tests.test_mutants::test_u_junit_unreadable[u2]
+    FAILED tests.test_mutants::test_v_deselect
+    FAILED tests.test_mutants::test_w_untracked_write_is_not_restored
+RESTORED scripts/mutants.py sha256 932cf0080d75
+rv04 KILLED | 26 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-01/tmp_11691pp/pyc-3-1zquaebi
+    FAILED tests.test_mutants::test_a_killed_and_survived_exit_0
+    FAILED tests.test_mutants::test_b2r_row_exit_1_with_0_failed_is_error
+    FAILED tests.test_mutants::test_b3r_row_exit_0_aborted_is_error
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[equal]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[infinity]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[neg2]
+    FAILED tests.test_mutants::test_g2_same_count_other_ids_is_ids_changed
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3]
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3f]
+    FAILED tests.test_mutants::test_g_changed_id_set_is_never_killed
+    FAILED tests.test_mutants::test_h_failed_id_not_passed_in_base_is_not_a_kill
+    FAILED tests.test_mutants::test_i_p_row_errors[p]
+    FAILED tests.test_mutants::test_l_not_restored_stops_the_run
+    FAILED tests.test_mutants::test_m3_inherited_record_env_is_replaced
+    FAILED tests.test_mutants::test_m_env_per_run
+    FAILED tests.test_mutants::test_no_run_record_row
+    FAILED tests.test_mutants::test_q_module_check
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[k]
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[nb]
+    FAILED tests.test_mutants::test_s_contract_with_check_pipeline
+    FAILED tests.test_mutants::test_scratch_created[new]
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+    FAILED tests.test_mutants::test_scratch_existing_dir_used
+    FAILED tests.test_mutants::test_u_junit_unreadable[u2]
+    FAILED tests.test_mutants::test_v_deselect
+    FAILED tests.test_mutants::test_w_untracked_write_is_not_restored
+RESTORED scripts/mutants.py sha256 932cf0080d75
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 112 ids at b21b5cf46356
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| _row_verdict/test@+4.1:negate | rv01 | `if timed_out:` -> `if not timed_out:` | KILLED | 31 ids, first test_a_killed_and_survived_exit_0, test_b2r_row_exit_1_with_0_failed_is_error |
+| _row_verdict/test@+7.1:negate | rv02 | `if memory:` -> `if not memory:` | KILLED | 30 ids, first test_a_killed_and_survived_exit_0, test_b2r_row_exit_1_with_0_failed_is_error |
+| _row_verdict/cmp@+9.1:in | rv03 | `rc not in (0, 1)` -> `in` | KILLED | 27 ids, first test_a_killed_and_survived_exit_0, test_b2r_row_exit_1_with_0_failed_is_error |
+| _row_verdict/cmp@+11.1:is-not | rv04 | `results is None` -> `is not None` | KILLED | 26 ids, first test_a_killed_and_survived_exit_0, test_b2r_row_exit_1_with_0_failed_is_error |
+
+Chunk 02 (04:04:13 to 04:11:11 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-e826d5i2 python3 scripts/mutants.py --ref b21b5cf --rows /tmp/scratch/i2-140-r3-4d4wunxw/gen/chunk-02.json --paths tests/test_mutants.py --scratch /tmp/scratch/i2-140-r3-4d4wunxw/mut-02 --timeout 300`, mutants exit 0. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-140-r3-4d4wunxw/mut-02
+REF b21b5cf = b21b5cf4635669987672f6655548984473fc40bb
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == b21b5cf46356:pyproject.toml
+FILE scripts/mutants.py sha256 932cf0080d7513e011d898efaea9fa935cc9e98a41709ff7f4bbf2c7edb6878b == b21b5cf46356:scripts/mutants.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == b21b5cf46356:tests/conftest.py
+FILE tests/test_mutants.py sha256 24c03d785d9326699d3e23bd2acdd3cda135478d9fa43e648d697e6dd1664ee8 == b21b5cf46356:tests/test_mutants.py
+CLEAN 0 lines
+SELECT tests/test_mutants.py
+ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-02/tmpfcw75emo/pyc-base-g4bsrv2t
+BASE exit 0 | 112 ids | b21b5cf46356 | 112 passed, 0 skipped
+rv05 KILLED | 24 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-02/tmpfcw75emo/pyc-0-1fq8_z6a
+    FAILED tests.test_mutants::test_a_killed_and_survived_exit_0
+    FAILED tests.test_mutants::test_b2r_row_exit_1_with_0_failed_is_error
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[equal]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[infinity]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[neg2]
+    FAILED tests.test_mutants::test_g2_same_count_other_ids_is_ids_changed
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3]
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3f]
+    FAILED tests.test_mutants::test_g_changed_id_set_is_never_killed
+    FAILED tests.test_mutants::test_h_failed_id_not_passed_in_base_is_not_a_kill
+    FAILED tests.test_mutants::test_i_p_row_errors[p]
+    FAILED tests.test_mutants::test_l_not_restored_stops_the_run
+    FAILED tests.test_mutants::test_m3_inherited_record_env_is_replaced
+    FAILED tests.test_mutants::test_m_env_per_run
+    FAILED tests.test_mutants::test_no_run_record_row
+    FAILED tests.test_mutants::test_q_module_check
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[k]
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[nb]
+    FAILED tests.test_mutants::test_s_contract_with_check_pipeline
+    FAILED tests.test_mutants::test_scratch_created[new]
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+    FAILED tests.test_mutants::test_scratch_existing_dir_used
+    FAILED tests.test_mutants::test_v_deselect
+    FAILED tests.test_mutants::test_w_untracked_write_is_not_restored
+RESTORED scripts/mutants.py sha256 932cf0080d75
+rv06 KILLED | 23 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-02/tmpfcw75emo/pyc-1-wgwxwuwx
+    FAILED tests.test_mutants::test_a_killed_and_survived_exit_0
+    FAILED tests.test_mutants::test_b2r_row_exit_1_with_0_failed_is_error
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[equal]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[infinity]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[neg2]
+    FAILED tests.test_mutants::test_g2_same_count_other_ids_is_ids_changed
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3]
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3f]
+    FAILED tests.test_mutants::test_g_changed_id_set_is_never_killed
+    FAILED tests.test_mutants::test_h_failed_id_not_passed_in_base_is_not_a_kill
+    FAILED tests.test_mutants::test_i_p_row_errors[p]
+    FAILED tests.test_mutants::test_l_not_restored_stops_the_run
+    FAILED tests.test_mutants::test_m3_inherited_record_env_is_replaced
+    FAILED tests.test_mutants::test_m_env_per_run
+    FAILED tests.test_mutants::test_q_module_check
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[k]
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[nb]
+    FAILED tests.test_mutants::test_s_contract_with_check_pipeline
+    FAILED tests.test_mutants::test_scratch_created[new]
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+    FAILED tests.test_mutants::test_scratch_existing_dir_used
+    FAILED tests.test_mutants::test_v_deselect
+    FAILED tests.test_mutants::test_w_untracked_write_is_not_restored
+RESTORED scripts/mutants.py sha256 932cf0080d75
+rv07 KILLED | 22 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-02/tmpfcw75emo/pyc-2-dn8z8hv2
+    FAILED tests.test_mutants::test_a_killed_and_survived_exit_0
+    FAILED tests.test_mutants::test_b2r_row_exit_1_with_0_failed_is_error
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[equal]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[infinity]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[neg2]
+    FAILED tests.test_mutants::test_g2_same_count_other_ids_is_ids_changed
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3]
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3f]
+    FAILED tests.test_mutants::test_g_changed_id_set_is_never_killed
+    FAILED tests.test_mutants::test_h_failed_id_not_passed_in_base_is_not_a_kill
+    FAILED tests.test_mutants::test_l_not_restored_stops_the_run
+    FAILED tests.test_mutants::test_m3_inherited_record_env_is_replaced
+    FAILED tests.test_mutants::test_m_env_per_run
+    FAILED tests.test_mutants::test_q_module_check
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[k]
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[nb]
+    FAILED tests.test_mutants::test_s_contract_with_check_pipeline
+    FAILED tests.test_mutants::test_scratch_created[new]
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+    FAILED tests.test_mutants::test_scratch_existing_dir_used
+    FAILED tests.test_mutants::test_v_deselect
+    FAILED tests.test_mutants::test_w_untracked_write_is_not_restored
+RESTORED scripts/mutants.py sha256 932cf0080d75
+rv08 KILLED | 3 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-02/tmpfcw75emo/pyc-3-lay8pzg6
+    FAILED tests.test_mutants::test_g2_same_count_other_ids_is_ids_changed
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3]
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3f]
+RESTORED scripts/mutants.py sha256 932cf0080d75
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 112 ids at b21b5cf46356
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| _row_verdict/cmp@+13.1:is-not | rv05 | `record is None` -> `is not None` | KILLED | 24 ids, first test_a_killed_and_survived_exit_0, test_b2r_row_exit_1_with_0_failed_is_error |
+| _row_verdict/test@+16.1:negate | rv06 | `if errors:` -> `if not errors:` | KILLED | 23 ids, first test_a_killed_and_survived_exit_0, test_b2r_row_exit_1_with_0_failed_is_error |
+| _row_verdict/cmp@+18.1:eq | rv07 | `set(results) != set(base)` -> `==` | KILLED | 22 ids, first test_a_killed_and_survived_exit_0, test_b2r_row_exit_1_with_0_failed_is_error |
+| _row_verdict/cmp@+18.1:lt | rv08 | `set(results) != set(base)` -> `<` | KILLED | test_g2_same_count_other_ids_is_ids_changed, test_g3_row_only_adds_ids_is_ids_changed[g3], test_g3_row_only_adds_ids_is_ids_changed[g3f] |
+
+Chunk 03 (04:11:11 to 04:18:22 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-e826d5i2 python3 scripts/mutants.py --ref b21b5cf --rows /tmp/scratch/i2-140-r3-4d4wunxw/gen/chunk-03.json --paths tests/test_mutants.py --scratch /tmp/scratch/i2-140-r3-4d4wunxw/mut-03 --timeout 300`, mutants exit 0. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-140-r3-4d4wunxw/mut-03
+REF b21b5cf = b21b5cf4635669987672f6655548984473fc40bb
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == b21b5cf46356:pyproject.toml
+FILE scripts/mutants.py sha256 932cf0080d7513e011d898efaea9fa935cc9e98a41709ff7f4bbf2c7edb6878b == b21b5cf46356:scripts/mutants.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == b21b5cf46356:tests/conftest.py
+FILE tests/test_mutants.py sha256 24c03d785d9326699d3e23bd2acdd3cda135478d9fa43e648d697e6dd1664ee8 == b21b5cf46356:tests/test_mutants.py
+CLEAN 0 lines
+SELECT tests/test_mutants.py
+ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-03/tmp6fz0a_np/pyc-base-6mj0pd42
+BASE exit 0 | 112 ids | b21b5cf46356 | 112 passed, 0 skipped
+rv09 KILLED | 2 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-03/tmp6fz0a_np/pyc-0-9ib6pps0
+    FAILED tests.test_mutants::test_g2_same_count_other_ids_is_ids_changed
+    FAILED tests.test_mutants::test_g_changed_id_set_is_never_killed
+RESTORED scripts/mutants.py sha256 932cf0080d75
+rv10 KILLED | 14 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-03/tmp6fz0a_np/pyc-1-jtjm_1w8
+    FAILED tests.test_mutants::test_a_killed_and_survived_exit_0
+    FAILED tests.test_mutants::test_b2r_row_exit_1_with_0_failed_is_error
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[equal]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[infinity]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[neg2]
+    FAILED tests.test_mutants::test_h_failed_id_not_passed_in_base_is_not_a_kill
+    FAILED tests.test_mutants::test_l_not_restored_stops_the_run
+    FAILED tests.test_mutants::test_m3_inherited_record_env_is_replaced
+    FAILED tests.test_mutants::test_m_env_per_run
+    FAILED tests.test_mutants::test_q_module_check
+    FAILED tests.test_mutants::test_scratch_created[new]
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+    FAILED tests.test_mutants::test_scratch_existing_dir_used
+    FAILED tests.test_mutants::test_v_deselect
+RESTORED scripts/mutants.py sha256 932cf0080d75
+rv11 KILLED | 14 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-03/tmp6fz0a_np/pyc-2-ihcd0xs7
+    FAILED tests.test_mutants::test_a_killed_and_survived_exit_0
+    FAILED tests.test_mutants::test_b2r_row_exit_1_with_0_failed_is_error
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[equal]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[infinity]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[neg2]
+    FAILED tests.test_mutants::test_h_failed_id_not_passed_in_base_is_not_a_kill
+    FAILED tests.test_mutants::test_l_not_restored_stops_the_run
+    FAILED tests.test_mutants::test_m3_inherited_record_env_is_replaced
+    FAILED tests.test_mutants::test_m_env_per_run
+    FAILED tests.test_mutants::test_q_module_check
+    FAILED tests.test_mutants::test_scratch_created[new]
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+    FAILED tests.test_mutants::test_scratch_existing_dir_used
+    FAILED tests.test_mutants::test_v_deselect
+RESTORED scripts/mutants.py sha256 932cf0080d75
+rv12 KILLED | 14 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-03/tmp6fz0a_np/pyc-3-5fjg86_1
+    FAILED tests.test_mutants::test_a_killed_and_survived_exit_0
+    FAILED tests.test_mutants::test_b2r_row_exit_1_with_0_failed_is_error
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[equal]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[infinity]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[neg2]
+    FAILED tests.test_mutants::test_h_failed_id_not_passed_in_base_is_not_a_kill
+    FAILED tests.test_mutants::test_l_not_restored_stops_the_run
+    FAILED tests.test_mutants::test_m3_inherited_record_env_is_replaced
+    FAILED tests.test_mutants::test_m_env_per_run
+    FAILED tests.test_mutants::test_q_module_check
+    FAILED tests.test_mutants::test_scratch_created[new]
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+    FAILED tests.test_mutants::test_scratch_existing_dir_used
+    FAILED tests.test_mutants::test_v_deselect
+RESTORED scripts/mutants.py sha256 932cf0080d75
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 112 ids at b21b5cf46356
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| _row_verdict/cmp@+18.1:gt | rv09 | `set(results) != set(base)` -> `>` | KILLED | test_g2_same_count_other_ids_is_ids_changed, test_g_changed_id_set_is_never_killed |
+| _row_verdict/and@+23.1:swap | rv10 | k comprehension `and` -> `or` | KILLED | 14 ids, first test_a_killed_and_survived_exit_0, test_b2r_row_exit_1_with_0_failed_is_error |
+| _row_verdict/opnd@+23.1:drop | rv11 | drop `s == "failed"` | KILLED | 14 ids, first test_a_killed_and_survived_exit_0, test_b2r_row_exit_1_with_0_failed_is_error |
+| _row_verdict/cmp@+23.1:ne | rv12 | `s == "failed"` -> `!=` | KILLED | 14 ids, first test_a_killed_and_survived_exit_0, test_b2r_row_exit_1_with_0_failed_is_error |
+
+Chunk 04 (04:18:35 to 04:26:06 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-e826d5i2 python3 scripts/mutants.py --ref b21b5cf --rows /tmp/scratch/i2-140-r3-4d4wunxw/gen/chunk-04.json --paths tests/test_mutants.py --scratch /tmp/scratch/i2-140-r3-4d4wunxw/mut-04 --timeout 300`, mutants exit 0. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-140-r3-4d4wunxw/mut-04
+REF b21b5cf = b21b5cf4635669987672f6655548984473fc40bb
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == b21b5cf46356:pyproject.toml
+FILE scripts/mutants.py sha256 932cf0080d7513e011d898efaea9fa935cc9e98a41709ff7f4bbf2c7edb6878b == b21b5cf46356:scripts/mutants.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == b21b5cf46356:tests/conftest.py
+FILE tests/test_mutants.py sha256 24c03d785d9326699d3e23bd2acdd3cda135478d9fa43e648d697e6dd1664ee8 == b21b5cf46356:tests/test_mutants.py
+CLEAN 0 lines
+SELECT tests/test_mutants.py
+ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-04/tmpj9fiqzbb/pyc-base-b55y2d0z
+BASE exit 0 | 112 ids | b21b5cf46356 | 112 passed, 0 skipped
+rv13 KILLED | 1 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-04/tmpj9fiqzbb/pyc-0-7ia6tmcx
+    FAILED tests.test_mutants::test_h_failed_id_not_passed_in_base_is_not_a_kill
+RESTORED scripts/mutants.py sha256 932cf0080d75
+rv14 KILLED | 14 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-04/tmpj9fiqzbb/pyc-1-3ckaaltl
+    FAILED tests.test_mutants::test_a_killed_and_survived_exit_0
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[equal]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[infinity]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[neg2]
+    FAILED tests.test_mutants::test_h_failed_id_not_passed_in_base_is_not_a_kill
+    FAILED tests.test_mutants::test_l_not_restored_stops_the_run
+    FAILED tests.test_mutants::test_m3_inherited_record_env_is_replaced
+    FAILED tests.test_mutants::test_m_env_per_run
+    FAILED tests.test_mutants::test_q_module_check
+    FAILED tests.test_mutants::test_s_contract_with_check_pipeline
+    FAILED tests.test_mutants::test_scratch_created[new]
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+    FAILED tests.test_mutants::test_scratch_existing_dir_used
+    FAILED tests.test_mutants::test_v_deselect
+RESTORED scripts/mutants.py sha256 932cf0080d75
+rv15 KILLED | 3 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-04/tmpj9fiqzbb/pyc-2-lmyi6zrl
+    FAILED tests.test_mutants::test_b2r_row_exit_1_with_0_failed_is_error
+    FAILED tests.test_mutants::test_h_failed_id_not_passed_in_base_is_not_a_kill
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[k]
+RESTORED scripts/mutants.py sha256 932cf0080d75
+rv16 KILLED | 1 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-04/tmpj9fiqzbb/pyc-3-lfmsv1dn
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[k]
+RESTORED scripts/mutants.py sha256 932cf0080d75
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 112 ids at b21b5cf46356
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| _row_verdict/opnd@+23.2:drop | rv13 | drop `base[(c, n)] == "passed"` | KILLED | test_h_failed_id_not_passed_in_base_is_not_a_kill |
+| _row_verdict/cmp@+23.2:ne | rv14 | `base[(c, n)] == "passed"` -> `!=` | KILLED | 14 ids, first test_a_killed_and_survived_exit_0, test_cap_hard_limit_runs[equal] |
+| _row_verdict/and@+24.1:swap | rv15 | `rc == 1 and k` -> `or` | KILLED | test_b2r_row_exit_1_with_0_failed_is_error, test_h_failed_id_not_passed_in_base_is_not_a_kill, test_row_exit_0_with_failed_is_error[k] |
+| _row_verdict/opnd@+24.1:drop | rv16 | drop `rc == 1` (KILLED line) | KILLED | test_row_exit_0_with_failed_is_error[k] |
+
+Chunk 05 (04:18:35 to 04:26:06 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-e826d5i2 python3 scripts/mutants.py --ref b21b5cf --rows /tmp/scratch/i2-140-r3-4d4wunxw/gen/chunk-05.json --paths tests/test_mutants.py --scratch /tmp/scratch/i2-140-r3-4d4wunxw/mut-05 --timeout 300`, mutants exit 0. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-140-r3-4d4wunxw/mut-05
+REF b21b5cf = b21b5cf4635669987672f6655548984473fc40bb
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == b21b5cf46356:pyproject.toml
+FILE scripts/mutants.py sha256 932cf0080d7513e011d898efaea9fa935cc9e98a41709ff7f4bbf2c7edb6878b == b21b5cf46356:scripts/mutants.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == b21b5cf46356:tests/conftest.py
+FILE tests/test_mutants.py sha256 24c03d785d9326699d3e23bd2acdd3cda135478d9fa43e648d697e6dd1664ee8 == b21b5cf46356:tests/test_mutants.py
+CLEAN 0 lines
+SELECT tests/test_mutants.py
+ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-05/tmptfob5_s_/pyc-base-6br4yc4o
+BASE exit 0 | 112 ids | b21b5cf46356 | 112 passed, 0 skipped
+rv17 KILLED | 14 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-05/tmptfob5_s_/pyc-0-pg0jljsm
+    FAILED tests.test_mutants::test_a_killed_and_survived_exit_0
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[equal]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[infinity]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[neg2]
+    FAILED tests.test_mutants::test_l_not_restored_stops_the_run
+    FAILED tests.test_mutants::test_m3_inherited_record_env_is_replaced
+    FAILED tests.test_mutants::test_m_env_per_run
+    FAILED tests.test_mutants::test_q_module_check
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[k]
+    FAILED tests.test_mutants::test_s_contract_with_check_pipeline
+    FAILED tests.test_mutants::test_scratch_created[new]
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+    FAILED tests.test_mutants::test_scratch_existing_dir_used
+    FAILED tests.test_mutants::test_v_deselect
+RESTORED scripts/mutants.py sha256 932cf0080d75
+rv18 KILLED | 1 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-05/tmptfob5_s_/pyc-1-v1bmtzag
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[k]
+RESTORED scripts/mutants.py sha256 932cf0080d75
+rv19 SURVIVED | 0 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-05/tmptfob5_s_/pyc-2-959797fn
+RESTORED scripts/mutants.py sha256 932cf0080d75
+rv20 KILLED | 2 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-05/tmptfob5_s_/pyc-3-fhidqeia
+    FAILED tests.test_mutants::test_b2r_row_exit_1_with_0_failed_is_error
+    FAILED tests.test_mutants::test_h_failed_id_not_passed_in_base_is_not_a_kill
+RESTORED scripts/mutants.py sha256 932cf0080d75
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 112 ids at b21b5cf46356
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| _row_verdict/cmp@+24.1:ne | rv17 | `rc == 1` -> `!=` (KILLED line) | KILLED | 14 ids, first test_a_killed_and_survived_exit_0, test_cap_hard_limit_runs[equal] |
+| _row_verdict/cmp@+24.1:le | rv18 | `rc == 1` -> `<=` (KILLED line) | KILLED | test_row_exit_0_with_failed_is_error[k] |
+| _row_verdict/cmp@+24.1:ge | rv19 | `rc == 1` -> `>=` (KILLED line) | SURVIVED | none |
+| _row_verdict/opnd@+24.2:drop | rv20 | drop `k` (KILLED line) | KILLED | test_b2r_row_exit_1_with_0_failed_is_error, test_h_failed_id_not_passed_in_base_is_not_a_kill |
+
+Chunk 06 (04:18:35 to 04:26:06 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-e826d5i2 python3 scripts/mutants.py --ref b21b5cf --rows /tmp/scratch/i2-140-r3-4d4wunxw/gen/chunk-06.json --paths tests/test_mutants.py --scratch /tmp/scratch/i2-140-r3-4d4wunxw/mut-06 --timeout 300`, mutants exit 0. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-140-r3-4d4wunxw/mut-06
+REF b21b5cf = b21b5cf4635669987672f6655548984473fc40bb
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == b21b5cf46356:pyproject.toml
+FILE scripts/mutants.py sha256 932cf0080d7513e011d898efaea9fa935cc9e98a41709ff7f4bbf2c7edb6878b == b21b5cf46356:scripts/mutants.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == b21b5cf46356:tests/conftest.py
+FILE tests/test_mutants.py sha256 24c03d785d9326699d3e23bd2acdd3cda135478d9fa43e648d697e6dd1664ee8 == b21b5cf46356:tests/test_mutants.py
+CLEAN 0 lines
+SELECT tests/test_mutants.py
+ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-06/tmp_57pbvie/pyc-base-jmlk47t5
+BASE exit 0 | 112 ids | b21b5cf46356 | 112 passed, 0 skipped
+rv21 KILLED | 3 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-06/tmp_57pbvie/pyc-0-w49muz0o
+    FAILED tests.test_mutants::test_b2r_row_exit_1_with_0_failed_is_error
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[k]
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[nb]
+RESTORED scripts/mutants.py sha256 932cf0080d75
+rv22 KILLED | 2 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-06/tmp_57pbvie/pyc-1-0hy_acvm
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[k]
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[nb]
+RESTORED scripts/mutants.py sha256 932cf0080d75
+rv23 KILLED | 3 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-06/tmp_57pbvie/pyc-2-enisaspi
+    FAILED tests.test_mutants::test_h_failed_id_not_passed_in_base_is_not_a_kill
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[k]
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[nb]
+RESTORED scripts/mutants.py sha256 932cf0080d75
+rv24 KILLED | 2 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-06/tmp_57pbvie/pyc-3-jfxkmqit
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[k]
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[nb]
+RESTORED scripts/mutants.py sha256 932cf0080d75
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 112 ids at b21b5cf46356
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| _row_verdict/and@+26.1:swap | rv21 | `rc == 1 and failed` -> `or` | KILLED | test_b2r_row_exit_1_with_0_failed_is_error, test_row_exit_0_with_failed_is_error[k], test_row_exit_0_with_failed_is_error[nb] |
+| _row_verdict/opnd@+26.1:drop | rv22 | drop `rc == 1` (failed-only line) | KILLED | test_row_exit_0_with_failed_is_error[k], test_row_exit_0_with_failed_is_error[nb] |
+| _row_verdict/cmp@+26.1:ne | rv23 | `rc == 1` -> `!=` (failed-only line) | KILLED | test_h_failed_id_not_passed_in_base_is_not_a_kill, test_row_exit_0_with_failed_is_error[k], test_row_exit_0_with_failed_is_error[nb] |
+| _row_verdict/cmp@+26.1:le | rv24 | `rc == 1` -> `<=` (failed-only line) | KILLED | test_row_exit_0_with_failed_is_error[k], test_row_exit_0_with_failed_is_error[nb] |
+
+Chunk 07 (04:26:10 to 04:33:38 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-e826d5i2 python3 scripts/mutants.py --ref b21b5cf --rows /tmp/scratch/i2-140-r3-4d4wunxw/gen/chunk-07.json --paths tests/test_mutants.py --scratch /tmp/scratch/i2-140-r3-4d4wunxw/mut-07 --timeout 300`, mutants exit 0. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-140-r3-4d4wunxw/mut-07
+REF b21b5cf = b21b5cf4635669987672f6655548984473fc40bb
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == b21b5cf46356:pyproject.toml
+FILE scripts/mutants.py sha256 932cf0080d7513e011d898efaea9fa935cc9e98a41709ff7f4bbf2c7edb6878b == b21b5cf46356:scripts/mutants.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == b21b5cf46356:tests/conftest.py
+FILE tests/test_mutants.py sha256 24c03d785d9326699d3e23bd2acdd3cda135478d9fa43e648d697e6dd1664ee8 == b21b5cf46356:tests/test_mutants.py
+CLEAN 0 lines
+SELECT tests/test_mutants.py
+ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-07/tmpf1kxvsrn/pyc-base-e1bb_8yb
+BASE exit 0 | 112 ids | b21b5cf46356 | 112 passed, 0 skipped
+rv25 SURVIVED | 0 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-07/tmpf1kxvsrn/pyc-0-an668qq1
+RESTORED scripts/mutants.py sha256 932cf0080d75
+rv26 KILLED | 1 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-07/tmpf1kxvsrn/pyc-1-rdg51quu
+    FAILED tests.test_mutants::test_b2r_row_exit_1_with_0_failed_is_error
+RESTORED scripts/mutants.py sha256 932cf0080d75
+rv27 KILLED | 8 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-07/tmpf1kxvsrn/pyc-2-y66at4tt
+    FAILED tests.test_mutants::test_a_killed_and_survived_exit_0
+    FAILED tests.test_mutants::test_b2r_row_exit_1_with_0_failed_is_error
+    FAILED tests.test_mutants::test_m3_inherited_record_env_is_replaced
+    FAILED tests.test_mutants::test_m_env_per_run
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[k]
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[nb]
+    FAILED tests.test_mutants::test_s_contract_with_check_pipeline
+    FAILED tests.test_mutants::test_w_untracked_write_is_not_restored
+RESTORED scripts/mutants.py sha256 932cf0080d75
+rv28 KILLED | 7 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-07/tmpf1kxvsrn/pyc-3-nqw2b9nw
+    FAILED tests.test_mutants::test_a_killed_and_survived_exit_0
+    FAILED tests.test_mutants::test_m3_inherited_record_env_is_replaced
+    FAILED tests.test_mutants::test_m_env_per_run
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[k]
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[nb]
+    FAILED tests.test_mutants::test_s_contract_with_check_pipeline
+    FAILED tests.test_mutants::test_w_untracked_write_is_not_restored
+RESTORED scripts/mutants.py sha256 932cf0080d75
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 112 ids at b21b5cf46356
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| _row_verdict/cmp@+26.1:ge | rv25 | `rc == 1` -> `>=` (failed-only line) | SURVIVED | none |
+| _row_verdict/opnd@+26.2:drop | rv26 | drop `failed` (failed-only line) | KILLED | test_b2r_row_exit_1_with_0_failed_is_error |
+| _row_verdict/cmp@+28.1:ne | rv27 | `rc == 1` -> `!=` (exit-1-0-failed line) | KILLED | 8 ids, first test_a_killed_and_survived_exit_0, test_b2r_row_exit_1_with_0_failed_is_error |
+| _row_verdict/cmp@+28.1:le | rv28 | `rc == 1` -> `<=` (exit-1-0-failed line) | KILLED | 7 ids, first test_a_killed_and_survived_exit_0, test_m3_inherited_record_env_is_replaced |
+
+Chunk 08 (04:26:10 to 04:33:09 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-e826d5i2 python3 scripts/mutants.py --ref b21b5cf --rows /tmp/scratch/i2-140-r3-4d4wunxw/gen/chunk-08.json --paths tests/test_mutants.py --scratch /tmp/scratch/i2-140-r3-4d4wunxw/mut-08 --timeout 300`, mutants exit 0. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-140-r3-4d4wunxw/mut-08
+REF b21b5cf = b21b5cf4635669987672f6655548984473fc40bb
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == b21b5cf46356:pyproject.toml
+FILE scripts/mutants.py sha256 932cf0080d7513e011d898efaea9fa935cc9e98a41709ff7f4bbf2c7edb6878b == b21b5cf46356:scripts/mutants.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == b21b5cf46356:tests/conftest.py
+FILE tests/test_mutants.py sha256 24c03d785d9326699d3e23bd2acdd3cda135478d9fa43e648d697e6dd1664ee8 == b21b5cf46356:tests/test_mutants.py
+CLEAN 0 lines
+SELECT tests/test_mutants.py
+ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-08/tmpf52p_vrp/pyc-base-f6dasv20
+BASE exit 0 | 112 ids | b21b5cf46356 | 112 passed, 0 skipped
+rv29 SURVIVED | 0 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-08/tmpf52p_vrp/pyc-0-prtt80pb
+RESTORED scripts/mutants.py sha256 932cf0080d75
+rv30 KILLED | 7 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-08/tmpf52p_vrp/pyc-1-xv39yrrn
+    FAILED tests.test_mutants::test_a_killed_and_survived_exit_0
+    FAILED tests.test_mutants::test_m3_inherited_record_env_is_replaced
+    FAILED tests.test_mutants::test_m_env_per_run
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[k]
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[nb]
+    FAILED tests.test_mutants::test_s_contract_with_check_pipeline
+    FAILED tests.test_mutants::test_w_untracked_write_is_not_restored
+RESTORED scripts/mutants.py sha256 932cf0080d75
+br01 KILLED | 46 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-08/tmpf52p_vrp/pyc-2-s7vift3z
+    FAILED tests.test_mutants::test_6a_abort_shapes[i]
+    FAILED tests.test_mutants::test_6a_abort_shapes[ii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iv]
+    FAILED tests.test_mutants::test_a_killed_and_survived_exit_0
+    FAILED tests.test_mutants::test_b2r_row_exit_1_with_0_failed_is_error
+    FAILED tests.test_mutants::test_b3r_row_exit_0_aborted_is_error
+    FAILED tests.test_mutants::test_base_record_verdict_sides[both]
+    FAILED tests.test_mutants::test_base_record_verdict_sides[extra]
+    FAILED tests.test_mutants::test_base_record_verdict_sides[missing]
+    FAILED tests.test_mutants::test_base_record_verdict_sides[same]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[equal]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[infinity]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[neg2]
+    FAILED tests.test_mutants::test_cap_in_child[2048000000]
+    FAILED tests.test_mutants::test_cap_in_child[default]
+    FAILED tests.test_mutants::test_g2_same_count_other_ids_is_ids_changed
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3]
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3f]
+    FAILED tests.test_mutants::test_g_changed_id_set_is_never_killed
+    FAILED tests.test_mutants::test_h_failed_id_not_passed_in_base_is_not_a_kill
+    FAILED tests.test_mutants::test_i_p_row_errors[i]
+    FAILED tests.test_mutants::test_i_p_row_errors[p]
+    FAILED tests.test_mutants::test_j_k_rows_that_never_run_pytest
+    FAILED tests.test_mutants::test_l_not_restored_stops_the_run
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[empty]
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[true-only]
+    FAILED tests.test_mutants::test_m3_inherited_record_env_is_replaced
+    FAILED tests.test_mutants::test_m_env_per_run
+    FAILED tests.test_mutants::test_mem_row_is_error_not_killed
+    FAILED tests.test_mutants::test_mem_setup_phase
+    FAILED tests.test_mutants::test_mem_teardown_phase
+    FAILED tests.test_mutants::test_n_row_timeout
+    FAILED tests.test_mutants::test_no_run_record_row
+    FAILED tests.test_mutants::test_q_module_check
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[k]
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[nb]
+    FAILED tests.test_mutants::test_s_contract_with_check_pipeline
+    FAILED tests.test_mutants::test_scratch_created[new]
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+    FAILED tests.test_mutants::test_scratch_existing_dir_used
+    FAILED tests.test_mutants::test_u_junit_unreadable[u2]
+    FAILED tests.test_mutants::test_v_deselect
+    FAILED tests.test_mutants::test_w_untracked_write_is_not_restored
+    FAILED tests.test_mutants::test_x2_no_collection_record
+    FAILED tests.test_mutants::test_x_base_ids_differ_from_collection
+RESTORED scripts/mutants.py sha256 932cf0080d75
+br02 KILLED | 6 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-08/tmpf52p_vrp/pyc-3-tr81p7at
+    FAILED tests.test_mutants::test_6a_abort_shapes[i]
+    FAILED tests.test_mutants::test_6a_abort_shapes[ii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iii]
+    FAILED tests.test_mutants::test_base_record_verdict_sides[extra]
+    FAILED tests.test_mutants::test_base_record_verdict_sides[missing]
+    FAILED tests.test_mutants::test_x_base_ids_differ_from_collection
+RESTORED scripts/mutants.py sha256 932cf0080d75
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 112 ids at b21b5cf46356
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| _row_verdict/cmp@+28.1:ge | rv29 | `rc == 1` -> `>=` (exit-1-0-failed line) | SURVIVED | none |
+| _row_verdict/not@+30.1:drop | rv30 | `if not failed:` -> `if failed:` | KILLED | 7 ids, first test_a_killed_and_survived_exit_0, test_m3_inherited_record_env_is_replaced |
+| _base_record_verdict/cmp@+3.1:is-not | br01 | `record is None` -> `is not None` | KILLED | 46 ids, first test_6a_abort_shapes[i], test_6a_abort_shapes[ii] |
+| _base_record_verdict/or@+8.1:swap | br02 | `missing or extra` -> `and` | KILLED | 6 ids, first test_6a_abort_shapes[i], test_6a_abort_shapes[ii] |
+
+Chunk 09 (04:26:10 to 04:33:37 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-e826d5i2 python3 scripts/mutants.py --ref b21b5cf --rows /tmp/scratch/i2-140-r3-4d4wunxw/gen/chunk-09.json --paths tests/test_mutants.py --scratch /tmp/scratch/i2-140-r3-4d4wunxw/mut-09 --timeout 300`, mutants exit 0. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-140-r3-4d4wunxw/mut-09
+REF b21b5cf = b21b5cf4635669987672f6655548984473fc40bb
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == b21b5cf46356:pyproject.toml
+FILE scripts/mutants.py sha256 932cf0080d7513e011d898efaea9fa935cc9e98a41709ff7f4bbf2c7edb6878b == b21b5cf46356:scripts/mutants.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == b21b5cf46356:tests/conftest.py
+FILE tests/test_mutants.py sha256 24c03d785d9326699d3e23bd2acdd3cda135478d9fa43e648d697e6dd1664ee8 == b21b5cf46356:tests/test_mutants.py
+CLEAN 0 lines
+SELECT tests/test_mutants.py
+ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-09/tmp4ci69aka/pyc-base-j6hmi22d
+BASE exit 0 | 112 ids | b21b5cf46356 | 112 passed, 0 skipped
+br03 KILLED | 5 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-09/tmp4ci69aka/pyc-0-jvvpjbc1
+    FAILED tests.test_mutants::test_6a_abort_shapes[i]
+    FAILED tests.test_mutants::test_6a_abort_shapes[ii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iii]
+    FAILED tests.test_mutants::test_base_record_verdict_sides[missing]
+    FAILED tests.test_mutants::test_x_base_ids_differ_from_collection
+RESTORED scripts/mutants.py sha256 932cf0080d75
+br04 KILLED | 1 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-09/tmp4ci69aka/pyc-1-_5apfe80
+    FAILED tests.test_mutants::test_base_record_verdict_sides[extra]
+RESTORED scripts/mutants.py sha256 932cf0080d75
+sp01 KILLED | 3 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-09/tmp4ci69aka/pyc-2-355zeolr
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_in]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_in_missing]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_root]
+RESTORED scripts/mutants.py sha256 932cf0080d75
+sp02 KILLED | 1 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-09/tmp4ci69aka/pyc-3-40pw0ljb
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_root]
+RESTORED scripts/mutants.py sha256 932cf0080d75
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 112 ids at b21b5cf46356
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| _base_record_verdict/opnd@+8.1:drop | br03 | drop `missing` | KILLED | 5 ids, first test_6a_abort_shapes[i], test_6a_abort_shapes[ii] |
+| _base_record_verdict/opnd@+8.2:drop | br04 | drop `extra` | KILLED | test_base_record_verdict_sides[extra] |
+| _scratch_problem/or@+3.1:swap | sp01 | `path == repo or repo in path.parents` -> `and` | KILLED | test_o_setup_refusals[scratch_in], test_o_setup_refusals[scratch_in_missing], test_o_setup_refusals[scratch_root] |
+| _scratch_problem/opnd@+3.1:drop | sp02 | drop `path == repo` | KILLED | test_o_setup_refusals[scratch_root] |
+
+Chunk 10 (04:33:42 to 04:41:11 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-e826d5i2 python3 scripts/mutants.py --ref b21b5cf --rows /tmp/scratch/i2-140-r3-4d4wunxw/gen/chunk-10.json --paths tests/test_mutants.py --scratch /tmp/scratch/i2-140-r3-4d4wunxw/mut-10 --timeout 300`, mutants exit 0. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-140-r3-4d4wunxw/mut-10
+REF b21b5cf = b21b5cf4635669987672f6655548984473fc40bb
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == b21b5cf46356:pyproject.toml
+FILE scripts/mutants.py sha256 932cf0080d7513e011d898efaea9fa935cc9e98a41709ff7f4bbf2c7edb6878b == b21b5cf46356:scripts/mutants.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == b21b5cf46356:tests/conftest.py
+FILE tests/test_mutants.py sha256 24c03d785d9326699d3e23bd2acdd3cda135478d9fa43e648d697e6dd1664ee8 == b21b5cf46356:tests/test_mutants.py
+CLEAN 0 lines
+SELECT tests/test_mutants.py
+ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-10/tmpta_kgr0_/pyc-base-nbtfqq27
+BASE exit 0 | 112 ids | b21b5cf46356 | 112 passed, 0 skipped
+sp03 KILLED | 7 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-10/tmpta_kgr0_/pyc-0-dymd6bgx
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_badref]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_file]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_noparent]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_root]
+    FAILED tests.test_mutants::test_scratch_created[new]
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+    FAILED tests.test_mutants::test_scratch_existing_dir_used
+RESTORED scripts/mutants.py sha256 932cf0080d75
+sp04 KILLED | 5 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-10/tmpta_kgr0_/pyc-1-hcraf7xt
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_badref]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_file]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_noparent]
+    FAILED tests.test_mutants::test_scratch_created[new]
+    FAILED tests.test_mutants::test_scratch_existing_dir_used
+RESTORED scripts/mutants.py sha256 932cf0080d75
+sp05 KILLED | 1 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-10/tmpta_kgr0_/pyc-2-ql6m0sf6
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+RESTORED scripts/mutants.py sha256 932cf0080d75
+sp06 KILLED | 2 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-10/tmpta_kgr0_/pyc-3-iderwr2i
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_in]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_in_missing]
+RESTORED scripts/mutants.py sha256 932cf0080d75
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 112 ids at b21b5cf46356
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| _scratch_problem/cmp@+3.1:ne | sp03 | `path == repo` -> `!=` | KILLED | 7 ids, first test_o_setup_refusals[scratch_badref], test_o_setup_refusals[scratch_file] |
+| _scratch_problem/cmp@+3.1:le | sp04 | `path == repo` -> `<=` | KILLED | 5 ids, first test_o_setup_refusals[scratch_badref], test_o_setup_refusals[scratch_file] |
+| _scratch_problem/cmp@+3.1:ge | sp05 | `path == repo` -> `>=` | KILLED | test_scratch_created[zzz] |
+| _scratch_problem/opnd@+3.2:drop | sp06 | drop `repo in path.parents` | KILLED | test_o_setup_refusals[scratch_in], test_o_setup_refusals[scratch_in_missing] |
+
+Chunk 11 (04:33:42 to 04:41:11 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-e826d5i2 python3 scripts/mutants.py --ref b21b5cf --rows /tmp/scratch/i2-140-r3-4d4wunxw/gen/chunk-11.json --paths tests/test_mutants.py --scratch /tmp/scratch/i2-140-r3-4d4wunxw/mut-11 --timeout 300`, mutants exit 0. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-140-r3-4d4wunxw/mut-11
+REF b21b5cf = b21b5cf4635669987672f6655548984473fc40bb
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == b21b5cf46356:pyproject.toml
+FILE scripts/mutants.py sha256 932cf0080d7513e011d898efaea9fa935cc9e98a41709ff7f4bbf2c7edb6878b == b21b5cf46356:scripts/mutants.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == b21b5cf46356:tests/conftest.py
+FILE tests/test_mutants.py sha256 24c03d785d9326699d3e23bd2acdd3cda135478d9fa43e648d697e6dd1664ee8 == b21b5cf46356:tests/test_mutants.py
+CLEAN 0 lines
+SELECT tests/test_mutants.py
+ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-11/tmpit3sycry/pyc-base-gm4i0n75
+BASE exit 0 | 112 ids | b21b5cf46356 | 112 passed, 0 skipped
+sp07 KILLED | 8 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-11/tmpit3sycry/pyc-0-5a3cyenr
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_badref]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_file]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_in]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_in_missing]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_noparent]
+    FAILED tests.test_mutants::test_scratch_created[new]
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+    FAILED tests.test_mutants::test_scratch_existing_dir_used
+RESTORED scripts/mutants.py sha256 932cf0080d75
+sp08 KILLED | 5 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-11/tmpit3sycry/pyc-1-dxucar10
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_badref]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_noparent]
+    FAILED tests.test_mutants::test_scratch_created[new]
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+    FAILED tests.test_mutants::test_scratch_existing_dir_used
+RESTORED scripts/mutants.py sha256 932cf0080d75
+sp09 KILLED | 4 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-11/tmpit3sycry/pyc-2-qozfn93h
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_badref]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_noparent]
+    FAILED tests.test_mutants::test_scratch_created[new]
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+RESTORED scripts/mutants.py sha256 932cf0080d75
+sp10 KILLED | 1 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-11/tmpit3sycry/pyc-3-pv1icyyz
+    FAILED tests.test_mutants::test_scratch_existing_dir_used
+RESTORED scripts/mutants.py sha256 932cf0080d75
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 112 ids at b21b5cf46356
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| _scratch_problem/cmp@+3.2:not-in | sp07 | `repo in path.parents` -> `not in` | KILLED | 8 ids, first test_o_setup_refusals[scratch_badref], test_o_setup_refusals[scratch_file] |
+| _scratch_problem/and@+5.1:swap | sp08 | `exists() and not is_dir()` -> `or` | KILLED | 5 ids, first test_o_setup_refusals[scratch_badref], test_o_setup_refusals[scratch_noparent] |
+| _scratch_problem/opnd@+5.1:drop | sp09 | drop `path.exists()` | KILLED | 4 ids, first test_o_setup_refusals[scratch_badref], test_o_setup_refusals[scratch_noparent] |
+| _scratch_problem/opnd@+5.2:drop | sp10 | drop `not path.is_dir()` | KILLED | test_scratch_existing_dir_used |
+
+Chunk 12 (04:33:42 to 04:39:46 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-e826d5i2 python3 scripts/mutants.py --ref b21b5cf --rows /tmp/scratch/i2-140-r3-4d4wunxw/gen/chunk-12.json --paths tests/test_mutants.py --scratch /tmp/scratch/i2-140-r3-4d4wunxw/mut-12 --timeout 300`, mutants exit 0. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-140-r3-4d4wunxw/mut-12
+REF b21b5cf = b21b5cf4635669987672f6655548984473fc40bb
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == b21b5cf46356:pyproject.toml
+FILE scripts/mutants.py sha256 932cf0080d7513e011d898efaea9fa935cc9e98a41709ff7f4bbf2c7edb6878b == b21b5cf46356:scripts/mutants.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == b21b5cf46356:tests/conftest.py
+FILE tests/test_mutants.py sha256 24c03d785d9326699d3e23bd2acdd3cda135478d9fa43e648d697e6dd1664ee8 == b21b5cf46356:tests/test_mutants.py
+CLEAN 0 lines
+SELECT tests/test_mutants.py
+ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-12/tmpwurl38o4/pyc-base-b5ywpldp
+BASE exit 0 | 112 ids | b21b5cf46356 | 112 passed, 0 skipped
+sp11 KILLED | 2 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-12/tmpwurl38o4/pyc-0-8c8xp1mv
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_file]
+    FAILED tests.test_mutants::test_scratch_existing_dir_used
+RESTORED scripts/mutants.py sha256 932cf0080d75
+sp12 KILLED | 5 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-12/tmpwurl38o4/pyc-1-_u_h950o
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_badref]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_noparent]
+    FAILED tests.test_mutants::test_scratch_created[new]
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+    FAILED tests.test_mutants::test_scratch_existing_dir_used
+RESTORED scripts/mutants.py sha256 932cf0080d75
+V1 KILLED | 1 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-12/tmpwurl38o4/pyc-2-nollfhgx
+    FAILED tests.test_mutants::test_o_setup_refusals[memcap0]
+RESTORED scripts/mutants.py sha256 932cf0080d75
+cp02 KILLED | 77 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-12/tmpwurl38o4/pyc-3-_42dj5wv
+    FAILED tests.test_mutants::test_6a_abort_shapes[i]
+    FAILED tests.test_mutants::test_6a_abort_shapes[ii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iv]
+    FAILED tests.test_mutants::test_a_killed_and_survived_exit_0
+    FAILED tests.test_mutants::test_b2_base_exit_1_with_0_failed_stops[exit]
+    FAILED tests.test_mutants::test_b2_base_exit_1_with_0_failed_stops[hook]
+    FAILED tests.test_mutants::test_b2r_row_exit_1_with_0_failed_is_error
+    FAILED tests.test_mutants::test_b3_base_exit_0_aborted_stops
+    FAILED tests.test_mutants::test_b3r_row_exit_0_aborted_is_error
+    FAILED tests.test_mutants::test_b_red_base_stops_before_rows
+    FAILED tests.test_mutants::test_c_base_selects_nothing_passing[c2]
+    FAILED tests.test_mutants::test_c_base_selects_nothing_passing[c]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[equal]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[infinity]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[neg2]
+    FAILED tests.test_mutants::test_cap_in_child[2048000000]
+    FAILED tests.test_mutants::test_cap_in_child[default]
+    FAILED tests.test_mutants::test_d2_stale_pyproject_stops_before_base
+    FAILED tests.test_mutants::test_d_stale_test_file_stops_before_base
+    FAILED tests.test_mutants::test_e_smudge_filter_is_stale
+    FAILED tests.test_mutants::test_f2_git_status_failure_is_never_clean
+    FAILED tests.test_mutants::test_f_untracked_file_is_dirty
+    FAILED tests.test_mutants::test_g2_same_count_other_ids_is_ids_changed
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3]
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3f]
+    FAILED tests.test_mutants::test_g_changed_id_set_is_never_killed
+    FAILED tests.test_mutants::test_h_failed_id_not_passed_in_base_is_not_a_kill
+    FAILED tests.test_mutants::test_i_p_row_errors[i]
+    FAILED tests.test_mutants::test_i_p_row_errors[p]
+    FAILED tests.test_mutants::test_j_k_rows_that_never_run_pytest
+    FAILED tests.test_mutants::test_l_not_restored_stops_the_run
+    FAILED tests.test_mutants::test_m2_env_line_part_of_expected_stops_before_base[empty]
+    FAILED tests.test_mutants::test_m2_env_line_part_of_expected_stops_before_base[true-only]
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[empty]
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[true-only]
+    FAILED tests.test_mutants::test_m3_inherited_record_env_is_replaced
+    FAILED tests.test_mutants::test_m_env_line_mismatch_stops_before_base
+    FAILED tests.test_mutants::test_m_env_per_run
+    FAILED tests.test_mutants::test_mem_base
+    FAILED tests.test_mutants::test_mem_row_is_error_not_killed
+    FAILED tests.test_mutants::test_mem_setup_phase
+    FAILED tests.test_mutants::test_mem_teardown_phase
+    FAILED tests.test_mutants::test_n2_base_timeout
+    FAILED tests.test_mutants::test_n_row_timeout
+    FAILED tests.test_mutants::test_no_run_record_row
+    FAILED tests.test_mutants::test_o_setup_refusals[cap_getrlimit_raises]
+    FAILED tests.test_mutants::test_o_setup_refusals[cap_hard_below]
+    FAILED tests.test_mutants::test_o_setup_refusals[cap_hard_zero]
+    FAILED tests.test_mutants::test_o_setup_refusals[cap_unsupported]
+    FAILED tests.test_mutants::test_o_setup_refusals[memcap0]
+    FAILED tests.test_mutants::test_o_setup_refusals[memcap_neg]
+    FAILED tests.test_mutants::test_o_setup_refusals[notincommit]
+    FAILED tests.test_mutants::test_o_setup_refusals[pathdot]
+    FAILED tests.test_mutants::test_o_setup_refusals[pathempty]
+    FAILED tests.test_mutants::test_o_setup_refusals[plugin_missing]
+    FAILED tests.test_mutants::test_o_setup_refusals[ref]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_badref]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_file]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_in]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_in_missing]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_noparent]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_root]
+    FAILED tests.test_mutants::test_q_module_check
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[k]
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[nb]
+    FAILED tests.test_mutants::test_s_contract_with_check_pipeline
+    FAILED tests.test_mutants::test_scratch_created[new]
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+    FAILED tests.test_mutants::test_scratch_existing_dir_used
+    FAILED tests.test_mutants::test_t_blob_unreadable_is_not_in_commit
+    FAILED tests.test_mutants::test_u_junit_unreadable[u2]
+    FAILED tests.test_mutants::test_u_junit_unreadable[u]
+    FAILED tests.test_mutants::test_v_deselect
+    FAILED tests.test_mutants::test_w_untracked_write_is_not_restored
+    FAILED tests.test_mutants::test_x2_no_collection_record
+    FAILED tests.test_mutants::test_x_base_ids_differ_from_collection
+RESTORED scripts/mutants.py sha256 932cf0080d75
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 112 ids at b21b5cf46356
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| _scratch_problem/not@+5.1:drop | sp11 | `not path.is_dir()` -> `path.is_dir()` | KILLED | test_o_setup_refusals[scratch_file], test_scratch_existing_dir_used |
+| _scratch_problem/not@+7.1:drop | sp12 | `not path.parent.is_dir()` -> `path.parent.is_dir()` | KILLED | 5 ids, first test_o_setup_refusals[scratch_badref], test_o_setup_refusals[scratch_noparent] |
+| _cap_problem/cmp@+3.1:lt | V1 | `cap <= 0` -> `<` (plan V1: 0 accepted) | KILLED | test_o_setup_refusals[memcap0] |
+| _cap_problem/cmp@+3.1:gt | cp02 | `cap <= 0` -> `>` | KILLED | 77 ids, first test_6a_abort_shapes[i], test_6a_abort_shapes[ii] |
+
+Chunk 13 (04:41:14 to 04:47:26 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-e826d5i2 python3 scripts/mutants.py --ref b21b5cf --rows /tmp/scratch/i2-140-r3-4d4wunxw/gen/chunk-13.json --paths tests/test_mutants.py --scratch /tmp/scratch/i2-140-r3-4d4wunxw/mut-13 --timeout 300`, mutants exit 0. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-140-r3-4d4wunxw/mut-13
+REF b21b5cf = b21b5cf4635669987672f6655548984473fc40bb
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == b21b5cf46356:pyproject.toml
+FILE scripts/mutants.py sha256 932cf0080d7513e011d898efaea9fa935cc9e98a41709ff7f4bbf2c7edb6878b == b21b5cf46356:scripts/mutants.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == b21b5cf46356:tests/conftest.py
+FILE tests/test_mutants.py sha256 24c03d785d9326699d3e23bd2acdd3cda135478d9fa43e648d697e6dd1664ee8 == b21b5cf46356:tests/test_mutants.py
+CLEAN 0 lines
+SELECT tests/test_mutants.py
+ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-13/tmpo7a7a_1s/pyc-base-az2b1n41
+BASE exit 0 | 112 ids | b21b5cf46356 | 112 passed, 0 skipped
+cp03 KILLED | 71 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-13/tmpo7a7a_1s/pyc-0-yt0tgi0_
+    FAILED tests.test_mutants::test_6a_abort_shapes[i]
+    FAILED tests.test_mutants::test_6a_abort_shapes[ii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iv]
+    FAILED tests.test_mutants::test_a_killed_and_survived_exit_0
+    FAILED tests.test_mutants::test_b2_base_exit_1_with_0_failed_stops[exit]
+    FAILED tests.test_mutants::test_b2_base_exit_1_with_0_failed_stops[hook]
+    FAILED tests.test_mutants::test_b2r_row_exit_1_with_0_failed_is_error
+    FAILED tests.test_mutants::test_b3_base_exit_0_aborted_stops
+    FAILED tests.test_mutants::test_b3r_row_exit_0_aborted_is_error
+    FAILED tests.test_mutants::test_b_red_base_stops_before_rows
+    FAILED tests.test_mutants::test_c_base_selects_nothing_passing[c2]
+    FAILED tests.test_mutants::test_c_base_selects_nothing_passing[c]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[equal]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[infinity]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[neg2]
+    FAILED tests.test_mutants::test_cap_in_child[2048000000]
+    FAILED tests.test_mutants::test_cap_in_child[default]
+    FAILED tests.test_mutants::test_d2_stale_pyproject_stops_before_base
+    FAILED tests.test_mutants::test_d_stale_test_file_stops_before_base
+    FAILED tests.test_mutants::test_e_smudge_filter_is_stale
+    FAILED tests.test_mutants::test_f2_git_status_failure_is_never_clean
+    FAILED tests.test_mutants::test_f_untracked_file_is_dirty
+    FAILED tests.test_mutants::test_g2_same_count_other_ids_is_ids_changed
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3]
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3f]
+    FAILED tests.test_mutants::test_g_changed_id_set_is_never_killed
+    FAILED tests.test_mutants::test_h_failed_id_not_passed_in_base_is_not_a_kill
+    FAILED tests.test_mutants::test_i_p_row_errors[i]
+    FAILED tests.test_mutants::test_i_p_row_errors[p]
+    FAILED tests.test_mutants::test_j_k_rows_that_never_run_pytest
+    FAILED tests.test_mutants::test_l_not_restored_stops_the_run
+    FAILED tests.test_mutants::test_m2_env_line_part_of_expected_stops_before_base[empty]
+    FAILED tests.test_mutants::test_m2_env_line_part_of_expected_stops_before_base[true-only]
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[empty]
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[true-only]
+    FAILED tests.test_mutants::test_m3_inherited_record_env_is_replaced
+    FAILED tests.test_mutants::test_m_env_line_mismatch_stops_before_base
+    FAILED tests.test_mutants::test_m_env_per_run
+    FAILED tests.test_mutants::test_mem_base
+    FAILED tests.test_mutants::test_mem_row_is_error_not_killed
+    FAILED tests.test_mutants::test_mem_setup_phase
+    FAILED tests.test_mutants::test_mem_teardown_phase
+    FAILED tests.test_mutants::test_n2_base_timeout
+    FAILED tests.test_mutants::test_n_row_timeout
+    FAILED tests.test_mutants::test_no_run_record_row
+    FAILED tests.test_mutants::test_o_setup_refusals[notincommit]
+    FAILED tests.test_mutants::test_o_setup_refusals[pathdot]
+    FAILED tests.test_mutants::test_o_setup_refusals[pathempty]
+    FAILED tests.test_mutants::test_o_setup_refusals[plugin_missing]
+    FAILED tests.test_mutants::test_o_setup_refusals[ref]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_badref]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_file]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_in]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_in_missing]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_noparent]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_root]
+    FAILED tests.test_mutants::test_q_module_check
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[k]
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[nb]
+    FAILED tests.test_mutants::test_s_contract_with_check_pipeline
+    FAILED tests.test_mutants::test_scratch_created[new]
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+    FAILED tests.test_mutants::test_scratch_existing_dir_used
+    FAILED tests.test_mutants::test_t_blob_unreadable_is_not_in_commit
+    FAILED tests.test_mutants::test_u_junit_unreadable[u2]
+    FAILED tests.test_mutants::test_u_junit_unreadable[u]
+    FAILED tests.test_mutants::test_v_deselect
+    FAILED tests.test_mutants::test_w_untracked_write_is_not_restored
+    FAILED tests.test_mutants::test_x2_no_collection_record
+    FAILED tests.test_mutants::test_x_base_ids_differ_from_collection
+RESTORED scripts/mutants.py sha256 932cf0080d75
+cp04 KILLED | 2 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-13/tmpo7a7a_1s/pyc-1-nx82e5md
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[infinity]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[neg2]
+RESTORED scripts/mutants.py sha256 932cf0080d75
+cp05 KILLED | 1 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-13/tmpo7a7a_1s/pyc-2-k7mag9jd
+    FAILED tests.test_mutants::test_o_setup_refusals[cap_hard_zero]
+RESTORED scripts/mutants.py sha256 932cf0080d75
+cp06 KILLED | 4 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-13/tmpo7a7a_1s/pyc-3-0_l3l965
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[infinity]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[neg2]
+    FAILED tests.test_mutants::test_o_setup_refusals[cap_hard_below]
+    FAILED tests.test_mutants::test_o_setup_refusals[cap_hard_zero]
+RESTORED scripts/mutants.py sha256 932cf0080d75
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 112 ids at b21b5cf46356
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| _cap_problem/and@+11.1:swap | cp03 | `and` -> `or` (hard-limit line) | KILLED | 71 ids, first test_6a_abort_shapes[i], test_6a_abort_shapes[ii] |
+| _cap_problem/opnd@+11.1:drop | cp04 | drop `hard >= 0` | KILLED | test_cap_hard_limit_runs[infinity], test_cap_hard_limit_runs[neg2] |
+| _cap_problem/cmp@+11.1:gt | cp05 | `hard >= 0` -> `>` | KILLED | test_o_setup_refusals[cap_hard_zero] |
+| _cap_problem/cmp@+11.1:lt | cp06 | `hard >= 0` -> `<` | KILLED | 4 ids, first test_cap_hard_limit_runs[infinity], test_cap_hard_limit_runs[neg2] |
+
+Chunk 14 (04:41:14 to 04:44:17 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-e826d5i2 python3 scripts/mutants.py --ref b21b5cf --rows /tmp/scratch/i2-140-r3-4d4wunxw/gen/chunk-14.json --paths tests/test_mutants.py --scratch /tmp/scratch/i2-140-r3-4d4wunxw/mut-14 --timeout 300`, mutants exit 0. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-140-r3-4d4wunxw/mut-14
+REF b21b5cf = b21b5cf4635669987672f6655548984473fc40bb
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == b21b5cf46356:pyproject.toml
+FILE scripts/mutants.py sha256 932cf0080d7513e011d898efaea9fa935cc9e98a41709ff7f4bbf2c7edb6878b == b21b5cf46356:scripts/mutants.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == b21b5cf46356:tests/conftest.py
+FILE tests/test_mutants.py sha256 24c03d785d9326699d3e23bd2acdd3cda135478d9fa43e648d697e6dd1664ee8 == b21b5cf46356:tests/test_mutants.py
+CLEAN 0 lines
+SELECT tests/test_mutants.py
+ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-14/tmp6puiwx_1/pyc-base-ibi19pdo
+BASE exit 0 | 112 ids | b21b5cf46356 | 112 passed, 0 skipped
+cp08 KILLED | 69 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-14/tmp6puiwx_1/pyc-0-5h7f6l7x
+    FAILED tests.test_mutants::test_6a_abort_shapes[i]
+    FAILED tests.test_mutants::test_6a_abort_shapes[ii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iv]
+    FAILED tests.test_mutants::test_a_killed_and_survived_exit_0
+    FAILED tests.test_mutants::test_b2_base_exit_1_with_0_failed_stops[exit]
+    FAILED tests.test_mutants::test_b2_base_exit_1_with_0_failed_stops[hook]
+    FAILED tests.test_mutants::test_b2r_row_exit_1_with_0_failed_is_error
+    FAILED tests.test_mutants::test_b3_base_exit_0_aborted_stops
+    FAILED tests.test_mutants::test_b3r_row_exit_0_aborted_is_error
+    FAILED tests.test_mutants::test_b_red_base_stops_before_rows
+    FAILED tests.test_mutants::test_c_base_selects_nothing_passing[c2]
+    FAILED tests.test_mutants::test_c_base_selects_nothing_passing[c]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[equal]
+    FAILED tests.test_mutants::test_cap_in_child[2048000000]
+    FAILED tests.test_mutants::test_cap_in_child[default]
+    FAILED tests.test_mutants::test_d2_stale_pyproject_stops_before_base
+    FAILED tests.test_mutants::test_d_stale_test_file_stops_before_base
+    FAILED tests.test_mutants::test_e_smudge_filter_is_stale
+    FAILED tests.test_mutants::test_f2_git_status_failure_is_never_clean
+    FAILED tests.test_mutants::test_f_untracked_file_is_dirty
+    FAILED tests.test_mutants::test_g2_same_count_other_ids_is_ids_changed
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3]
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3f]
+    FAILED tests.test_mutants::test_g_changed_id_set_is_never_killed
+    FAILED tests.test_mutants::test_h_failed_id_not_passed_in_base_is_not_a_kill
+    FAILED tests.test_mutants::test_i_p_row_errors[i]
+    FAILED tests.test_mutants::test_i_p_row_errors[p]
+    FAILED tests.test_mutants::test_j_k_rows_that_never_run_pytest
+    FAILED tests.test_mutants::test_l_not_restored_stops_the_run
+    FAILED tests.test_mutants::test_m2_env_line_part_of_expected_stops_before_base[empty]
+    FAILED tests.test_mutants::test_m2_env_line_part_of_expected_stops_before_base[true-only]
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[empty]
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[true-only]
+    FAILED tests.test_mutants::test_m3_inherited_record_env_is_replaced
+    FAILED tests.test_mutants::test_m_env_line_mismatch_stops_before_base
+    FAILED tests.test_mutants::test_m_env_per_run
+    FAILED tests.test_mutants::test_mem_base
+    FAILED tests.test_mutants::test_mem_row_is_error_not_killed
+    FAILED tests.test_mutants::test_mem_setup_phase
+    FAILED tests.test_mutants::test_mem_teardown_phase
+    FAILED tests.test_mutants::test_n2_base_timeout
+    FAILED tests.test_mutants::test_n_row_timeout
+    FAILED tests.test_mutants::test_no_run_record_row
+    FAILED tests.test_mutants::test_o_setup_refusals[notincommit]
+    FAILED tests.test_mutants::test_o_setup_refusals[pathdot]
+    FAILED tests.test_mutants::test_o_setup_refusals[pathempty]
+    FAILED tests.test_mutants::test_o_setup_refusals[plugin_missing]
+    FAILED tests.test_mutants::test_o_setup_refusals[ref]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_badref]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_file]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_in]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_in_missing]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_noparent]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_root]
+    FAILED tests.test_mutants::test_q_module_check
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[k]
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[nb]
+    FAILED tests.test_mutants::test_s_contract_with_check_pipeline
+    FAILED tests.test_mutants::test_scratch_created[new]
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+    FAILED tests.test_mutants::test_scratch_existing_dir_used
+    FAILED tests.test_mutants::test_t_blob_unreadable_is_not_in_commit
+    FAILED tests.test_mutants::test_u_junit_unreadable[u2]
+    FAILED tests.test_mutants::test_u_junit_unreadable[u]
+    FAILED tests.test_mutants::test_v_deselect
+    FAILED tests.test_mutants::test_w_untracked_write_is_not_restored
+    FAILED tests.test_mutants::test_x2_no_collection_record
+    FAILED tests.test_mutants::test_x_base_ids_differ_from_collection
+RESTORED scripts/mutants.py sha256 932cf0080d75
+L3 KILLED | 68 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-14/tmp6puiwx_1/pyc-1-2j51zydj
+    FAILED tests.test_mutants::test_6a_abort_shapes[i]
+    FAILED tests.test_mutants::test_6a_abort_shapes[ii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iv]
+    FAILED tests.test_mutants::test_a_killed_and_survived_exit_0
+    FAILED tests.test_mutants::test_b2_base_exit_1_with_0_failed_stops[exit]
+    FAILED tests.test_mutants::test_b2_base_exit_1_with_0_failed_stops[hook]
+    FAILED tests.test_mutants::test_b2r_row_exit_1_with_0_failed_is_error
+    FAILED tests.test_mutants::test_b3_base_exit_0_aborted_stops
+    FAILED tests.test_mutants::test_b3r_row_exit_0_aborted_is_error
+    FAILED tests.test_mutants::test_b_red_base_stops_before_rows
+    FAILED tests.test_mutants::test_c_base_selects_nothing_passing[c2]
+    FAILED tests.test_mutants::test_c_base_selects_nothing_passing[c]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[equal]
+    FAILED tests.test_mutants::test_cap_in_child[default]
+    FAILED tests.test_mutants::test_d2_stale_pyproject_stops_before_base
+    FAILED tests.test_mutants::test_d_stale_test_file_stops_before_base
+    FAILED tests.test_mutants::test_e_smudge_filter_is_stale
+    FAILED tests.test_mutants::test_f2_git_status_failure_is_never_clean
+    FAILED tests.test_mutants::test_f_untracked_file_is_dirty
+    FAILED tests.test_mutants::test_g2_same_count_other_ids_is_ids_changed
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3]
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3f]
+    FAILED tests.test_mutants::test_g_changed_id_set_is_never_killed
+    FAILED tests.test_mutants::test_h_failed_id_not_passed_in_base_is_not_a_kill
+    FAILED tests.test_mutants::test_i_p_row_errors[i]
+    FAILED tests.test_mutants::test_i_p_row_errors[p]
+    FAILED tests.test_mutants::test_j_k_rows_that_never_run_pytest
+    FAILED tests.test_mutants::test_l_not_restored_stops_the_run
+    FAILED tests.test_mutants::test_m2_env_line_part_of_expected_stops_before_base[empty]
+    FAILED tests.test_mutants::test_m2_env_line_part_of_expected_stops_before_base[true-only]
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[empty]
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[true-only]
+    FAILED tests.test_mutants::test_m3_inherited_record_env_is_replaced
+    FAILED tests.test_mutants::test_m_env_line_mismatch_stops_before_base
+    FAILED tests.test_mutants::test_m_env_per_run
+    FAILED tests.test_mutants::test_mem_base
+    FAILED tests.test_mutants::test_mem_row_is_error_not_killed
+    FAILED tests.test_mutants::test_mem_setup_phase
+    FAILED tests.test_mutants::test_mem_teardown_phase
+    FAILED tests.test_mutants::test_n2_base_timeout
+    FAILED tests.test_mutants::test_n_row_timeout
+    FAILED tests.test_mutants::test_no_run_record_row
+    FAILED tests.test_mutants::test_o_setup_refusals[notincommit]
+    FAILED tests.test_mutants::test_o_setup_refusals[pathdot]
+    FAILED tests.test_mutants::test_o_setup_refusals[pathempty]
+    FAILED tests.test_mutants::test_o_setup_refusals[plugin_missing]
+    FAILED tests.test_mutants::test_o_setup_refusals[ref]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_badref]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_file]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_in]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_in_missing]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_noparent]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_root]
+    FAILED tests.test_mutants::test_q_module_check
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[k]
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[nb]
+    FAILED tests.test_mutants::test_s_contract_with_check_pipeline
+    FAILED tests.test_mutants::test_scratch_created[new]
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+    FAILED tests.test_mutants::test_scratch_existing_dir_used
+    FAILED tests.test_mutants::test_t_blob_unreadable_is_not_in_commit
+    FAILED tests.test_mutants::test_u_junit_unreadable[u2]
+    FAILED tests.test_mutants::test_u_junit_unreadable[u]
+    FAILED tests.test_mutants::test_v_deselect
+    FAILED tests.test_mutants::test_w_untracked_write_is_not_restored
+    FAILED tests.test_mutants::test_x2_no_collection_record
+    FAILED tests.test_mutants::test_x_base_ids_differ_from_collection
+RESTORED scripts/mutants.py sha256 932cf0080d75
+cp10 KILLED | 71 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-14/tmp6puiwx_1/pyc-2-p2400wp6
+    FAILED tests.test_mutants::test_6a_abort_shapes[i]
+    FAILED tests.test_mutants::test_6a_abort_shapes[ii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iv]
+    FAILED tests.test_mutants::test_a_killed_and_survived_exit_0
+    FAILED tests.test_mutants::test_b2_base_exit_1_with_0_failed_stops[exit]
+    FAILED tests.test_mutants::test_b2_base_exit_1_with_0_failed_stops[hook]
+    FAILED tests.test_mutants::test_b2r_row_exit_1_with_0_failed_is_error
+    FAILED tests.test_mutants::test_b3_base_exit_0_aborted_stops
+    FAILED tests.test_mutants::test_b3r_row_exit_0_aborted_is_error
+    FAILED tests.test_mutants::test_b_red_base_stops_before_rows
+    FAILED tests.test_mutants::test_c_base_selects_nothing_passing[c2]
+    FAILED tests.test_mutants::test_c_base_selects_nothing_passing[c]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[equal]
+    FAILED tests.test_mutants::test_cap_in_child[2048000000]
+    FAILED tests.test_mutants::test_cap_in_child[default]
+    FAILED tests.test_mutants::test_d2_stale_pyproject_stops_before_base
+    FAILED tests.test_mutants::test_d_stale_test_file_stops_before_base
+    FAILED tests.test_mutants::test_e_smudge_filter_is_stale
+    FAILED tests.test_mutants::test_f2_git_status_failure_is_never_clean
+    FAILED tests.test_mutants::test_f_untracked_file_is_dirty
+    FAILED tests.test_mutants::test_g2_same_count_other_ids_is_ids_changed
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3]
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3f]
+    FAILED tests.test_mutants::test_g_changed_id_set_is_never_killed
+    FAILED tests.test_mutants::test_h_failed_id_not_passed_in_base_is_not_a_kill
+    FAILED tests.test_mutants::test_i_p_row_errors[i]
+    FAILED tests.test_mutants::test_i_p_row_errors[p]
+    FAILED tests.test_mutants::test_j_k_rows_that_never_run_pytest
+    FAILED tests.test_mutants::test_l_not_restored_stops_the_run
+    FAILED tests.test_mutants::test_m2_env_line_part_of_expected_stops_before_base[empty]
+    FAILED tests.test_mutants::test_m2_env_line_part_of_expected_stops_before_base[true-only]
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[empty]
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[true-only]
+    FAILED tests.test_mutants::test_m3_inherited_record_env_is_replaced
+    FAILED tests.test_mutants::test_m_env_line_mismatch_stops_before_base
+    FAILED tests.test_mutants::test_m_env_per_run
+    FAILED tests.test_mutants::test_mem_base
+    FAILED tests.test_mutants::test_mem_row_is_error_not_killed
+    FAILED tests.test_mutants::test_mem_setup_phase
+    FAILED tests.test_mutants::test_mem_teardown_phase
+    FAILED tests.test_mutants::test_n2_base_timeout
+    FAILED tests.test_mutants::test_n_row_timeout
+    FAILED tests.test_mutants::test_no_run_record_row
+    FAILED tests.test_mutants::test_o_setup_refusals[cap_hard_below]
+    FAILED tests.test_mutants::test_o_setup_refusals[cap_hard_zero]
+    FAILED tests.test_mutants::test_o_setup_refusals[notincommit]
+    FAILED tests.test_mutants::test_o_setup_refusals[pathdot]
+    FAILED tests.test_mutants::test_o_setup_refusals[pathempty]
+    FAILED tests.test_mutants::test_o_setup_refusals[plugin_missing]
+    FAILED tests.test_mutants::test_o_setup_refusals[ref]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_badref]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_file]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_in]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_in_missing]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_noparent]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_root]
+    FAILED tests.test_mutants::test_q_module_check
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[k]
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[nb]
+    FAILED tests.test_mutants::test_s_contract_with_check_pipeline
+    FAILED tests.test_mutants::test_scratch_created[new]
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+    FAILED tests.test_mutants::test_scratch_existing_dir_used
+    FAILED tests.test_mutants::test_t_blob_unreadable_is_not_in_commit
+    FAILED tests.test_mutants::test_u_junit_unreadable[u2]
+    FAILED tests.test_mutants::test_u_junit_unreadable[u]
+    FAILED tests.test_mutants::test_v_deselect
+    FAILED tests.test_mutants::test_w_untracked_write_is_not_restored
+    FAILED tests.test_mutants::test_x2_no_collection_record
+    FAILED tests.test_mutants::test_x_base_ids_differ_from_collection
+RESTORED scripts/mutants.py sha256 932cf0080d75
+rr01 KILLED | 43 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-14/tmp6puiwx_1/pyc-3-uoxgpuji
+    FAILED tests.test_mutants::test_6a_abort_shapes[i]
+    FAILED tests.test_mutants::test_6a_abort_shapes[ii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iv]
+    FAILED tests.test_mutants::test_a_killed_and_survived_exit_0
+    FAILED tests.test_mutants::test_b2r_row_exit_1_with_0_failed_is_error
+    FAILED tests.test_mutants::test_b3r_row_exit_0_aborted_is_error
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[equal]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[infinity]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[neg2]
+    FAILED tests.test_mutants::test_cap_in_child[2048000000]
+    FAILED tests.test_mutants::test_cap_in_child[default]
+    FAILED tests.test_mutants::test_g2_same_count_other_ids_is_ids_changed
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3]
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3f]
+    FAILED tests.test_mutants::test_g_changed_id_set_is_never_killed
+    FAILED tests.test_mutants::test_h_failed_id_not_passed_in_base_is_not_a_kill
+    FAILED tests.test_mutants::test_i_p_row_errors[i]
+    FAILED tests.test_mutants::test_i_p_row_errors[p]
+    FAILED tests.test_mutants::test_j_k_rows_that_never_run_pytest
+    FAILED tests.test_mutants::test_l_not_restored_stops_the_run
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[empty]
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[true-only]
+    FAILED tests.test_mutants::test_m3_inherited_record_env_is_replaced
+    FAILED tests.test_mutants::test_m_env_per_run
+    FAILED tests.test_mutants::test_mem_base
+    FAILED tests.test_mutants::test_mem_row_is_error_not_killed
+    FAILED tests.test_mutants::test_mem_setup_phase
+    FAILED tests.test_mutants::test_mem_teardown_phase
+    FAILED tests.test_mutants::test_n_row_timeout
+    FAILED tests.test_mutants::test_no_run_record_row
+    FAILED tests.test_mutants::test_q_module_check
+    FAILED tests.test_mutants::test_read_record_shapes
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[k]
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[nb]
+    FAILED tests.test_mutants::test_s_contract_with_check_pipeline
+    FAILED tests.test_mutants::test_scratch_created[new]
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+    FAILED tests.test_mutants::test_scratch_existing_dir_used
+    FAILED tests.test_mutants::test_u_junit_unreadable[u2]
+    FAILED tests.test_mutants::test_v_deselect
+    FAILED tests.test_mutants::test_w_untracked_write_is_not_restored
+    FAILED tests.test_mutants::test_x_base_ids_differ_from_collection
+RESTORED scripts/mutants.py sha256 932cf0080d75
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 112 ids at b21b5cf46356
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| _cap_problem/opnd@+11.2:drop | cp08 | drop `hard < cap` | KILLED | 69 ids, first test_6a_abort_shapes[i], test_6a_abort_shapes[ii] |
+| _cap_problem/cmp@+11.2:le | L3 | `hard < cap` -> `<=` (plan L3) | KILLED | 68 ids, first test_6a_abort_shapes[i], test_6a_abort_shapes[ii] |
+| _cap_problem/cmp@+11.2:ge | cp10 | `hard < cap` -> `>=` | KILLED | 71 ids, first test_6a_abort_shapes[i], test_6a_abort_shapes[ii] |
+| _read_record/not@+14.1:drop | rr01 | `not isinstance(obj, dict)` -> `isinstance` | KILLED | 43 ids, first test_6a_abort_shapes[i], test_6a_abort_shapes[ii] |
+
+Chunk 15 (04:41:14 to 04:47:40 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-e826d5i2 python3 scripts/mutants.py --ref b21b5cf --rows /tmp/scratch/i2-140-r3-4d4wunxw/gen/chunk-15.json --paths tests/test_mutants.py --scratch /tmp/scratch/i2-140-r3-4d4wunxw/mut-15 --timeout 300`, mutants exit 0. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-140-r3-4d4wunxw/mut-15
+REF b21b5cf = b21b5cf4635669987672f6655548984473fc40bb
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == b21b5cf46356:pyproject.toml
+FILE scripts/mutants.py sha256 932cf0080d7513e011d898efaea9fa935cc9e98a41709ff7f4bbf2c7edb6878b == b21b5cf46356:scripts/mutants.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == b21b5cf46356:tests/conftest.py
+FILE tests/test_mutants.py sha256 24c03d785d9326699d3e23bd2acdd3cda135478d9fa43e648d697e6dd1664ee8 == b21b5cf46356:tests/test_mutants.py
+CLEAN 0 lines
+SELECT tests/test_mutants.py
+ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-15/tmpe6d_32sg/pyc-base-5gmy9kza
+BASE exit 0 | 112 ids | b21b5cf46356 | 112 passed, 0 skipped
+rr02 KILLED | 43 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-15/tmpe6d_32sg/pyc-0-r3mxfmja
+    FAILED tests.test_mutants::test_6a_abort_shapes[i]
+    FAILED tests.test_mutants::test_6a_abort_shapes[ii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iv]
+    FAILED tests.test_mutants::test_a_killed_and_survived_exit_0
+    FAILED tests.test_mutants::test_b2r_row_exit_1_with_0_failed_is_error
+    FAILED tests.test_mutants::test_b3r_row_exit_0_aborted_is_error
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[equal]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[infinity]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[neg2]
+    FAILED tests.test_mutants::test_cap_in_child[2048000000]
+    FAILED tests.test_mutants::test_cap_in_child[default]
+    FAILED tests.test_mutants::test_g2_same_count_other_ids_is_ids_changed
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3]
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3f]
+    FAILED tests.test_mutants::test_g_changed_id_set_is_never_killed
+    FAILED tests.test_mutants::test_h_failed_id_not_passed_in_base_is_not_a_kill
+    FAILED tests.test_mutants::test_i_p_row_errors[i]
+    FAILED tests.test_mutants::test_i_p_row_errors[p]
+    FAILED tests.test_mutants::test_j_k_rows_that_never_run_pytest
+    FAILED tests.test_mutants::test_l_not_restored_stops_the_run
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[empty]
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[true-only]
+    FAILED tests.test_mutants::test_m3_inherited_record_env_is_replaced
+    FAILED tests.test_mutants::test_m_env_per_run
+    FAILED tests.test_mutants::test_mem_base
+    FAILED tests.test_mutants::test_mem_row_is_error_not_killed
+    FAILED tests.test_mutants::test_mem_setup_phase
+    FAILED tests.test_mutants::test_mem_teardown_phase
+    FAILED tests.test_mutants::test_n_row_timeout
+    FAILED tests.test_mutants::test_no_run_record_row
+    FAILED tests.test_mutants::test_q_module_check
+    FAILED tests.test_mutants::test_read_record_shapes
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[k]
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[nb]
+    FAILED tests.test_mutants::test_s_contract_with_check_pipeline
+    FAILED tests.test_mutants::test_scratch_created[new]
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+    FAILED tests.test_mutants::test_scratch_existing_dir_used
+    FAILED tests.test_mutants::test_u_junit_unreadable[u2]
+    FAILED tests.test_mutants::test_v_deselect
+    FAILED tests.test_mutants::test_w_untracked_write_is_not_restored
+    FAILED tests.test_mutants::test_x_base_ids_differ_from_collection
+RESTORED scripts/mutants.py sha256 932cf0080d75
+rr03 KILLED | 43 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-15/tmpe6d_32sg/pyc-1-a5lz56yl
+    FAILED tests.test_mutants::test_6a_abort_shapes[i]
+    FAILED tests.test_mutants::test_6a_abort_shapes[ii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iv]
+    FAILED tests.test_mutants::test_a_killed_and_survived_exit_0
+    FAILED tests.test_mutants::test_b2r_row_exit_1_with_0_failed_is_error
+    FAILED tests.test_mutants::test_b3r_row_exit_0_aborted_is_error
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[equal]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[infinity]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[neg2]
+    FAILED tests.test_mutants::test_cap_in_child[2048000000]
+    FAILED tests.test_mutants::test_cap_in_child[default]
+    FAILED tests.test_mutants::test_g2_same_count_other_ids_is_ids_changed
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3]
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3f]
+    FAILED tests.test_mutants::test_g_changed_id_set_is_never_killed
+    FAILED tests.test_mutants::test_h_failed_id_not_passed_in_base_is_not_a_kill
+    FAILED tests.test_mutants::test_i_p_row_errors[i]
+    FAILED tests.test_mutants::test_i_p_row_errors[p]
+    FAILED tests.test_mutants::test_j_k_rows_that_never_run_pytest
+    FAILED tests.test_mutants::test_l_not_restored_stops_the_run
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[empty]
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[true-only]
+    FAILED tests.test_mutants::test_m3_inherited_record_env_is_replaced
+    FAILED tests.test_mutants::test_m_env_per_run
+    FAILED tests.test_mutants::test_mem_base
+    FAILED tests.test_mutants::test_mem_row_is_error_not_killed
+    FAILED tests.test_mutants::test_mem_setup_phase
+    FAILED tests.test_mutants::test_mem_teardown_phase
+    FAILED tests.test_mutants::test_n_row_timeout
+    FAILED tests.test_mutants::test_no_run_record_row
+    FAILED tests.test_mutants::test_q_module_check
+    FAILED tests.test_mutants::test_read_record_shapes
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[k]
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[nb]
+    FAILED tests.test_mutants::test_s_contract_with_check_pipeline
+    FAILED tests.test_mutants::test_scratch_created[new]
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+    FAILED tests.test_mutants::test_scratch_existing_dir_used
+    FAILED tests.test_mutants::test_u_junit_unreadable[u2]
+    FAILED tests.test_mutants::test_v_deselect
+    FAILED tests.test_mutants::test_w_untracked_write_is_not_restored
+    FAILED tests.test_mutants::test_x_base_ids_differ_from_collection
+RESTORED scripts/mutants.py sha256 932cf0080d75
+rr04 KILLED | 5 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-15/tmpe6d_32sg/pyc-2-nopyx1x7
+    FAILED tests.test_mutants::test_mem_base
+    FAILED tests.test_mutants::test_mem_row_is_error_not_killed
+    FAILED tests.test_mutants::test_mem_setup_phase
+    FAILED tests.test_mutants::test_mem_teardown_phase
+    FAILED tests.test_mutants::test_read_record_shapes
+RESTORED scripts/mutants.py sha256 932cf0080d75
+rr05 KILLED | 1 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-15/tmpe6d_32sg/pyc-3-ydnc0k38
+    FAILED tests.test_mutants::test_read_record_shapes
+RESTORED scripts/mutants.py sha256 932cf0080d75
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 112 ids at b21b5cf46356
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| _read_record/cmp@+16.1:not-in | rr02 | `"start" in obj` -> `not in` | KILLED | 43 ids, first test_6a_abort_shapes[i], test_6a_abort_shapes[ii] |
+| _read_record/cmp@+18.1:not-in | rr03 | `"collected" in obj` -> `not in` | KILLED | 43 ids, first test_6a_abort_shapes[i], test_6a_abort_shapes[ii] |
+| _read_record/cmp@+20.1:not-in | rr04 | `"memory" in obj` -> `not in` | KILLED | 5 ids, first test_mem_base, test_mem_row_is_error_not_killed |
+| _read_record/or@+21.1:swap | rr05 | memory-entry check `or` -> `and` | KILLED | test_read_record_shapes |
+
+Chunk 16 (04:47:46 to 04:55:35 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-e826d5i2 python3 scripts/mutants.py --ref b21b5cf --rows /tmp/scratch/i2-140-r3-4d4wunxw/gen/chunk-16.json --paths tests/test_mutants.py --scratch /tmp/scratch/i2-140-r3-4d4wunxw/mut-16 --timeout 300`, mutants exit 0. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-140-r3-4d4wunxw/mut-16
+REF b21b5cf = b21b5cf4635669987672f6655548984473fc40bb
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == b21b5cf46356:pyproject.toml
+FILE scripts/mutants.py sha256 932cf0080d7513e011d898efaea9fa935cc9e98a41709ff7f4bbf2c7edb6878b == b21b5cf46356:scripts/mutants.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == b21b5cf46356:tests/conftest.py
+FILE tests/test_mutants.py sha256 24c03d785d9326699d3e23bd2acdd3cda135478d9fa43e648d697e6dd1664ee8 == b21b5cf46356:tests/test_mutants.py
+CLEAN 0 lines
+SELECT tests/test_mutants.py
+ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-16/tmpwidoqpfp/pyc-base-g5ir415o
+BASE exit 0 | 112 ids | b21b5cf46356 | 112 passed, 0 skipped
+rr06 KILLED | 1 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-16/tmpwidoqpfp/pyc-0-guspfp1d
+    FAILED tests.test_mutants::test_read_record_shapes
+RESTORED scripts/mutants.py sha256 932cf0080d75
+rr07 KILLED | 5 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-16/tmpwidoqpfp/pyc-1-wwkdpu2b
+    FAILED tests.test_mutants::test_mem_base
+    FAILED tests.test_mutants::test_mem_row_is_error_not_killed
+    FAILED tests.test_mutants::test_mem_setup_phase
+    FAILED tests.test_mutants::test_mem_teardown_phase
+    FAILED tests.test_mutants::test_read_record_shapes
+RESTORED scripts/mutants.py sha256 932cf0080d75
+rr08 KILLED | 1 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-16/tmpwidoqpfp/pyc-2-bi1lumdz
+    FAILED tests.test_mutants::test_read_record_shapes
+RESTORED scripts/mutants.py sha256 932cf0080d75
+rr09 KILLED | 5 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-16/tmpwidoqpfp/pyc-3-eq7rbtb1
+    FAILED tests.test_mutants::test_mem_base
+    FAILED tests.test_mutants::test_mem_row_is_error_not_killed
+    FAILED tests.test_mutants::test_mem_setup_phase
+    FAILED tests.test_mutants::test_mem_teardown_phase
+    FAILED tests.test_mutants::test_read_record_shapes
+RESTORED scripts/mutants.py sha256 932cf0080d75
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 112 ids at b21b5cf46356
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| _read_record/opnd@+21.1:drop | rr06 | drop `not isinstance(obj["memory"], str)` | KILLED | test_read_record_shapes |
+| _read_record/not@+21.1:drop | rr07 | drop the `not` of the memory str check | KILLED | 5 ids, first test_mem_base, test_mem_row_is_error_not_killed |
+| _read_record/opnd@+21.2:drop | rr08 | drop `not isinstance(obj.get("when"), str)` | KILLED | test_read_record_shapes |
+| _read_record/not@+21.2:drop | rr09 | drop the `not` of the when str check | KILLED | 5 ids, first test_mem_base, test_mem_row_is_error_not_killed |
+
+Chunk 17 (04:47:46 to 04:54:59 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-e826d5i2 python3 scripts/mutants.py --ref b21b5cf --rows /tmp/scratch/i2-140-r3-4d4wunxw/gen/chunk-17.json --paths tests/test_mutants.py --scratch /tmp/scratch/i2-140-r3-4d4wunxw/mut-17 --timeout 300`, mutants exit 0. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-140-r3-4d4wunxw/mut-17
+REF b21b5cf = b21b5cf4635669987672f6655548984473fc40bb
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == b21b5cf46356:pyproject.toml
+FILE scripts/mutants.py sha256 932cf0080d7513e011d898efaea9fa935cc9e98a41709ff7f4bbf2c7edb6878b == b21b5cf46356:scripts/mutants.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == b21b5cf46356:tests/conftest.py
+FILE tests/test_mutants.py sha256 24c03d785d9326699d3e23bd2acdd3cda135478d9fa43e648d697e6dd1664ee8 == b21b5cf46356:tests/test_mutants.py
+CLEAN 0 lines
+SELECT tests/test_mutants.py
+ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-17/tmpsuhv_ao7/pyc-base-z766ctr7
+BASE exit 0 | 112 ids | b21b5cf46356 | 112 passed, 0 skipped
+rr10 KILLED | 1 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-17/tmpsuhv_ao7/pyc-0-ydugfz_o
+    FAILED tests.test_mutants::test_read_record_shapes
+RESTORED scripts/mutants.py sha256 932cf0080d75
+rr11 KILLED | 1 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-17/tmpsuhv_ao7/pyc-1-yr31pt_q
+    FAILED tests.test_mutants::test_read_record_shapes
+RESTORED scripts/mutants.py sha256 932cf0080d75
+rr12 KILLED | 43 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-17/tmpsuhv_ao7/pyc-2-jv8idbsh
+    FAILED tests.test_mutants::test_6a_abort_shapes[i]
+    FAILED tests.test_mutants::test_6a_abort_shapes[ii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iv]
+    FAILED tests.test_mutants::test_a_killed_and_survived_exit_0
+    FAILED tests.test_mutants::test_b2r_row_exit_1_with_0_failed_is_error
+    FAILED tests.test_mutants::test_b3r_row_exit_0_aborted_is_error
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[equal]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[infinity]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[neg2]
+    FAILED tests.test_mutants::test_cap_in_child[2048000000]
+    FAILED tests.test_mutants::test_cap_in_child[default]
+    FAILED tests.test_mutants::test_g2_same_count_other_ids_is_ids_changed
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3]
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3f]
+    FAILED tests.test_mutants::test_g_changed_id_set_is_never_killed
+    FAILED tests.test_mutants::test_h_failed_id_not_passed_in_base_is_not_a_kill
+    FAILED tests.test_mutants::test_i_p_row_errors[i]
+    FAILED tests.test_mutants::test_i_p_row_errors[p]
+    FAILED tests.test_mutants::test_j_k_rows_that_never_run_pytest
+    FAILED tests.test_mutants::test_l_not_restored_stops_the_run
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[empty]
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[true-only]
+    FAILED tests.test_mutants::test_m3_inherited_record_env_is_replaced
+    FAILED tests.test_mutants::test_m_env_per_run
+    FAILED tests.test_mutants::test_mem_base
+    FAILED tests.test_mutants::test_mem_row_is_error_not_killed
+    FAILED tests.test_mutants::test_mem_setup_phase
+    FAILED tests.test_mutants::test_mem_teardown_phase
+    FAILED tests.test_mutants::test_n_row_timeout
+    FAILED tests.test_mutants::test_no_run_record_row
+    FAILED tests.test_mutants::test_q_module_check
+    FAILED tests.test_mutants::test_read_record_shapes
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[k]
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[nb]
+    FAILED tests.test_mutants::test_s_contract_with_check_pipeline
+    FAILED tests.test_mutants::test_scratch_created[new]
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+    FAILED tests.test_mutants::test_scratch_existing_dir_used
+    FAILED tests.test_mutants::test_u_junit_unreadable[u2]
+    FAILED tests.test_mutants::test_v_deselect
+    FAILED tests.test_mutants::test_w_untracked_write_is_not_restored
+    FAILED tests.test_mutants::test_x_base_ids_differ_from_collection
+RESTORED scripts/mutants.py sha256 932cf0080d75
+rr13 KILLED | 1 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-17/tmpsuhv_ao7/pyc-3-afosqt9t
+    FAILED tests.test_mutants::test_read_record_shapes
+RESTORED scripts/mutants.py sha256 932cf0080d75
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 112 ids at b21b5cf46356
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| _read_record/or@+26.1:swap | rr10 | `starts != 1 or len(collected) != 1` -> `and` | KILLED | test_read_record_shapes |
+| _read_record/opnd@+26.1:drop | rr11 | drop `starts != 1` | KILLED | test_read_record_shapes |
+| _read_record/cmp@+26.1:eq | rr12 | `starts != 1` -> `==` | KILLED | 43 ids, first test_6a_abort_shapes[i], test_6a_abort_shapes[ii] |
+| _read_record/cmp@+26.1:lt | rr13 | `starts != 1` -> `<` | KILLED | test_read_record_shapes |
+
+Chunk 18 (04:47:46 to 04:55:00 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-e826d5i2 python3 scripts/mutants.py --ref b21b5cf --rows /tmp/scratch/i2-140-r3-4d4wunxw/gen/chunk-18.json --paths tests/test_mutants.py --scratch /tmp/scratch/i2-140-r3-4d4wunxw/mut-18 --timeout 300`, mutants exit 0. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-140-r3-4d4wunxw/mut-18
+REF b21b5cf = b21b5cf4635669987672f6655548984473fc40bb
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == b21b5cf46356:pyproject.toml
+FILE scripts/mutants.py sha256 932cf0080d7513e011d898efaea9fa935cc9e98a41709ff7f4bbf2c7edb6878b == b21b5cf46356:scripts/mutants.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == b21b5cf46356:tests/conftest.py
+FILE tests/test_mutants.py sha256 24c03d785d9326699d3e23bd2acdd3cda135478d9fa43e648d697e6dd1664ee8 == b21b5cf46356:tests/test_mutants.py
+CLEAN 0 lines
+SELECT tests/test_mutants.py
+ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-18/tmp1x_e1udn/pyc-base-8e546do7
+BASE exit 0 | 112 ids | b21b5cf46356 | 112 passed, 0 skipped
+rr14 KILLED | 1 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-18/tmp1x_e1udn/pyc-0-sa886ag7
+    FAILED tests.test_mutants::test_read_record_shapes
+RESTORED scripts/mutants.py sha256 932cf0080d75
+rr15 KILLED | 1 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-18/tmp1x_e1udn/pyc-1-ie1apq3i
+    FAILED tests.test_mutants::test_read_record_shapes
+RESTORED scripts/mutants.py sha256 932cf0080d75
+rr16 KILLED | 43 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-18/tmp1x_e1udn/pyc-2-cahyf846
+    FAILED tests.test_mutants::test_6a_abort_shapes[i]
+    FAILED tests.test_mutants::test_6a_abort_shapes[ii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iv]
+    FAILED tests.test_mutants::test_a_killed_and_survived_exit_0
+    FAILED tests.test_mutants::test_b2r_row_exit_1_with_0_failed_is_error
+    FAILED tests.test_mutants::test_b3r_row_exit_0_aborted_is_error
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[equal]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[infinity]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[neg2]
+    FAILED tests.test_mutants::test_cap_in_child[2048000000]
+    FAILED tests.test_mutants::test_cap_in_child[default]
+    FAILED tests.test_mutants::test_g2_same_count_other_ids_is_ids_changed
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3]
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3f]
+    FAILED tests.test_mutants::test_g_changed_id_set_is_never_killed
+    FAILED tests.test_mutants::test_h_failed_id_not_passed_in_base_is_not_a_kill
+    FAILED tests.test_mutants::test_i_p_row_errors[i]
+    FAILED tests.test_mutants::test_i_p_row_errors[p]
+    FAILED tests.test_mutants::test_j_k_rows_that_never_run_pytest
+    FAILED tests.test_mutants::test_l_not_restored_stops_the_run
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[empty]
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[true-only]
+    FAILED tests.test_mutants::test_m3_inherited_record_env_is_replaced
+    FAILED tests.test_mutants::test_m_env_per_run
+    FAILED tests.test_mutants::test_mem_base
+    FAILED tests.test_mutants::test_mem_row_is_error_not_killed
+    FAILED tests.test_mutants::test_mem_setup_phase
+    FAILED tests.test_mutants::test_mem_teardown_phase
+    FAILED tests.test_mutants::test_n_row_timeout
+    FAILED tests.test_mutants::test_no_run_record_row
+    FAILED tests.test_mutants::test_q_module_check
+    FAILED tests.test_mutants::test_read_record_shapes
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[k]
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[nb]
+    FAILED tests.test_mutants::test_s_contract_with_check_pipeline
+    FAILED tests.test_mutants::test_scratch_created[new]
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+    FAILED tests.test_mutants::test_scratch_existing_dir_used
+    FAILED tests.test_mutants::test_u_junit_unreadable[u2]
+    FAILED tests.test_mutants::test_v_deselect
+    FAILED tests.test_mutants::test_w_untracked_write_is_not_restored
+    FAILED tests.test_mutants::test_x_base_ids_differ_from_collection
+RESTORED scripts/mutants.py sha256 932cf0080d75
+rr17 KILLED | 1 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-18/tmp1x_e1udn/pyc-3-tnqu_uux
+    FAILED tests.test_mutants::test_read_record_shapes
+RESTORED scripts/mutants.py sha256 932cf0080d75
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 112 ids at b21b5cf46356
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| _read_record/cmp@+26.1:gt | rr14 | `starts != 1` -> `>` | KILLED | test_read_record_shapes |
+| _read_record/opnd@+26.2:drop | rr15 | drop `len(collected) != 1` | KILLED | test_read_record_shapes |
+| _read_record/cmp@+26.2:eq | rr16 | `len(collected) != 1` -> `==` | KILLED | 43 ids, first test_6a_abort_shapes[i], test_6a_abort_shapes[ii] |
+| _read_record/cmp@+26.2:lt | rr17 | `len(collected) != 1` -> `<` | KILLED | test_read_record_shapes |
+
+Chunk 19 (04:55:38 to 05:02:54 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-e826d5i2 python3 scripts/mutants.py --ref b21b5cf --rows /tmp/scratch/i2-140-r3-4d4wunxw/gen/chunk-19.json --paths tests/test_mutants.py --scratch /tmp/scratch/i2-140-r3-4d4wunxw/mut-19 --timeout 300`, mutants exit 0. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-140-r3-4d4wunxw/mut-19
+REF b21b5cf = b21b5cf4635669987672f6655548984473fc40bb
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == b21b5cf46356:pyproject.toml
+FILE scripts/mutants.py sha256 932cf0080d7513e011d898efaea9fa935cc9e98a41709ff7f4bbf2c7edb6878b == b21b5cf46356:scripts/mutants.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == b21b5cf46356:tests/conftest.py
+FILE tests/test_mutants.py sha256 24c03d785d9326699d3e23bd2acdd3cda135478d9fa43e648d697e6dd1664ee8 == b21b5cf46356:tests/test_mutants.py
+CLEAN 0 lines
+SELECT tests/test_mutants.py
+ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-19/tmpnt23rjie/pyc-base-rllh6ipm
+BASE exit 0 | 112 ids | b21b5cf46356 | 112 passed, 0 skipped
+rr18 KILLED | 1 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-19/tmpnt23rjie/pyc-0-uf8s6fu7
+    FAILED tests.test_mutants::test_read_record_shapes
+RESTORED scripts/mutants.py sha256 932cf0080d75
+rr19 KILLED | 1 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-19/tmpnt23rjie/pyc-1-zp5xifyg
+    FAILED tests.test_mutants::test_read_record_shapes
+RESTORED scripts/mutants.py sha256 932cf0080d75
+rr20 KILLED | 1 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-19/tmpnt23rjie/pyc-2-e4d04kl_
+    FAILED tests.test_mutants::test_read_record_shapes
+RESTORED scripts/mutants.py sha256 932cf0080d75
+rr21 KILLED | 43 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-19/tmpnt23rjie/pyc-3-j70dqgsx
+    FAILED tests.test_mutants::test_6a_abort_shapes[i]
+    FAILED tests.test_mutants::test_6a_abort_shapes[ii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iv]
+    FAILED tests.test_mutants::test_a_killed_and_survived_exit_0
+    FAILED tests.test_mutants::test_b2r_row_exit_1_with_0_failed_is_error
+    FAILED tests.test_mutants::test_b3r_row_exit_0_aborted_is_error
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[equal]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[infinity]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[neg2]
+    FAILED tests.test_mutants::test_cap_in_child[2048000000]
+    FAILED tests.test_mutants::test_cap_in_child[default]
+    FAILED tests.test_mutants::test_g2_same_count_other_ids_is_ids_changed
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3]
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3f]
+    FAILED tests.test_mutants::test_g_changed_id_set_is_never_killed
+    FAILED tests.test_mutants::test_h_failed_id_not_passed_in_base_is_not_a_kill
+    FAILED tests.test_mutants::test_i_p_row_errors[i]
+    FAILED tests.test_mutants::test_i_p_row_errors[p]
+    FAILED tests.test_mutants::test_j_k_rows_that_never_run_pytest
+    FAILED tests.test_mutants::test_l_not_restored_stops_the_run
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[empty]
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[true-only]
+    FAILED tests.test_mutants::test_m3_inherited_record_env_is_replaced
+    FAILED tests.test_mutants::test_m_env_per_run
+    FAILED tests.test_mutants::test_mem_base
+    FAILED tests.test_mutants::test_mem_row_is_error_not_killed
+    FAILED tests.test_mutants::test_mem_setup_phase
+    FAILED tests.test_mutants::test_mem_teardown_phase
+    FAILED tests.test_mutants::test_n_row_timeout
+    FAILED tests.test_mutants::test_no_run_record_row
+    FAILED tests.test_mutants::test_q_module_check
+    FAILED tests.test_mutants::test_read_record_shapes
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[k]
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[nb]
+    FAILED tests.test_mutants::test_s_contract_with_check_pipeline
+    FAILED tests.test_mutants::test_scratch_created[new]
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+    FAILED tests.test_mutants::test_scratch_existing_dir_used
+    FAILED tests.test_mutants::test_u_junit_unreadable[u2]
+    FAILED tests.test_mutants::test_v_deselect
+    FAILED tests.test_mutants::test_w_untracked_write_is_not_restored
+    FAILED tests.test_mutants::test_x_base_ids_differ_from_collection
+RESTORED scripts/mutants.py sha256 932cf0080d75
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 112 ids at b21b5cf46356
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| _read_record/cmp@+26.2:gt | rr18 | `len(collected) != 1` -> `>` | KILLED | test_read_record_shapes |
+| _read_record/or@+28.1:swap | rr19 | collected check `or` -> `and` | KILLED | test_read_record_shapes |
+| _read_record/opnd@+28.1:drop | rr20 | drop `not isinstance(collected[0], list)` | KILLED | test_read_record_shapes |
+| _read_record/not@+28.1:drop | rr21 | drop the `not` of the list check | KILLED | 43 ids, first test_6a_abort_shapes[i], test_6a_abort_shapes[ii] |
+
+Chunk 20 (04:55:38 to 05:01:41 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-e826d5i2 python3 scripts/mutants.py --ref b21b5cf --rows /tmp/scratch/i2-140-r3-4d4wunxw/gen/chunk-20.json --paths tests/test_mutants.py --scratch /tmp/scratch/i2-140-r3-4d4wunxw/mut-20 --timeout 300`, mutants exit 0. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-140-r3-4d4wunxw/mut-20
+REF b21b5cf = b21b5cf4635669987672f6655548984473fc40bb
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == b21b5cf46356:pyproject.toml
+FILE scripts/_mutants_rec.py sha256 d647be6d8911e7055eaf5c667d78383cc0417379c43fc2f089966ce083fe5c0c == b21b5cf46356:scripts/_mutants_rec.py
+FILE scripts/mutants.py sha256 932cf0080d7513e011d898efaea9fa935cc9e98a41709ff7f4bbf2c7edb6878b == b21b5cf46356:scripts/mutants.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == b21b5cf46356:tests/conftest.py
+FILE tests/test_mutants.py sha256 24c03d785d9326699d3e23bd2acdd3cda135478d9fa43e648d697e6dd1664ee8 == b21b5cf46356:tests/test_mutants.py
+CLEAN 0 lines
+SELECT tests/test_mutants.py
+ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-20/tmp3g0g2i0c/pyc-base-697zsox6
+BASE exit 0 | 112 ids | b21b5cf46356 | 112 passed, 0 skipped
+rr22 KILLED | 1 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-20/tmp3g0g2i0c/pyc-0-340zs3k9
+    FAILED tests.test_mutants::test_read_record_shapes
+RESTORED scripts/mutants.py sha256 932cf0080d75
+rr23 KILLED | 43 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-20/tmp3g0g2i0c/pyc-1-sflmuz2a
+    FAILED tests.test_mutants::test_6a_abort_shapes[i]
+    FAILED tests.test_mutants::test_6a_abort_shapes[ii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iv]
+    FAILED tests.test_mutants::test_a_killed_and_survived_exit_0
+    FAILED tests.test_mutants::test_b2r_row_exit_1_with_0_failed_is_error
+    FAILED tests.test_mutants::test_b3r_row_exit_0_aborted_is_error
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[equal]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[infinity]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[neg2]
+    FAILED tests.test_mutants::test_cap_in_child[2048000000]
+    FAILED tests.test_mutants::test_cap_in_child[default]
+    FAILED tests.test_mutants::test_g2_same_count_other_ids_is_ids_changed
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3]
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3f]
+    FAILED tests.test_mutants::test_g_changed_id_set_is_never_killed
+    FAILED tests.test_mutants::test_h_failed_id_not_passed_in_base_is_not_a_kill
+    FAILED tests.test_mutants::test_i_p_row_errors[i]
+    FAILED tests.test_mutants::test_i_p_row_errors[p]
+    FAILED tests.test_mutants::test_j_k_rows_that_never_run_pytest
+    FAILED tests.test_mutants::test_l_not_restored_stops_the_run
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[empty]
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[true-only]
+    FAILED tests.test_mutants::test_m3_inherited_record_env_is_replaced
+    FAILED tests.test_mutants::test_m_env_per_run
+    FAILED tests.test_mutants::test_mem_base
+    FAILED tests.test_mutants::test_mem_row_is_error_not_killed
+    FAILED tests.test_mutants::test_mem_setup_phase
+    FAILED tests.test_mutants::test_mem_teardown_phase
+    FAILED tests.test_mutants::test_n_row_timeout
+    FAILED tests.test_mutants::test_no_run_record_row
+    FAILED tests.test_mutants::test_q_module_check
+    FAILED tests.test_mutants::test_read_record_shapes
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[k]
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[nb]
+    FAILED tests.test_mutants::test_s_contract_with_check_pipeline
+    FAILED tests.test_mutants::test_scratch_created[new]
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+    FAILED tests.test_mutants::test_scratch_existing_dir_used
+    FAILED tests.test_mutants::test_u_junit_unreadable[u2]
+    FAILED tests.test_mutants::test_v_deselect
+    FAILED tests.test_mutants::test_w_untracked_write_is_not_restored
+    FAILED tests.test_mutants::test_x_base_ids_differ_from_collection
+RESTORED scripts/mutants.py sha256 932cf0080d75
+pm01 KILLED | 51 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-20/tmp3g0g2i0c/pyc-2-r3gwkzem
+    FAILED tests.test_mutants::test_6a_abort_shapes[i]
+    FAILED tests.test_mutants::test_6a_abort_shapes[ii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iv]
+    FAILED tests.test_mutants::test_a_killed_and_survived_exit_0
+    FAILED tests.test_mutants::test_b2_base_exit_1_with_0_failed_stops[exit]
+    FAILED tests.test_mutants::test_b2_base_exit_1_with_0_failed_stops[hook]
+    FAILED tests.test_mutants::test_b2r_row_exit_1_with_0_failed_is_error
+    FAILED tests.test_mutants::test_b3_base_exit_0_aborted_stops
+    FAILED tests.test_mutants::test_b3r_row_exit_0_aborted_is_error
+    FAILED tests.test_mutants::test_b_red_base_stops_before_rows
+    FAILED tests.test_mutants::test_c_base_selects_nothing_passing[c2]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[equal]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[infinity]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[neg2]
+    FAILED tests.test_mutants::test_cap_in_child[2048000000]
+    FAILED tests.test_mutants::test_cap_in_child[default]
+    FAILED tests.test_mutants::test_g2_same_count_other_ids_is_ids_changed
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3]
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3f]
+    FAILED tests.test_mutants::test_g_changed_id_set_is_never_killed
+    FAILED tests.test_mutants::test_h_failed_id_not_passed_in_base_is_not_a_kill
+    FAILED tests.test_mutants::test_i_p_row_errors[i]
+    FAILED tests.test_mutants::test_i_p_row_errors[p]
+    FAILED tests.test_mutants::test_j_k_rows_that_never_run_pytest
+    FAILED tests.test_mutants::test_l_not_restored_stops_the_run
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[empty]
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[true-only]
+    FAILED tests.test_mutants::test_m3_inherited_record_env_is_replaced
+    FAILED tests.test_mutants::test_m_env_per_run
+    FAILED tests.test_mutants::test_mem_base
+    FAILED tests.test_mutants::test_mem_row_is_error_not_killed
+    FAILED tests.test_mutants::test_mem_setup_phase
+    FAILED tests.test_mutants::test_mem_teardown_phase
+    FAILED tests.test_mutants::test_n2_base_timeout
+    FAILED tests.test_mutants::test_n_row_timeout
+    FAILED tests.test_mutants::test_no_run_record_row
+    FAILED tests.test_mutants::test_plugin_record_path_fixed_at_configure
+    FAILED tests.test_mutants::test_q_module_check
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[k]
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[nb]
+    FAILED tests.test_mutants::test_s_contract_with_check_pipeline
+    FAILED tests.test_mutants::test_scratch_created[new]
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+    FAILED tests.test_mutants::test_scratch_existing_dir_used
+    FAILED tests.test_mutants::test_u_junit_unreadable[u2]
+    FAILED tests.test_mutants::test_u_junit_unreadable[u]
+    FAILED tests.test_mutants::test_v_deselect
+    FAILED tests.test_mutants::test_w_untracked_write_is_not_restored
+    FAILED tests.test_mutants::test_x2_no_collection_record
+    FAILED tests.test_mutants::test_x_base_ids_differ_from_collection
+RESTORED scripts/_mutants_rec.py sha256 d647be6d8911
+pm02 KILLED | 51 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-20/tmp3g0g2i0c/pyc-3-qysruesj
+    FAILED tests.test_mutants::test_6a_abort_shapes[i]
+    FAILED tests.test_mutants::test_6a_abort_shapes[ii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iv]
+    FAILED tests.test_mutants::test_a_killed_and_survived_exit_0
+    FAILED tests.test_mutants::test_b2_base_exit_1_with_0_failed_stops[exit]
+    FAILED tests.test_mutants::test_b2_base_exit_1_with_0_failed_stops[hook]
+    FAILED tests.test_mutants::test_b2r_row_exit_1_with_0_failed_is_error
+    FAILED tests.test_mutants::test_b3_base_exit_0_aborted_stops
+    FAILED tests.test_mutants::test_b3r_row_exit_0_aborted_is_error
+    FAILED tests.test_mutants::test_b_red_base_stops_before_rows
+    FAILED tests.test_mutants::test_c_base_selects_nothing_passing[c2]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[equal]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[infinity]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[neg2]
+    FAILED tests.test_mutants::test_cap_in_child[2048000000]
+    FAILED tests.test_mutants::test_cap_in_child[default]
+    FAILED tests.test_mutants::test_g2_same_count_other_ids_is_ids_changed
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3]
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3f]
+    FAILED tests.test_mutants::test_g_changed_id_set_is_never_killed
+    FAILED tests.test_mutants::test_h_failed_id_not_passed_in_base_is_not_a_kill
+    FAILED tests.test_mutants::test_i_p_row_errors[i]
+    FAILED tests.test_mutants::test_i_p_row_errors[p]
+    FAILED tests.test_mutants::test_j_k_rows_that_never_run_pytest
+    FAILED tests.test_mutants::test_l_not_restored_stops_the_run
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[empty]
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[true-only]
+    FAILED tests.test_mutants::test_m3_inherited_record_env_is_replaced
+    FAILED tests.test_mutants::test_m_env_per_run
+    FAILED tests.test_mutants::test_mem_base
+    FAILED tests.test_mutants::test_mem_row_is_error_not_killed
+    FAILED tests.test_mutants::test_mem_setup_phase
+    FAILED tests.test_mutants::test_mem_teardown_phase
+    FAILED tests.test_mutants::test_n2_base_timeout
+    FAILED tests.test_mutants::test_n_row_timeout
+    FAILED tests.test_mutants::test_no_run_record_row
+    FAILED tests.test_mutants::test_plugin_record_path_fixed_at_configure
+    FAILED tests.test_mutants::test_q_module_check
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[k]
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[nb]
+    FAILED tests.test_mutants::test_s_contract_with_check_pipeline
+    FAILED tests.test_mutants::test_scratch_created[new]
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+    FAILED tests.test_mutants::test_scratch_existing_dir_used
+    FAILED tests.test_mutants::test_u_junit_unreadable[u2]
+    FAILED tests.test_mutants::test_u_junit_unreadable[u]
+    FAILED tests.test_mutants::test_v_deselect
+    FAILED tests.test_mutants::test_w_untracked_write_is_not_restored
+    FAILED tests.test_mutants::test_x2_no_collection_record
+    FAILED tests.test_mutants::test_x_base_ids_differ_from_collection
+RESTORED scripts/_mutants_rec.py sha256 d647be6d8911
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 112 ids at b21b5cf46356
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| _read_record/opnd@+28.2:drop | rr22 | drop `not all(isinstance(n, str) ...)` | KILLED | test_read_record_shapes |
+| _read_record/not@+28.2:drop | rr23 | drop the `not` of the all-str check | KILLED | 43 ids, first test_6a_abort_shapes[i], test_6a_abort_shapes[ii] |
+| pytest_runtest_makereport/and@+2.1:swap | pm01 | `and` -> `or` | KILLED | 51 ids, first test_6a_abort_shapes[i], test_6a_abort_shapes[ii] |
+| pytest_runtest_makereport/opnd@+2.1:drop | pm02 | drop `call.excinfo is not None` | KILLED | 51 ids, first test_6a_abort_shapes[i], test_6a_abort_shapes[ii] |
+
+Chunk 21 (04:55:38 to 05:02:16 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-e826d5i2 python3 scripts/mutants.py --ref b21b5cf --rows /tmp/scratch/i2-140-r3-4d4wunxw/gen/chunk-21.json --paths tests/test_mutants.py --scratch /tmp/scratch/i2-140-r3-4d4wunxw/mut-21 --timeout 300`, mutants exit 0. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-140-r3-4d4wunxw/mut-21
+REF b21b5cf = b21b5cf4635669987672f6655548984473fc40bb
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == b21b5cf46356:pyproject.toml
+FILE scripts/_mutants_rec.py sha256 d647be6d8911e7055eaf5c667d78383cc0417379c43fc2f089966ce083fe5c0c == b21b5cf46356:scripts/_mutants_rec.py
+FILE scripts/mutants.py sha256 932cf0080d7513e011d898efaea9fa935cc9e98a41709ff7f4bbf2c7edb6878b == b21b5cf46356:scripts/mutants.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == b21b5cf46356:tests/conftest.py
+FILE tests/test_mutants.py sha256 24c03d785d9326699d3e23bd2acdd3cda135478d9fa43e648d697e6dd1664ee8 == b21b5cf46356:tests/test_mutants.py
+CLEAN 0 lines
+SELECT tests/test_mutants.py
+ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-21/tmpqviwqhp8/pyc-base-fmr_0rw1
+BASE exit 0 | 112 ids | b21b5cf46356 | 112 passed, 0 skipped
+pm03 KILLED | 51 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-21/tmpqviwqhp8/pyc-0-iy5ujc8p
+    FAILED tests.test_mutants::test_6a_abort_shapes[i]
+    FAILED tests.test_mutants::test_6a_abort_shapes[ii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iv]
+    FAILED tests.test_mutants::test_a_killed_and_survived_exit_0
+    FAILED tests.test_mutants::test_b2_base_exit_1_with_0_failed_stops[exit]
+    FAILED tests.test_mutants::test_b2_base_exit_1_with_0_failed_stops[hook]
+    FAILED tests.test_mutants::test_b2r_row_exit_1_with_0_failed_is_error
+    FAILED tests.test_mutants::test_b3_base_exit_0_aborted_stops
+    FAILED tests.test_mutants::test_b3r_row_exit_0_aborted_is_error
+    FAILED tests.test_mutants::test_b_red_base_stops_before_rows
+    FAILED tests.test_mutants::test_c_base_selects_nothing_passing[c2]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[equal]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[infinity]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[neg2]
+    FAILED tests.test_mutants::test_cap_in_child[2048000000]
+    FAILED tests.test_mutants::test_cap_in_child[default]
+    FAILED tests.test_mutants::test_g2_same_count_other_ids_is_ids_changed
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3]
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3f]
+    FAILED tests.test_mutants::test_g_changed_id_set_is_never_killed
+    FAILED tests.test_mutants::test_h_failed_id_not_passed_in_base_is_not_a_kill
+    FAILED tests.test_mutants::test_i_p_row_errors[i]
+    FAILED tests.test_mutants::test_i_p_row_errors[p]
+    FAILED tests.test_mutants::test_j_k_rows_that_never_run_pytest
+    FAILED tests.test_mutants::test_l_not_restored_stops_the_run
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[empty]
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[true-only]
+    FAILED tests.test_mutants::test_m3_inherited_record_env_is_replaced
+    FAILED tests.test_mutants::test_m_env_per_run
+    FAILED tests.test_mutants::test_mem_base
+    FAILED tests.test_mutants::test_mem_row_is_error_not_killed
+    FAILED tests.test_mutants::test_mem_setup_phase
+    FAILED tests.test_mutants::test_mem_teardown_phase
+    FAILED tests.test_mutants::test_n2_base_timeout
+    FAILED tests.test_mutants::test_n_row_timeout
+    FAILED tests.test_mutants::test_no_run_record_row
+    FAILED tests.test_mutants::test_plugin_record_path_fixed_at_configure
+    FAILED tests.test_mutants::test_q_module_check
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[k]
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[nb]
+    FAILED tests.test_mutants::test_s_contract_with_check_pipeline
+    FAILED tests.test_mutants::test_scratch_created[new]
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+    FAILED tests.test_mutants::test_scratch_existing_dir_used
+    FAILED tests.test_mutants::test_u_junit_unreadable[u2]
+    FAILED tests.test_mutants::test_u_junit_unreadable[u]
+    FAILED tests.test_mutants::test_v_deselect
+    FAILED tests.test_mutants::test_w_untracked_write_is_not_restored
+    FAILED tests.test_mutants::test_x2_no_collection_record
+    FAILED tests.test_mutants::test_x_base_ids_differ_from_collection
+RESTORED scripts/_mutants_rec.py sha256 d647be6d8911
+pm04 KILLED | 39 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-21/tmpqviwqhp8/pyc-1-ud1kier9
+    FAILED tests.test_mutants::test_a_killed_and_survived_exit_0
+    FAILED tests.test_mutants::test_b2_base_exit_1_with_0_failed_stops[hook]
+    FAILED tests.test_mutants::test_b2r_row_exit_1_with_0_failed_is_error
+    FAILED tests.test_mutants::test_b3r_row_exit_0_aborted_is_error
+    FAILED tests.test_mutants::test_b_red_base_stops_before_rows
+    FAILED tests.test_mutants::test_c_base_selects_nothing_passing[c2]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[equal]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[infinity]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[neg2]
+    FAILED tests.test_mutants::test_g2_same_count_other_ids_is_ids_changed
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3]
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3f]
+    FAILED tests.test_mutants::test_g_changed_id_set_is_never_killed
+    FAILED tests.test_mutants::test_h_failed_id_not_passed_in_base_is_not_a_kill
+    FAILED tests.test_mutants::test_i_p_row_errors[i]
+    FAILED tests.test_mutants::test_i_p_row_errors[p]
+    FAILED tests.test_mutants::test_j_k_rows_that_never_run_pytest
+    FAILED tests.test_mutants::test_l_not_restored_stops_the_run
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[empty]
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[true-only]
+    FAILED tests.test_mutants::test_m3_inherited_record_env_is_replaced
+    FAILED tests.test_mutants::test_m_env_per_run
+    FAILED tests.test_mutants::test_mem_row_is_error_not_killed
+    FAILED tests.test_mutants::test_mem_setup_phase
+    FAILED tests.test_mutants::test_n_row_timeout
+    FAILED tests.test_mutants::test_no_run_record_row
+    FAILED tests.test_mutants::test_plugin_record_path_fixed_at_configure
+    FAILED tests.test_mutants::test_q_module_check
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[k]
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[nb]
+    FAILED tests.test_mutants::test_s_contract_with_check_pipeline
+    FAILED tests.test_mutants::test_scratch_created[new]
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+    FAILED tests.test_mutants::test_scratch_existing_dir_used
+    FAILED tests.test_mutants::test_u_junit_unreadable[u2]
+    FAILED tests.test_mutants::test_u_junit_unreadable[u]
+    FAILED tests.test_mutants::test_v_deselect
+    FAILED tests.test_mutants::test_w_untracked_write_is_not_restored
+    FAILED tests.test_mutants::test_x_base_ids_differ_from_collection
+RESTORED scripts/_mutants_rec.py sha256 d647be6d8911
+a1m KILLED | 2 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-21/tmpqviwqhp8/pyc-2-b6iyfdh0
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3]
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3f]
+RESTORED scripts/mutants.py sha256 932cf0080d75
+S1 KILLED | 3 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-21/tmpqviwqhp8/pyc-3-v9q4olvv
+    FAILED tests.test_mutants::test_scratch_created[new]
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+    FAILED tests.test_mutants::test_scratch_existing_dir_used
+RESTORED scripts/mutants.py sha256 932cf0080d75
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 112 ids at b21b5cf46356
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| pytest_runtest_makereport/cmp@+2.1:is | pm03 | `is not None` -> `is None` | KILLED | 51 ids, first test_6a_abort_shapes[i], test_6a_abort_shapes[ii] |
+| pytest_runtest_makereport/opnd@+2.2:drop | pm04 | drop `isinstance(..., MemoryError)` | KILLED | 39 ids, first test_a_killed_and_survived_exit_0, test_b2_base_exit_1_with_0_failed_stops[hook] |
+| a1m | a1m | `if set(results) != set(base):` -> `if set(base) - set(results):` (132 A1 a1m) | KILLED | test_g3_row_only_adds_ids_is_ids_changed[g3], test_g3_row_only_adds_ids_is_ids_changed[g3f] |
+| S1 | S1 | mkdir dropped, the old `is not a directory` refusal restored (_make_scratch) | KILLED | test_scratch_created[new], test_scratch_created[zzz], test_scratch_existing_dir_used |
+
+Chunk 22 (05:02:57 to 05:10:43 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-e826d5i2 python3 scripts/mutants.py --ref b21b5cf --rows /tmp/scratch/i2-140-r3-4d4wunxw/gen/chunk-22.json --paths tests/test_mutants.py --scratch /tmp/scratch/i2-140-r3-4d4wunxw/mut-22 --timeout 300`, mutants exit 0. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-140-r3-4d4wunxw/mut-22
+REF b21b5cf = b21b5cf4635669987672f6655548984473fc40bb
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == b21b5cf46356:pyproject.toml
+FILE scripts/mutants.py sha256 932cf0080d7513e011d898efaea9fa935cc9e98a41709ff7f4bbf2c7edb6878b == b21b5cf46356:scripts/mutants.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == b21b5cf46356:tests/conftest.py
+FILE tests/test_mutants.py sha256 24c03d785d9326699d3e23bd2acdd3cda135478d9fa43e648d697e6dd1664ee8 == b21b5cf46356:tests/test_mutants.py
+CLEAN 0 lines
+SELECT tests/test_mutants.py
+ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-22/tmpd8hgtnse/pyc-base-kkykaii6
+BASE exit 0 | 112 ids | b21b5cf46356 | 112 passed, 0 skipped
+S2 KILLED | 4 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-22/tmpd8hgtnse/pyc-0-mueih033
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_badref]
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_in_missing]
+    FAILED tests.test_mutants::test_scratch_created[new]
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+RESTORED scripts/mutants.py sha256 932cf0080d75
+S3 SURVIVED | 0 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-22/tmpd8hgtnse/pyc-1-azduy3r7
+RESTORED scripts/mutants.py sha256 932cf0080d75
+S4 KILLED | 3 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-22/tmpd8hgtnse/pyc-2-7i58azk7
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_badref]
+    FAILED tests.test_mutants::test_scratch_created[new]
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+RESTORED scripts/mutants.py sha256 932cf0080d75
+C1 KILLED | 7 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-22/tmpd8hgtnse/pyc-3-kqharue_
+    FAILED tests.test_mutants::test_6a_abort_shapes[i]
+    FAILED tests.test_mutants::test_6a_abort_shapes[ii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iii]
+    FAILED tests.test_mutants::test_base_record_verdict_sides[both]
+    FAILED tests.test_mutants::test_base_record_verdict_sides[extra]
+    FAILED tests.test_mutants::test_base_record_verdict_sides[missing]
+    FAILED tests.test_mutants::test_x_base_ids_differ_from_collection
+RESTORED scripts/mutants.py sha256 932cf0080d75
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 112 ids at b21b5cf46356
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| S2 | S2 | mkdir before the inside-repo check (_scratch_problem) | KILLED | 4 ids, first test_o_setup_refusals[scratch_badref], test_o_setup_refusals[scratch_in_missing] |
+| S3 | S3 | `mkdir(exist_ok=True)` -> `parents=True` | SURVIVED | none |
+| S4 | S4 | mkdir moved back before the ref check (main) | KILLED | test_o_setup_refusals[scratch_badref], test_scratch_created[new], test_scratch_created[zzz] |
+| C1 | C1 | collection compare disabled (`if missing or extra:` -> `if False:`) | KILLED | 7 ids, first test_6a_abort_shapes[i], test_6a_abort_shapes[ii] |
+
+Chunk 23 (05:02:57 to 05:10:44 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-e826d5i2 python3 scripts/mutants.py --ref b21b5cf --rows /tmp/scratch/i2-140-r3-4d4wunxw/gen/chunk-23.json --paths tests/test_mutants.py --scratch /tmp/scratch/i2-140-r3-4d4wunxw/mut-23 --timeout 300`, mutants exit 0. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-140-r3-4d4wunxw/mut-23
+REF b21b5cf = b21b5cf4635669987672f6655548984473fc40bb
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == b21b5cf46356:pyproject.toml
+FILE scripts/_mutants_rec.py sha256 d647be6d8911e7055eaf5c667d78383cc0417379c43fc2f089966ce083fe5c0c == b21b5cf46356:scripts/_mutants_rec.py
+FILE scripts/mutants.py sha256 932cf0080d7513e011d898efaea9fa935cc9e98a41709ff7f4bbf2c7edb6878b == b21b5cf46356:scripts/mutants.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == b21b5cf46356:tests/conftest.py
+FILE tests/test_mutants.py sha256 24c03d785d9326699d3e23bd2acdd3cda135478d9fa43e648d697e6dd1664ee8 == b21b5cf46356:tests/test_mutants.py
+CLEAN 0 lines
+SELECT tests/test_mutants.py
+ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-23/tmp28jywzyq/pyc-base-gwryu76b
+BASE exit 0 | 112 ids | b21b5cf46356 | 112 passed, 0 skipped
+C2 KILLED | 1 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-23/tmp28jywzyq/pyc-0-m3wnwken
+    FAILED tests.test_mutants::test_x2_no_collection_record
+RESTORED scripts/mutants.py sha256 932cf0080d75
+C3 KILLED | 2 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-23/tmp28jywzyq/pyc-1-_nfowszb
+    FAILED tests.test_mutants::test_plugin_record_path_fixed_at_configure
+    FAILED tests.test_mutants::test_v_deselect
+RESTORED scripts/_mutants_rec.py sha256 d647be6d8911
+L1 KILLED | 1 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-23/tmp28jywzyq/pyc-2-tk3x_82i
+    FAILED tests.test_mutants::test_cap_in_child[2048000000]
+RESTORED scripts/mutants.py sha256 932cf0080d75
+L2 KILLED | 2 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-23/tmp28jywzyq/pyc-3-u9gj3rcn
+    FAILED tests.test_mutants::test_o_setup_refusals[cap_hard_below]
+    FAILED tests.test_mutants::test_o_setup_refusals[cap_hard_zero]
+RESTORED scripts/mutants.py sha256 932cf0080d75
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 112 ids at b21b5cf46356
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| C2 | C2 | record None accepted in `_base_record_verdict` | KILLED | test_x2_no_collection_record |
+| C3 | C3 | plugin hook renamed to `pytest_collection_modifyitems` | KILLED | test_plugin_record_path_fixed_at_configure, test_v_deselect |
+| L1 | L1 | LAUNCHER's setrlimit dropped (`pass`) | KILLED | test_cap_in_child[2048000000] |
+| L2 | L2 | hard-limit check dropped | KILLED | test_o_setup_refusals[cap_hard_below], test_o_setup_refusals[cap_hard_zero] |
+
+Chunk 24 (05:02:57 to 05:10:43 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-e826d5i2 python3 scripts/mutants.py --ref b21b5cf --rows /tmp/scratch/i2-140-r3-4d4wunxw/gen/chunk-24.json --paths tests/test_mutants.py --scratch /tmp/scratch/i2-140-r3-4d4wunxw/mut-24 --timeout 300`, mutants exit 0. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-140-r3-4d4wunxw/mut-24
+REF b21b5cf = b21b5cf4635669987672f6655548984473fc40bb
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == b21b5cf46356:pyproject.toml
+FILE scripts/mutants.py sha256 932cf0080d7513e011d898efaea9fa935cc9e98a41709ff7f4bbf2c7edb6878b == b21b5cf46356:scripts/mutants.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == b21b5cf46356:tests/conftest.py
+FILE tests/test_mutants.py sha256 24c03d785d9326699d3e23bd2acdd3cda135478d9fa43e648d697e6dd1664ee8 == b21b5cf46356:tests/test_mutants.py
+CLEAN 0 lines
+SELECT tests/test_mutants.py
+ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-24/tmpa4ch4yxp/pyc-base-aptxqnk8
+BASE exit 0 | 112 ids | b21b5cf46356 | 112 passed, 0 skipped
+M1 KILLED | 3 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-24/tmpa4ch4yxp/pyc-0-y4w4p1uf
+    FAILED tests.test_mutants::test_mem_row_is_error_not_killed
+    FAILED tests.test_mutants::test_mem_setup_phase
+    FAILED tests.test_mutants::test_mem_teardown_phase
+RESTORED scripts/mutants.py sha256 932cf0080d75
+M2 KILLED | 3 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-24/tmpa4ch4yxp/pyc-1-nct7qnm2
+    FAILED tests.test_mutants::test_mem_row_is_error_not_killed
+    FAILED tests.test_mutants::test_mem_setup_phase
+    FAILED tests.test_mutants::test_mem_teardown_phase
+RESTORED scripts/mutants.py sha256 932cf0080d75
+R1 KILLED | 1 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-24/tmpa4ch4yxp/pyc-2-9tmfnp33
+    FAILED tests.test_mutants::test_no_run_record_row
+RESTORED scripts/mutants.py sha256 932cf0080d75
+D1 KILLED | 1 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-24/tmpa4ch4yxp/pyc-3-pu3psfrg
+    FAILED tests.test_mutants::test_read_record_shapes
+RESTORED scripts/mutants.py sha256 932cf0080d75
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 112 ids at b21b5cf46356
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| M1 | M1 | memory branch dropped (`if memory:` -> `if False:`) | KILLED | test_mem_row_is_error_not_killed, test_mem_setup_phase, test_mem_teardown_phase |
+| M2 | M2 | memory branch moved after the KILLED branch | KILLED | test_mem_row_is_error_not_killed, test_mem_setup_phase, test_mem_teardown_phase |
+| R1 | R1 | no-run-record branch dropped | KILLED | test_no_run_record_row |
+| D1 | D1 | duplicate-collected refusal dropped (`len(collected) != 1` -> `not collected`) | KILLED | test_read_record_shapes |
+
+Chunk 25 (05:10:47 to 05:18:36 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-e826d5i2 python3 scripts/mutants.py --ref b21b5cf --rows /tmp/scratch/i2-140-r3-4d4wunxw/gen/chunk-25.json --paths tests/test_mutants.py --scratch /tmp/scratch/i2-140-r3-4d4wunxw/mut-25 --timeout 300`, mutants exit 0. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-140-r3-4d4wunxw/mut-25
+REF b21b5cf = b21b5cf4635669987672f6655548984473fc40bb
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == b21b5cf46356:pyproject.toml
+FILE scripts/_mutants_rec.py sha256 d647be6d8911e7055eaf5c667d78383cc0417379c43fc2f089966ce083fe5c0c == b21b5cf46356:scripts/_mutants_rec.py
+FILE scripts/mutants.py sha256 932cf0080d7513e011d898efaea9fa935cc9e98a41709ff7f4bbf2c7edb6878b == b21b5cf46356:scripts/mutants.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == b21b5cf46356:tests/conftest.py
+FILE tests/test_mutants.py sha256 24c03d785d9326699d3e23bd2acdd3cda135478d9fa43e648d697e6dd1664ee8 == b21b5cf46356:tests/test_mutants.py
+CLEAN 0 lines
+SELECT tests/test_mutants.py
+ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-25/tmp_iwg78zs/pyc-base-1e4gpur3
+BASE exit 0 | 112 ids | b21b5cf46356 | 112 passed, 0 skipped
+E1 KILLED | 1 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-25/tmp_iwg78zs/pyc-0-khxlw9eb
+    FAILED tests.test_mutants::test_m3_inherited_record_env_is_replaced
+RESTORED scripts/mutants.py sha256 932cf0080d75
+P1 KILLED | 3 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-25/tmp_iwg78zs/pyc-1-p4hnu6xd
+    FAILED tests.test_mutants::test_mem_setup_phase
+    FAILED tests.test_mutants::test_mem_teardown_phase
+    FAILED tests.test_mutants::test_plugin_record_path_fixed_at_configure
+RESTORED scripts/_mutants_rec.py sha256 d647be6d8911
+U1 KILLED | 1 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-25/tmp_iwg78zs/pyc-2-h12w0a_f
+    FAILED tests.test_mutants::test_o_setup_refusals[plugin_missing]
+RESTORED scripts/mutants.py sha256 932cf0080d75
+nr1 KILLED | 3 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-25/tmp_iwg78zs/pyc-3-zp85va1t
+    FAILED tests.test_mutants::test_mem_row_is_error_not_killed
+    FAILED tests.test_mutants::test_mem_setup_phase
+    FAILED tests.test_mutants::test_mem_teardown_phase
+RESTORED scripts/mutants.py sha256 932cf0080d75
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 112 ids at b21b5cf46356
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| E1 | E1 | `MUTANTS_RECORD` set with setdefault | KILLED | test_m3_inherited_record_env_is_replaced |
+| P1 | P1 | hook limited to `call.when == "call"` | KILLED | test_mem_setup_phase, test_mem_teardown_phase, test_plugin_record_path_fixed_at_configure |
+| U1 | U1 | PLUGIN existence check dropped | KILLED | test_o_setup_refusals[plugin_missing] |
+| nr1 | nr1 | _row_verdict other-call: `_memory_ids(record)` -> `[]` | KILLED | test_mem_row_is_error_not_killed, test_mem_setup_phase, test_mem_teardown_phase |
+
+Chunk 26 (05:10:47 to 05:17:30 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-e826d5i2 python3 scripts/mutants.py --ref b21b5cf --rows /tmp/scratch/i2-140-r3-4d4wunxw/gen/chunk-26.json --paths tests/test_mutants.py --scratch /tmp/scratch/i2-140-r3-4d4wunxw/mut-26 --timeout 300`, mutants exit 0. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-140-r3-4d4wunxw/mut-26
+REF b21b5cf = b21b5cf4635669987672f6655548984473fc40bb
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == b21b5cf46356:pyproject.toml
+FILE scripts/mutants.py sha256 932cf0080d7513e011d898efaea9fa935cc9e98a41709ff7f4bbf2c7edb6878b == b21b5cf46356:scripts/mutants.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == b21b5cf46356:tests/conftest.py
+FILE tests/test_mutants.py sha256 24c03d785d9326699d3e23bd2acdd3cda135478d9fa43e648d697e6dd1664ee8 == b21b5cf46356:tests/test_mutants.py
+CLEAN 0 lines
+SELECT tests/test_mutants.py
+ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-26/tmpk6ka9dw3/pyc-base-waz8ygo2
+BASE exit 0 | 112 ids | b21b5cf46356 | 112 passed, 0 skipped
+br1 KILLED | 45 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-26/tmpk6ka9dw3/pyc-0-jwfn_cep
+    FAILED tests.test_mutants::test_6a_abort_shapes[i]
+    FAILED tests.test_mutants::test_6a_abort_shapes[ii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iv]
+    FAILED tests.test_mutants::test_a_killed_and_survived_exit_0
+    FAILED tests.test_mutants::test_b2r_row_exit_1_with_0_failed_is_error
+    FAILED tests.test_mutants::test_b3r_row_exit_0_aborted_is_error
+    FAILED tests.test_mutants::test_base_record_verdict_sides[both]
+    FAILED tests.test_mutants::test_base_record_verdict_sides[extra]
+    FAILED tests.test_mutants::test_base_record_verdict_sides[missing]
+    FAILED tests.test_mutants::test_base_record_verdict_sides[same]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[equal]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[infinity]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[neg2]
+    FAILED tests.test_mutants::test_cap_in_child[2048000000]
+    FAILED tests.test_mutants::test_cap_in_child[default]
+    FAILED tests.test_mutants::test_g2_same_count_other_ids_is_ids_changed
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3]
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3f]
+    FAILED tests.test_mutants::test_g_changed_id_set_is_never_killed
+    FAILED tests.test_mutants::test_h_failed_id_not_passed_in_base_is_not_a_kill
+    FAILED tests.test_mutants::test_i_p_row_errors[i]
+    FAILED tests.test_mutants::test_i_p_row_errors[p]
+    FAILED tests.test_mutants::test_j_k_rows_that_never_run_pytest
+    FAILED tests.test_mutants::test_l_not_restored_stops_the_run
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[empty]
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[true-only]
+    FAILED tests.test_mutants::test_m3_inherited_record_env_is_replaced
+    FAILED tests.test_mutants::test_m_env_per_run
+    FAILED tests.test_mutants::test_mem_row_is_error_not_killed
+    FAILED tests.test_mutants::test_mem_setup_phase
+    FAILED tests.test_mutants::test_mem_teardown_phase
+    FAILED tests.test_mutants::test_n_row_timeout
+    FAILED tests.test_mutants::test_no_run_record_row
+    FAILED tests.test_mutants::test_q_module_check
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[k]
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[nb]
+    FAILED tests.test_mutants::test_s_contract_with_check_pipeline
+    FAILED tests.test_mutants::test_scratch_created[new]
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+    FAILED tests.test_mutants::test_scratch_existing_dir_used
+    FAILED tests.test_mutants::test_u_junit_unreadable[u2]
+    FAILED tests.test_mutants::test_v_deselect
+    FAILED tests.test_mutants::test_w_untracked_write_is_not_restored
+    FAILED tests.test_mutants::test_x_base_ids_differ_from_collection
+RESTORED scripts/mutants.py sha256 932cf0080d75
+br2 KILLED | 45 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-26/tmpk6ka9dw3/pyc-1-49ycdya9
+    FAILED tests.test_mutants::test_6a_abort_shapes[i]
+    FAILED tests.test_mutants::test_6a_abort_shapes[ii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iv]
+    FAILED tests.test_mutants::test_a_killed_and_survived_exit_0
+    FAILED tests.test_mutants::test_b2r_row_exit_1_with_0_failed_is_error
+    FAILED tests.test_mutants::test_b3r_row_exit_0_aborted_is_error
+    FAILED tests.test_mutants::test_base_record_verdict_sides[both]
+    FAILED tests.test_mutants::test_base_record_verdict_sides[extra]
+    FAILED tests.test_mutants::test_base_record_verdict_sides[missing]
+    FAILED tests.test_mutants::test_base_record_verdict_sides[same]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[equal]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[infinity]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[neg2]
+    FAILED tests.test_mutants::test_cap_in_child[2048000000]
+    FAILED tests.test_mutants::test_cap_in_child[default]
+    FAILED tests.test_mutants::test_g2_same_count_other_ids_is_ids_changed
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3]
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3f]
+    FAILED tests.test_mutants::test_g_changed_id_set_is_never_killed
+    FAILED tests.test_mutants::test_h_failed_id_not_passed_in_base_is_not_a_kill
+    FAILED tests.test_mutants::test_i_p_row_errors[i]
+    FAILED tests.test_mutants::test_i_p_row_errors[p]
+    FAILED tests.test_mutants::test_j_k_rows_that_never_run_pytest
+    FAILED tests.test_mutants::test_l_not_restored_stops_the_run
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[empty]
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[true-only]
+    FAILED tests.test_mutants::test_m3_inherited_record_env_is_replaced
+    FAILED tests.test_mutants::test_m_env_per_run
+    FAILED tests.test_mutants::test_mem_row_is_error_not_killed
+    FAILED tests.test_mutants::test_mem_setup_phase
+    FAILED tests.test_mutants::test_mem_teardown_phase
+    FAILED tests.test_mutants::test_n_row_timeout
+    FAILED tests.test_mutants::test_no_run_record_row
+    FAILED tests.test_mutants::test_q_module_check
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[k]
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[nb]
+    FAILED tests.test_mutants::test_s_contract_with_check_pipeline
+    FAILED tests.test_mutants::test_scratch_created[new]
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+    FAILED tests.test_mutants::test_scratch_existing_dir_used
+    FAILED tests.test_mutants::test_u_junit_unreadable[u2]
+    FAILED tests.test_mutants::test_v_deselect
+    FAILED tests.test_mutants::test_w_untracked_write_is_not_restored
+    FAILED tests.test_mutants::test_x_base_ids_differ_from_collection
+RESTORED scripts/mutants.py sha256 932cf0080d75
+br3 KILLED | 7 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-26/tmpk6ka9dw3/pyc-2-tc1v3oxl
+    FAILED tests.test_mutants::test_6a_abort_shapes[i]
+    FAILED tests.test_mutants::test_6a_abort_shapes[ii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iii]
+    FAILED tests.test_mutants::test_base_record_verdict_sides[both]
+    FAILED tests.test_mutants::test_base_record_verdict_sides[extra]
+    FAILED tests.test_mutants::test_base_record_verdict_sides[missing]
+    FAILED tests.test_mutants::test_x_base_ids_differ_from_collection
+RESTORED scripts/mutants.py sha256 932cf0080d75
+cc1 KILLED | 5 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-26/tmpk6ka9dw3/pyc-3-rniekepx
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[equal]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[infinity]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[neg2]
+    FAILED tests.test_mutants::test_o_setup_refusals[cap_hard_below]
+    FAILED tests.test_mutants::test_o_setup_refusals[cap_hard_zero]
+RESTORED scripts/mutants.py sha256 932cf0080d75
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 112 ids at b21b5cf46356
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| br1 | br1 | _base_record_verdict other-call: `junit_key(n)` -> `(n, n)` | KILLED | 45 ids, first test_6a_abort_shapes[i], test_6a_abort_shapes[ii] |
+| br2 | br2 | _base_record_verdict subscript: `record["collected"]` -> `[1:]` | KILLED | 45 ids, first test_6a_abort_shapes[i], test_6a_abort_shapes[ii] |
+| br3 | br3 | _base_record_verdict binop: `collected - set(base)` -> `set(base) - collected` | KILLED | 7 ids, first test_6a_abort_shapes[i], test_6a_abort_shapes[ii] |
+| cc1 | cc1 | _cap_problem other-call: `getrlimit(RLIMIT_AS)` -> `RLIMIT_DATA` | KILLED | 5 ids, first test_cap_hard_limit_runs[equal], test_cap_hard_limit_runs[infinity] |
+
+Chunk 27 (05:10:47 to 05:18:01 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-e826d5i2 python3 scripts/mutants.py --ref b21b5cf --rows /tmp/scratch/i2-140-r3-4d4wunxw/gen/chunk-27.json --paths tests/test_mutants.py --scratch /tmp/scratch/i2-140-r3-4d4wunxw/mut-27 --timeout 300`, mutants exit 0. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-140-r3-4d4wunxw/mut-27
+REF b21b5cf = b21b5cf4635669987672f6655548984473fc40bb
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == b21b5cf46356:pyproject.toml
+FILE scripts/_mutants_rec.py sha256 d647be6d8911e7055eaf5c667d78383cc0417379c43fc2f089966ce083fe5c0c == b21b5cf46356:scripts/_mutants_rec.py
+FILE scripts/mutants.py sha256 932cf0080d7513e011d898efaea9fa935cc9e98a41709ff7f4bbf2c7edb6878b == b21b5cf46356:scripts/mutants.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == b21b5cf46356:tests/conftest.py
+FILE tests/test_mutants.py sha256 24c03d785d9326699d3e23bd2acdd3cda135478d9fa43e648d697e6dd1664ee8 == b21b5cf46356:tests/test_mutants.py
+CLEAN 0 lines
+SELECT tests/test_mutants.py
+ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-27/tmp3h7efx0n/pyc-base-j1_hjq49
+BASE exit 0 | 112 ids | b21b5cf46356 | 112 passed, 0 skipped
+rr24 KILLED | 43 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-27/tmp3h7efx0n/pyc-0-gye24r82
+    FAILED tests.test_mutants::test_6a_abort_shapes[i]
+    FAILED tests.test_mutants::test_6a_abort_shapes[ii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iv]
+    FAILED tests.test_mutants::test_a_killed_and_survived_exit_0
+    FAILED tests.test_mutants::test_b2r_row_exit_1_with_0_failed_is_error
+    FAILED tests.test_mutants::test_b3r_row_exit_0_aborted_is_error
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[equal]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[infinity]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[neg2]
+    FAILED tests.test_mutants::test_cap_in_child[2048000000]
+    FAILED tests.test_mutants::test_cap_in_child[default]
+    FAILED tests.test_mutants::test_g2_same_count_other_ids_is_ids_changed
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3]
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3f]
+    FAILED tests.test_mutants::test_g_changed_id_set_is_never_killed
+    FAILED tests.test_mutants::test_h_failed_id_not_passed_in_base_is_not_a_kill
+    FAILED tests.test_mutants::test_i_p_row_errors[i]
+    FAILED tests.test_mutants::test_i_p_row_errors[p]
+    FAILED tests.test_mutants::test_j_k_rows_that_never_run_pytest
+    FAILED tests.test_mutants::test_l_not_restored_stops_the_run
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[empty]
+    FAILED tests.test_mutants::test_m2r_row_env_line_part_of_expected_is_row_error[true-only]
+    FAILED tests.test_mutants::test_m3_inherited_record_env_is_replaced
+    FAILED tests.test_mutants::test_m_env_per_run
+    FAILED tests.test_mutants::test_mem_base
+    FAILED tests.test_mutants::test_mem_row_is_error_not_killed
+    FAILED tests.test_mutants::test_mem_setup_phase
+    FAILED tests.test_mutants::test_mem_teardown_phase
+    FAILED tests.test_mutants::test_n_row_timeout
+    FAILED tests.test_mutants::test_no_run_record_row
+    FAILED tests.test_mutants::test_q_module_check
+    FAILED tests.test_mutants::test_read_record_shapes
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[k]
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[nb]
+    FAILED tests.test_mutants::test_s_contract_with_check_pipeline
+    FAILED tests.test_mutants::test_scratch_created[new]
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+    FAILED tests.test_mutants::test_scratch_existing_dir_used
+    FAILED tests.test_mutants::test_u_junit_unreadable[u2]
+    FAILED tests.test_mutants::test_v_deselect
+    FAILED tests.test_mutants::test_w_untracked_write_is_not_restored
+    FAILED tests.test_mutants::test_x_base_ids_differ_from_collection
+RESTORED scripts/mutants.py sha256 932cf0080d75
+rr25 KILLED | 1 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-27/tmp3h7efx0n/pyc-1-babvaozz
+    FAILED tests.test_mutants::test_read_record_shapes
+RESTORED scripts/mutants.py sha256 932cf0080d75
+pm05 KILLED | 5 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-27/tmp3h7efx0n/pyc-2-l7rc3w5z
+    FAILED tests.test_mutants::test_mem_base
+    FAILED tests.test_mutants::test_mem_row_is_error_not_killed
+    FAILED tests.test_mutants::test_mem_setup_phase
+    FAILED tests.test_mutants::test_mem_teardown_phase
+    FAILED tests.test_mutants::test_plugin_record_path_fixed_at_configure
+RESTORED scripts/_mutants_rec.py sha256 d647be6d8911
+br5 KILLED | 7 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-27/tmp3h7efx0n/pyc-3-lfdtnsxu
+    FAILED tests.test_mutants::test_6a_abort_shapes[i]
+    FAILED tests.test_mutants::test_6a_abort_shapes[ii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iii]
+    FAILED tests.test_mutants::test_base_record_verdict_sides[both]
+    FAILED tests.test_mutants::test_base_record_verdict_sides[extra]
+    FAILED tests.test_mutants::test_base_record_verdict_sides[missing]
+    FAILED tests.test_mutants::test_x_base_ids_differ_from_collection
+RESTORED scripts/mutants.py sha256 932cf0080d75
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 112 ids at b21b5cf46356
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| rr24 | rr24 | _read_record augassign: `starts += 1` -> `+= 2` | KILLED | 43 ids, first test_6a_abort_shapes[i], test_6a_abort_shapes[ii] |
+| rr25 | rr25 | _read_record other-call/subscript: `obj["when"]` -> `"call"` | KILLED | test_read_record_shapes |
+| pm05 | pm05 | pytest_runtest_makereport other-call: `_write(...)` dropped | KILLED | 5 ids, first test_mem_base, test_mem_row_is_error_not_killed |
+| br5 | br5 | _base_record_verdict EXTRA side: `set(base) - collected` -> `collected - set(base)` | KILLED | 7 ids, first test_6a_abort_shapes[i], test_6a_abort_shapes[ii] |
+
+Chunk 28 (05:26:40 to 05:34:26 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-2jnan_4m python3 scripts/mutants.py --ref b21b5cf --rows /tmp/scratch/i2-140-r3-4d4wunxw/gen/chunk-28.json --paths tests/test_mutants.py --scratch /tmp/scratch/i2-140-r3-4d4wunxw/mut-28r --timeout 300`, mutants exit 0. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-140-r3-4d4wunxw/mut-28r
+REF b21b5cf = b21b5cf4635669987672f6655548984473fc40bb
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == b21b5cf46356:pyproject.toml
+FILE scripts/_mutants_rec.py sha256 d647be6d8911e7055eaf5c667d78383cc0417379c43fc2f089966ce083fe5c0c == b21b5cf46356:scripts/_mutants_rec.py
+FILE scripts/mutants.py sha256 932cf0080d7513e011d898efaea9fa935cc9e98a41709ff7f4bbf2c7edb6878b == b21b5cf46356:scripts/mutants.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == b21b5cf46356:tests/conftest.py
+FILE tests/test_mutants.py sha256 24c03d785d9326699d3e23bd2acdd3cda135478d9fa43e648d697e6dd1664ee8 == b21b5cf46356:tests/test_mutants.py
+CLEAN 0 lines
+SELECT tests/test_mutants.py
+ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-28r/tmpiqaexnz_/pyc-base-rsodt2hc
+BASE exit 0 | 112 ids | b21b5cf46356 | 112 passed, 0 skipped
+T1 KILLED | 2 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-28r/tmpiqaexnz_/pyc-0-muw30pu_
+    FAILED tests.test_mutants::test_mem_teardown_phase
+    FAILED tests.test_mutants::test_plugin_record_path_fixed_at_configure
+RESTORED scripts/_mutants_rec.py sha256 d647be6d8911
+G1 KILLED | 1 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-28r/tmpiqaexnz_/pyc-1-117yj75k
+    FAILED tests.test_mutants::test_plugin_record_path_fixed_at_configure
+RESTORED scripts/_mutants_rec.py sha256 d647be6d8911
+Z1 KILLED | 1 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-28r/tmpiqaexnz_/pyc-2-zyv7ljsz
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[infinity]
+RESTORED scripts/mutants.py sha256 932cf0080d75
+Z2 KILLED | 1 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-28r/tmpiqaexnz_/pyc-3-dm7b220n
+    FAILED tests.test_mutants::test_o_setup_refusals[cap_hard_zero]
+RESTORED scripts/mutants.py sha256 932cf0080d75
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 112 ids at b21b5cf46356
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| T1 | T1 | hook skips `call.when == "teardown"` | KILLED | test_mem_teardown_phase, test_plugin_record_path_fixed_at_configure |
+| G1 | G1 | `_write` reads `os.environ["MUTANTS_RECORD"]` again (`open(_PATH,` -> `open(os.environ[...],`) | KILLED | test_plugin_record_path_fixed_at_configure |
+| Z1 | Z1 | _cap_problem int-constant: `hard >= 0` -> `hard >= -1` | KILLED | test_cap_hard_limit_runs[infinity] |
+| Z2 | Z2 | _cap_problem int-constant: `hard >= 0` -> `hard >= 1` | KILLED | test_o_setup_refusals[cap_hard_zero] |
+
+Chunk 29 (05:18:42 to 05:21:52 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-e826d5i2 python3 scripts/mutants.py --ref b21b5cf --rows /tmp/scratch/i2-140-r3-4d4wunxw/gen/chunk-29.json --paths tests/test_mutants.py --scratch /tmp/scratch/i2-140-r3-4d4wunxw/mut-29 --timeout 300`, mutants exit 0. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-140-r3-4d4wunxw/mut-29
+REF b21b5cf = b21b5cf4635669987672f6655548984473fc40bb
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == b21b5cf46356:pyproject.toml
+FILE scripts/_mutants_rec.py sha256 d647be6d8911e7055eaf5c667d78383cc0417379c43fc2f089966ce083fe5c0c == b21b5cf46356:scripts/_mutants_rec.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == b21b5cf46356:tests/conftest.py
+FILE tests/test_mutants.py sha256 24c03d785d9326699d3e23bd2acdd3cda135478d9fa43e648d697e6dd1664ee8 == b21b5cf46356:tests/test_mutants.py
+CLEAN 0 lines
+SELECT tests/test_mutants.py
+ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-29/tmpqbmfrh6f/pyc-base-y28pp85n
+BASE exit 0 | 112 ids | b21b5cf46356 | 112 passed, 0 skipped
+X1 KILLED | 1 failed of 112 ids | ENV True /tmp/scratch/i2-140-r3-4d4wunxw/mut-29/tmpqbmfrh6f/pyc-0-0kphriz5
+    FAILED tests.test_mutants::test_plugin_configure_without_record_env_raises
+RESTORED scripts/_mutants_rec.py sha256 d647be6d8911
+ROWS 1
+mutants exit 0
+```
+
+Mutant base: 112 ids at b21b5cf46356
+Mutant rows: 1
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| X1 | X1 | plugin configure: `os.environ["MUTANTS_RECORD"]` -> `.get("MUTANTS_RECORD", os.devnull)` | KILLED | test_plugin_configure_without_record_env_raises |
+
+Outcomes (counted from the 29 tables' Outcome cells, `grep -hc "KILLED |"` over the 29 outputs summed = 109): 113 rows, 109 KILLED, 4 SURVIVED, 0 ERROR, 0 IDS CHANGED. Every BASE was `112 ids`.
+
+Round 3 targets (04 round 3 Expected result), as measured:
+- `_cap_problem` +11 rows: cp03 (`and` -> `or`) KILLED (71 failed, incl. [infinity], [neg2]); cp04 (drop `hard >= 0`) KILLED by test_cap_hard_limit_runs[infinity], [neg2]; cp05 (`hard > 0`) KILLED by test_o_setup_refusals[cap_hard_zero]; cp06 (`hard < 0`) KILLED by [infinity], [neg2], [cap_hard_below], [cap_hard_zero]; cp08, L3, cp10 KILLED (69, 68, 71 failed: every runner test, inherited limit). V1 KILLED by [memcap0]; cp02 KILLED (77 failed).
+- Z1 (`hard >= -1`) KILLED by test_cap_hard_limit_runs[infinity]; Z2 (`hard >= 1`) KILLED by test_o_setup_refusals[cap_hard_zero] (chunk 28 re-run).
+- cc1 KILLED by test_cap_hard_limit_runs[equal, infinity, neg2] and test_o_setup_refusals[cap_hard_below, cap_hard_zero].
+- X1 KILLED by test_plugin_configure_without_record_env_raises (F10), chunk 29.
+- E1 KILLED through the runner (test_m3, chunk 25); T1 and G1 KILLED as in round 2 (chunk 28 re-run).
+- No `_cap_problem` key survived; cp07's key no longer exists.
+
+Survivors (4), each a recorded equivalent (04 round 3 check 5):
+- rv19, rv25, rv29 (`rc >= 1` on the KILLED, failed-only and exit-1-0-failed lines): the three column-0 `equivalent:` lines below, copied from round 2.
+- S3 (`mkdir(exist_ok=True)` -> `parents=True`) SURVIVED. S3 equivalent: the parent is checked in _scratch_problem before _make_scratch runs (04 round 2 R2-C4). For every `--scratch` value, `_scratch_problem` returns `parent does not exist` when the parent is missing, and `main` calls `_make_scratch` only after it returned a path, so `parents=True` never has a parent to make. 03's rule (last component only, parent must exist) holds and is pinned by scratch_noparent.
+
+equivalent: _row_verdict/cmp@+24.1:ge the line is reached only with rc in {0, 1} (timeout and rc not in (0, 1) return first; _run gives None only on timeout), and on {0, 1} rc >= 1 is rc == 1
+equivalent: _row_verdict/cmp@+26.1:ge same reason as cmp@+24.1:ge (rc in {0, 1} at this line)
+equivalent: _row_verdict/cmp@+28.1:ge same reason as cmp@+24.1:ge (rc in {0, 1} at this line)
+
+NOT LISTED kinds with n > 0 (items 114, 125), as round 2 except `_cap_problem`:
+- `_row_verdict` other-call 17: nr1 (`_memory_ids(record)` -> `[]`, KILLED), the only call item 140 added; the other 16 (`_counts`, `set` x6, `sorted` x3, `len` x2, `_ids`, `results.items`, `join`, the f-string calls) are on item 124 lines; none: unchanged lines. subscript 2 (`_counts(results)["error"]`, `base[(c, n)]`), binop 2 (the two set differences), int-constant 5 (`(0, 1)` and the three `1`s of `rc == 1`, which are the cmp rows rv17-rv19, rv23-rv25, rv27-rv29): none: unchanged item 124 lines.
+- `_base_record_verdict` other-call 7: br1 (`junit_key(n)` -> `(n, n)`, KILLED); `sorted` x2, `set(base)` x2, `len` x2 not rowed (the `len` texts are pinned by the exact `-1 +0` / `-0 +1` / `-1 +1` of F1, test_x and 6a). subscript 1: br2 (`record["collected"]` -> `[1:]`, KILLED). binop 3: br3 (MISSING side swapped, KILLED) and br5 (EXTRA side swapped, KILLED); the list `+` not rowed (F1's [both] leg pins MISSING before EXTRA in one list).
+- `_scratch_problem` other-call 5: `path.exists()`, `path.is_dir()`, `path.parent.is_dir()` are mutated by the key rows sp08-sp12; `Path(arg)` and `.resolve()` not rowed (every fixture passes an absolute, non-symlinked path, so dropping `resolve` would show only on a relative or symlinked `--scratch`).
+- `_cap_problem` other-call 2: cc1 (`getrlimit(RLIMIT_AS)` -> `RLIMIT_DATA`, KILLED) and `type(e).__name__` (pinned by the exact texts of cap_unsupported and cap_getrlimit_raises), as round 2. int-constant 2: the new `0` of `hard >= 0` has rows Z1 (`-1`) and Z2 (`1`), both KILLED; the `0` of `cap <= 0` keeps round 2's reason (V1 and cp02 mutate that compare; `cap <= 1` would differ only for `--mem-cap 1`, which no fixture uses).
+- `_read_record` other-call 14, subscript 7, augassign 1, int-constant 7: rr24 (augassign `starts += 1` -> `+= 2`, KILLED) and rr25 (`obj["when"]` -> `"call"`, KILLED); the `isinstance`/`all` calls are the key rows rr05-rr09, rr19-rr23; the `1`s are the cmp rows rr12-rr18; `json.loads`, `read_text`, `splitlines`, `collected.append`, `obj.get`, `obj["collected"]`, `obj["memory"]`, `collected[0]` and the initial `0` not rowed (each change makes test_read_record_shapes' good shape differ or crash, not measured).
+- `pytest_runtest_makereport` other-call 2: pm05 (`_write(...)` -> `pass`, KILLED); `isinstance` is the key row pm04 (KILLED). Rowed besides: T1 (teardown skipped, KILLED); the plugin's `_write` path G1 (KILLED) and its configure read X1 (KILLED, round 3).
+
+Check block (`conjuncts.py --check`, item 125), run on this 05 with the tables and `equivalent:` lines above in place:
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-2jnan_4m python3 scripts/conjuncts.py scripts/mutants.py _row_verdict --check work/140/05-build-report.md; echo "exit $?"
+_row_verdict/test@+4.1:negate timed_out
+_row_verdict/test@+7.1:negate memory
+_row_verdict/cmp@+9.1:in rc not in (0, 1)
+_row_verdict/cmp@+11.1:is-not results is None
+_row_verdict/cmp@+13.1:is-not record is None
+_row_verdict/test@+16.1:negate errors
+_row_verdict/cmp@+18.1:eq set(results) != set(base)
+_row_verdict/cmp@+18.1:lt set(results) != set(base)
+_row_verdict/cmp@+18.1:gt set(results) != set(base)
+_row_verdict/and@+23.1:swap s == "failed" and base[(c, n)] == "passed"
+_row_verdict/opnd@+23.1:drop s == "failed"
+_row_verdict/cmp@+23.1:ne s == "failed"
+_row_verdict/opnd@+23.2:drop base[(c, n)] == "passed"
+_row_verdict/cmp@+23.2:ne base[(c, n)] == "passed"
+_row_verdict/and@+24.1:swap rc == 1 and k
+_row_verdict/opnd@+24.1:drop rc == 1
+_row_verdict/cmp@+24.1:ne rc == 1
+_row_verdict/cmp@+24.1:le rc == 1
+_row_verdict/cmp@+24.1:ge rc == 1
+_row_verdict/opnd@+24.2:drop k
+_row_verdict/and@+26.1:swap rc == 1 and failed
+_row_verdict/opnd@+26.1:drop rc == 1
+_row_verdict/cmp@+26.1:ne rc == 1
+_row_verdict/cmp@+26.1:le rc == 1
+_row_verdict/cmp@+26.1:ge rc == 1
+_row_verdict/opnd@+26.2:drop failed
+_row_verdict/cmp@+28.1:ne rc == 1
+_row_verdict/cmp@+28.1:le rc == 1
+_row_verdict/cmp@+28.1:ge rc == 1
+_row_verdict/not@+30.1:drop not failed
+NOT LISTED other-call 17
+NOT LISTED subscript 2
+NOT LISTED binop 2
+NOT LISTED augassign 0
+NOT LISTED int-constant 5
+CONJUNCTS 30
+CHECK 30 of 30 listed covered, 0 missing, 0 unknown
+exit 0
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-2jnan_4m python3 scripts/conjuncts.py scripts/mutants.py _base_record_verdict --check work/140/05-build-report.md; echo "exit $?"
+_base_record_verdict/cmp@+3.1:is-not record is None
+_base_record_verdict/or@+8.1:swap missing or extra
+_base_record_verdict/opnd@+8.1:drop missing
+_base_record_verdict/opnd@+8.2:drop extra
+NOT LISTED other-call 7
+NOT LISTED subscript 1
+NOT LISTED binop 3
+NOT LISTED augassign 0
+NOT LISTED int-constant 0
+CONJUNCTS 4
+CHECK 4 of 4 listed covered, 0 missing, 0 unknown
+exit 0
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-2jnan_4m python3 scripts/conjuncts.py scripts/mutants.py _scratch_problem --check work/140/05-build-report.md; echo "exit $?"
+_scratch_problem/or@+3.1:swap path == repo or repo in path.parents
+_scratch_problem/opnd@+3.1:drop path == repo
+_scratch_problem/cmp@+3.1:ne path == repo
+_scratch_problem/cmp@+3.1:le path == repo
+_scratch_problem/cmp@+3.1:ge path == repo
+_scratch_problem/opnd@+3.2:drop repo in path.parents
+_scratch_problem/cmp@+3.2:not-in repo in path.parents
+_scratch_problem/and@+5.1:swap path.exists() and not path.is_dir()
+_scratch_problem/opnd@+5.1:drop path.exists()
+_scratch_problem/opnd@+5.2:drop not path.is_dir()
+_scratch_problem/not@+5.1:drop not path.is_dir()
+_scratch_problem/not@+7.1:drop not path.parent.is_dir()
+NOT LISTED other-call 5
+NOT LISTED subscript 0
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 0
+CONJUNCTS 12
+CHECK 12 of 12 listed covered, 0 missing, 0 unknown
+exit 0
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-2jnan_4m python3 scripts/conjuncts.py scripts/mutants.py _cap_problem --check work/140/05-build-report.md; echo "exit $?"
+_cap_problem/cmp@+3.1:lt cap <= 0
+_cap_problem/cmp@+3.1:gt cap <= 0
+_cap_problem/and@+11.1:swap hard >= 0 and hard < cap
+_cap_problem/opnd@+11.1:drop hard >= 0
+_cap_problem/cmp@+11.1:gt hard >= 0
+_cap_problem/cmp@+11.1:lt hard >= 0
+_cap_problem/opnd@+11.2:drop hard < cap
+_cap_problem/cmp@+11.2:le hard < cap
+_cap_problem/cmp@+11.2:ge hard < cap
+NOT LISTED other-call 2
+NOT LISTED subscript 0
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 2
+CONJUNCTS 9
+CHECK 9 of 9 listed covered, 0 missing, 0 unknown
+exit 0
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-2jnan_4m python3 scripts/conjuncts.py scripts/mutants.py _read_record --check work/140/05-build-report.md; echo "exit $?"
+_read_record/not@+14.1:drop not isinstance(obj, dict)
+_read_record/cmp@+16.1:not-in "start" in obj
+_read_record/cmp@+18.1:not-in "collected" in obj
+_read_record/cmp@+20.1:not-in "memory" in obj
+_read_record/or@+21.1:swap not isinstance(obj["memory"], str) or not isinstance(obj.get("when"), str)
+_read_record/opnd@+21.1:drop not isinstance(obj["memory"], str)
+_read_record/not@+21.1:drop not isinstance(obj["memory"], str)
+_read_record/opnd@+21.2:drop not isinstance(obj.get("when"), str)
+_read_record/not@+21.2:drop not isinstance(obj.get("when"), str)
+_read_record/or@+26.1:swap starts != 1 or len(collected) != 1
+_read_record/opnd@+26.1:drop starts != 1
+_read_record/cmp@+26.1:eq starts != 1
+_read_record/cmp@+26.1:lt starts != 1
+_read_record/cmp@+26.1:gt starts != 1
+_read_record/opnd@+26.2:drop len(collected) != 1
+_read_record/cmp@+26.2:eq len(collected) != 1
+_read_record/cmp@+26.2:lt len(collected) != 1
+_read_record/cmp@+26.2:gt len(collected) != 1
+_read_record/or@+28.1:swap not isinstance(collected[0], list) or not all(isinstance(n, str) for n in collected[0])
+_read_record/opnd@+28.1:drop not isinstance(collected[0], list)
+_read_record/not@+28.1:drop not isinstance(collected[0], list)
+_read_record/opnd@+28.2:drop not all(isinstance(n, str) for n in collected[0])
+_read_record/not@+28.2:drop not all(isinstance(n, str) for n in collected[0])
+NOT LISTED other-call 14
+NOT LISTED subscript 7
+NOT LISTED binop 0
+NOT LISTED augassign 1
+NOT LISTED int-constant 7
+CONJUNCTS 23
+CHECK 23 of 23 listed covered, 0 missing, 0 unknown
+exit 0
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-2jnan_4m python3 scripts/conjuncts.py scripts/_mutants_rec.py pytest_runtest_makereport --check work/140/05-build-report.md; echo "exit $?"
+pytest_runtest_makereport/and@+2.1:swap call.excinfo is not None and isinstance(call.excinfo.value, MemoryError)
+pytest_runtest_makereport/opnd@+2.1:drop call.excinfo is not None
+pytest_runtest_makereport/cmp@+2.1:is call.excinfo is not None
+pytest_runtest_makereport/opnd@+2.2:drop isinstance(call.excinfo.value, MemoryError)
+NOT LISTED other-call 2
+NOT LISTED subscript 0
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 0
+CONJUNCTS 4
+CHECK 4 of 4 listed covered, 0 missing, 0 unknown
+exit 0
+```
+
+Rule text vs fixtures (item 121), the docstring clauses of scripts/mutants.py and scripts/_mutants_rec.py at b21b5cf (04 round 3: c4 widened by c12, new claim c13 per R3-C2; c11 is pinned by F9; the other rows as round 2):
+| Clause | Fixture outcomes it speaks about | Result |
+|---|---|---|
+| c1 "A row's id set must equal BASE's, else IDS CHANGED" | g (-1 +0), g2 (-1 +1), g3 (-0 +1), g3f (-0 +1, 1 failed); a1m KILLED | holds |
+| c2 "BASE ids must equal the ids pytest collected in that same run (run record plugin, not stdout), else BASE ERROR" | test_x (-1 +0), 6a (i)-(iii), test_x2 (no collection record), test_base_record_verdict_sides[missing, extra, both] (both sides of the compare); br04, br5, C1 KILLED | holds |
+| c3 "A MemoryError in any recorded phase (setup, call, teardown) is ERROR (memory) / BASE ERROR (memory), never KILLED, with one MEMORY line per id" | test_mem_row_is_error_not_killed (call), test_mem_setup_phase (setup), test_mem_teardown_phase (teardown, through the runner), test_plugin_record_path_fixed_at_configure (teardown, in the plugin), test_mem_base (BASE); T1, P1 KILLED | holds |
+| c4 "--mem-cap: RLIMIT_AS bytes per pytest child, default 3072000000, > 0, not above the inherited hard limit (equal is allowed; ...)" | test_cap_in_child[default, 2048000000], memcap0, memcap_neg, cap_hard_below, cap_hard_zero, test_cap_hard_limit_runs[equal, infinity, neg2] (each asserting `asked == [RLIMIT_AS]`); cc1, L1, L2, L3, V1, cp02-cp06, cp08, cp10 KILLED | holds |
+| c12 (round 3) "a negative hard limit, which is RLIM_INFINITY or a limit of 2**63 or more read by Python 3.11, counts as unlimited" | test_cap_hard_limit_runs[infinity] (-1) and [neg2] (-2) run; cap_hard_zero (0) and cap_hard_below (cap-1) are refused; [equal] runs; Check 2(a): [neg2] fails on round 2's mutants.py; Check 2(b): python3.11 under prlimit 2**64-2 reads -2 and gets None; cp04, cp06, Z1, Z2 KILLED | holds |
+| c4a "Each pytest child starts through an exec launcher that sets the limit and then execs pytest" | test_r_source_pins (`cmd[1:3] == ["-c", mutants.LAUNCHER]`), test_cap_in_child; L1 KILLED | holds |
+| c4c "There is no 'no cap' value; an unreadable limit is SETUP: memory cap not supported (<Error>)" | cap_unsupported (`ModuleNotFoundError`), cap_getrlimit_raises (`OSError`) | holds |
+| c5 "--scratch is created if missing (last component only, its parent must exist), never inside the repo; SCRATCH created first" | test_scratch_created[new, zzz], test_scratch_existing_dir_used (existing dir: used, no SCRATCH line), scratch_noparent, scratch_in_missing, scratch_in, scratch_root, scratch_file; sp02, sp05, sp10 KILLED | holds (S3 equivalent, above) |
+| c6 "exit 1 also for ERROR (memory) and ERROR (no run record)" | mem_row, mem_setup_phase, mem_teardown_phase, no_run_record_row: exit 1 each | holds |
+| c7 "exit 2 also for the --mem-cap and memory cap texts, BASE ERROR (memory), the two collection texts" | memcap0, memcap_neg, cap_*, mem_base, test_x, test_x2, 6a (i)-(iii): exit 2 each | holds |
+| c8 "the plugin is copied from scripts/_mutants_rec.py ...; a missing file is a SETUP line" | plugin_missing; every runner case loads the copy; U1 KILLED | holds |
+| c9 "--scratch is created only after every SETUP check passes" | scratch_badref (bad ref, `<tmp>/new` absent), scratch_in_missing; S4 KILLED | holds |
+| c10 "MUTANTS_RECORD (always assigned, never inherited)" | test_m3 under the autouse `_no_inherited_record` fixture; E1 KILLED through the runner (chunk 25) | holds |
+| c11 (plugin docstring) "writes JSON lines to the file $MUTANTS_RECORD names when pytest_configure runs (read once, so a test that changes the variable cannot move or break the record)" | test_plugin_record_path_fixed_at_configure (delenv after configure, a second path set before makereport: record complete in A, B absent); G1 KILLED | holds |
+| c13 (round 3, 04 R3-C2 claim, not docstring text) "a missing MUTANTS_RECORD at configure raises KeyError and writes nothing"; the runner always assigns the variable (c10), so this path is reached only when the plugin is loaded outside the runner; no runner verdict is claimed for it | test_plugin_configure_without_record_env_raises (F10: `pytest.raises(KeyError)`, `_PATH is None`, tmp_path empty); X1 KILLED | holds |
+
+Full suite (04 round 3 check 7), from the repo root at the build commit b21b5cf (05:35:25 to 05:40:35 UTC, run alone, after mutant chunk 28 finished). Command: `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-2jnan_4m python3 -m pytest -q`; tail of the output (the dot lines above carry one `s` and one `F`):
+```
+=========================== short test summary info ============================
+FAILED tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items
+1 failed, 1749 passed, 1 skipped in 309.15s (0:05:09)
+```
+Suite: 1 failed, 1749 passed, 1 skipped in 309.15s (0:05:09)
+
+The one failure is `test_repo_pipeline_has_no_skipped_items` (item 071, RI-018). Its failing lines are `I3 FAIL: 122, 140` (122 parked by the person; 140 is this item, sent back by I3 round 2 and waiting for round 3's 06), `LOOP LIMIT: 122` (another item) and `INCOMPLETE: 140 (05 has no 'Suite:' line (item 082))` (this 05 at the build commit had round 2's `Suite:` line in a fence and this round's not yet written; the line above adds it). None is a defect of this build. 1749 passed = round 2's 1746 + 3, as 04 expects.
+
+File listing after the build commit b21b5cf (items 118/123/128), run from work/ (the `:/` magic selects from the root), before the 05 commit and the log line: no path outside work/ and logs/ is changed now; this round's changed paths are the two listed in the build part (`2`, committed in b21b5cf), so the log field is `2 files changed`. No listed path is from another item.
+```
+$ env -u GIT_LITERAL_PATHSPECS git status --porcelain --no-renames -uall -- ':/' ':!/work' ':!/logs'; echo "git exit $?"
+git exit 0
+$ env -u GIT_LITERAL_PATHSPECS git status --porcelain --no-renames -uall -- ':/' ':!/work' ':!/logs' | grep -c .
+0
+```
+
+Pipeline check (04 round 3 check 9), after this section and before my `--log` line:
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-2jnan_4m python3 scripts/check_pipeline.py; echo "exit $?"
+140: I3 FAIL (FULL; sent back to I1 I2, needs a later PASS round in 06 (item 071))
+I3 FAIL: 122, 140
+INCOMPLETE: 140 (05 Suite line does not equal the last I2 log tests field (item 082): '1 failed, 1749 passed, 1 skipped in 309.15s (0:05:09)' vs '1 failed, 1746 passed, 1 skipped in 288.62s (0:04:48)')
+exit 1
+```
+(Lines for 140 and the summary lines that name it, plus UNTRACKED CHANGE / UNCOMMITTED STEP / STASH, grepped from the whole output.) `I3 FAIL: 140` stays until I3 writes a PASS round (item 071). The INCOMPLETE entry is the round 3 `Suite:` line waiting for this round's I2 log line, written next by `--log`; it clears then.
+
 ## Real-data effect (diff_reports output, pasted)
 not required (`git diff --stat dac02f1 7a8f58d` lists scripts/_mutants_rec.py, scripts/mutants.py, tests/test_mutants.py, work/140/05-build-report.md; no TRIGGER file).
 Round 2: not required (`git diff --stat 7a8f58d bf3e3bf -- ccbot config scripts/mutants.py scripts/_mutants_rec.py tests/test_mutants.py` lists scripts/_mutants_rec.py, scripts/mutants.py, tests/test_mutants.py; no TRIGGER file or TRIGGER_DIRS path).
+Round 3: not required (`git diff --stat bf3e3bf b21b5cf -- ccbot config scripts/mutants.py scripts/_mutants_rec.py tests/test_mutants.py` lists scripts/mutants.py and tests/test_mutants.py only, 2 files; no TRIGGER file or TRIGGER_DIRS path; 04 round 3 check 8: 6a/6b/numpy not re-run).
 
 ## Deviations from plan
 `RULES BRANCH:` lists only remote branches not merged into HEAD (`git branch -r --no-merged HEAD`), so on this branch's own checkout it normally reads `none` and does not name this branch's or its base branch's rule change; if it does name this branch, the remote has commits this checkout lacks (fetch and compare). To see the rule files this branch and its unmerged base change, run `git diff --stat origin/main...HEAD -- .claude templates scripts/check_pipeline.py scripts/check_handoff.py`; never switch this checkout to origin/main (item 113).
@@ -6116,6 +9067,13 @@ Round 2 (I2, 2026-12-09), against 04 round 2:
 17. One `python3 -` heredoc (the c4b docstring edit, pathlib only) ran before I exported the pyc variables; it imports no repo module, and `find scripts tests -name '*.pyc' -newer <stamp>` printed nothing (Check 2).
 No finding for I1: br04, br5, sp02, sp05, sp10, rr20, cc1, rv16, rv18, rv22, rv24, E1, T1 and G1 are KILLED; the only survivors are the five equivalents 04 round 2 names.
 
+Round 3 (I2, 2026-12-09), against 04 round 3:
+18. No expected text was changed to fit a measurement: `[neg2]`, `cap_hard_zero` and F10 passed at the build as 04 wrote them (Check 4), and the `_cap_problem` keys equal 04's expected block.
+19. Container restart during mutant chunk 28 (see `### Round 3 mutants, suite and checks`). Chunk 28 was re-run whole under a new pyc dir (`pyc-2jnan_4m`) and a new `--scratch` (`mut-28r`); the cut-off output is pasted with a `cut: ` prefix and no table row uses it. The runner's left-over worktree was removed with `git worktree remove --force` and `git worktree prune`; the main checkout stayed clean (status printed nothing before and after).
+20. Mutants ran as 29 runs of at most 4 rows (113 rows); the full suite ran alone after chunk 28.
+21. Check 2(b) prints `RLIM_INFINITY` as a third value next to I3's two, to show it is -1 on both interpreters; the command is otherwise I3's form with the worktree's scripts/ on sys.path.
+No finding for I1: every `_cap_problem` key row, Z1, Z2, X1 and cc1 is KILLED at b21b5cf; the only survivors are rv19, rv25, rv29 and S3, the four equivalents 04 round 3 names.
+
 ## Recurring issues checked
 I read logs/recurring-issues.md first and checked this build against each open or ESCALATED entry:
 - RI-001 (ESCALATED): the one limit rule (the default cap) now has two more measured counts: full-suite BASE 1 of 1 (`BASE exit 0 | 1736 ids`, 4 cores, Check 5) and the numpy BASE 1 of 1 (Check 4), dated 2026-12-09; no "always" in the docstring (it states the default and how it was measured in the constant's comment).
@@ -6134,3 +9092,12 @@ Round 2 (I2, 2026-12-09). I re-read logs/recurring-issues.md before building and
 Also checked (GUARDED): RI-002 (F8: a forced exit 0 with a failed id is ERROR, never KILLED; F9: the record path is read once and a missing variable still crashes; `_PATH = None` is not a numeric default), RI-006 (every `Mutant base:` / `Mutant rows:` copied from the runner's BASE and ROWS lines by mktable.py; totals from grep), RI-007 (code committed with its 05, bf3e3bf), RI-008 (py_compile 3.11 exit 0; F9 uses `exec(compile())`, no import), RI-009 (all paths under my mkdtemp dir `/tmp/scratch/i2-140-r2-44ankbbm`; the runner's worktrees live in its TemporaryDirectory under `--scratch`; no `git stash`; round 1's scratch dir was only read, to copy gen_rows.py and mktable.py into mine), RI-012 (no text matching added), RI-015 (both pyc variables on every run; `True <dir>` pasted; `find` printed no pyc), RI-018 (the suite's only failure is the known test_repo_pipeline_has_no_skipped_items, with `I3 FAIL: 122, 140` / `LOOP LIMIT: 122` / this item's in-progress INCOMPLETE line).
 
 RI-016: guardrail built (140 round 2: every key on 140's lines KILLED or column-0 equivalent at bf3e3bf; E1, T1, G1 KILLED through the runner); A1 decides.
+
+Round 3 (I2, 2026-12-09, resumed after a container restart). I re-read logs/recurring-issues.md and checked this round against each OPEN or ESCALATED entry (RI-001, RI-014, RI-016, RI-017):
+- RI-001 (ESCALATED): no new filter or limit rule; the default cap and its dated counts are unchanged. Every round 3 count (112 ids, 1749 passed, 82 keys, 113 rows, 109 KILLED) is a measured number pasted above. The withdrawn "a real getrlimit returns -1 or a non-negative int" claim is not used; its edge inputs -2, -1, 0, cap-1 and cap are each a fixture.
+- RI-014 (OPEN): `[neg2]` and `cap_hard_zero` use the existing fixture repo (`_fixture`); F10 is a unit test with no git. No command depends on clone depth.
+- RI-016 (OPEN): all 113 rows re-ran through scripts/mutants.py at b21b5cf (FILE lines `== b21b5cf46356` in every run, 29 BASE lines `112 ids`); none carried from bf3e3bf. cp07 is gone with its key; X1 (I3's probe) is KILLED by F10. The cut-off chunk 28 was re-run whole, not merged with its partial output.
+- RI-017 (OPEN): this round adds no HTML comment to this file.
+Also checked (GUARDED): RI-002 (a negative hard limit is not missing data turned into a value; an unreadable limit is still `memory cap not supported`; the claim now reads as 04 R3-C2: a missing MUTANTS_RECORD at configure raises KeyError and writes nothing (F10, c13); the runner always assigns it (c10, E1 KILLED), so no runner verdict is claimed for that path; c11 is pinned by F9), RI-006 (every `Mutant base:` / `Mutant rows:` copied from BASE/ROWS by mktable3.py; totals from grep), RI-007 (code committed with its 05 build part, b21b5cf; this part committed by commit_step), RI-008 (py_compile 3.11 exit 0; Check 2(b) on python3.11), RI-009 (every path under my mkdtemp dir `/tmp/scratch/i2-140-r3-4d4wunxw`, the same I2 round 3 dir; check 2 worktree via `git worktree add --detach` inside it and removed; no `git stash`), RI-012 (no text matching added), RI-015 (both pyc variables on every run; `True <dir>` pasted for both pyc dirs), RI-018 (the suite's only failure is the known test_repo_pipeline_has_no_skipped_items with `I3 FAIL: 122, 140` / `LOOP LIMIT: 122` / this item's in-progress INCOMPLETE line).
+
+RI-016: guardrail built (140 round 3: every key on 140's lines KILLED or column-0 equivalent at b21b5cf; `_cap_problem` +11 keys, Z1, Z2, X1, cc1 KILLED; cp07 retired); A1 decides.
