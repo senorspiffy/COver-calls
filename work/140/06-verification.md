@@ -1,7 +1,8 @@
 # 06 Verification - 140
-Verdict: FAIL (round 1)
+Verdict: FAIL (round 2; earlier rounds: FAIL round 1)
 Sent back to: I1 I2
 Scratch dir: /tmp/scratch/i3-140-r1-s7587rvk
+Scratch dir: /tmp/scratch/i3-140-r2-b535n68_
 
 Round 1 (I3, 2026-12-09 UTC). Inputs: work/140/request.md, 01-05, logs/recurring-issues.md, templates/verification.md. Head checked: ec5dd97 (build 7a8f58d + I2's 05 and log line; `git diff --stat 7a8f58d ec5dd97` lists only work/140/05-build-report.md and logs/implementation/2026-12-09.md). My worktree: `/tmp/scratch/i3-140-r1-s7587rvk/wt` (`git worktree add --detach` of ec5dd97).
 
@@ -595,3 +596,744 @@ Run after this 06 and my `--log` line (`02:01 | I3 | 140 | FAIL | sent to audit:
 FAIL, round 1. No 07.
 - To I1 (revise 04): Problems 1-4. Add a killing fixture for each 140-line survivor: an EXTRA junit id (br04); an existing empty `--scratch` dir run with no SCRATCH line (sp10); `--scratch` = repo root and a sibling that sorts after `repo` (sp02, sp05); `{"collected": "x"}` shape (rr20); a getrlimit fake that answers only for `resource.RLIMIT_AS` (cc1). Add a test shape that kills E1 through the runner (Problem 2) and a teardown MemoryError fixture (T1, c3). Pin c4b or drop it from the docstring. State S3 as equivalent.
 - To I2 (rebuild): Problem 5. Build the revised 04, then run every key row again through `scripts/mutants.py` at the new sha.
+
+Round 2 (I3, 2026-12-09 UTC).
+Inputs: work/140/request.md, 03, 04 `## Round 2 (2026-12-09, I1, after I3 FAIL round 1)`, 05 `## Test output (round 2, pasted)` (build bf3e3bf), logs/recurring-issues.md, templates/verification.md. Head checked: 8c9e25d (build bf3e3bf + I2's round 2 05 and log line; `git diff --stat bf3e3bf 8c9e25d` lists only logs/implementation/2026-12-09.md and work/140/05-build-report.md). My worktree: `/tmp/scratch/i3-140-r2-b535n68_/wt` (`git worktree add --detach` of 8c9e25d). Every mutant ran at 8c9e25d, which holds both the build and 05.
+
+## I1 audit (round 2)
+- 04 round 2 answers 06 round 1 Problems 1-4 one by one. Its Rule trace maps each to a plan line, and no 03 decision is reversed. F1-F7 add a killing fixture for each 140-line survivor I named. R2-C2 (autouse delenv plus the path read once at configure) gives E1 a shape that kills it through the runner. F6/F9 pin the teardown phase. c4b is dropped from the docstring with a reason (item 121). S3 is recorded as equivalent with the C4-order reason.
+- F8 and F9/G1 go beyond my asks. Both are labelled I1 additions, and each has a source:
+  - F8 (research 7): rc 0 with failed ids must never be KILLED. The source is the 146 R2-C3 every-input bar plus the conftest `pytest_sessionfinish` shape that test_b2r already uses. This was a real hole in the equivalence notes I accepted in round 1 (rv16/rv18/rv22/rv24). I traced the build by hand at L383-L391: rc 0 with k non-empty falls through to `ERROR (exit 0 with 1 failed)`. Under rv16/rv18 it is `KILLED`, which is a false kill. F8 kills all four (my chunks D, E). Accepted.
+  - F9 (research 8) pins the plugin reading the record path once. Accepted.
+- Problem 6 (I1): one of the four column-0 equivalent reasons (R2-C4) does not hold for every input. `equivalent: _cap_problem/cmp@+10.1:gt` rests on "a real getrlimit returns -1 or a non-negative int". That is true on Python 3.13 but false on Python 3.11, which the project supports (>= 3.10). On 3.11 a hard RLIMIT_AS above 2^63-1 (not infinity) reads as a negative int. Measured with `prlimit --as=18446744073709551614:18446744073709551614` (paste under Tests re-run (round 2)):
+  - python3.11 reads the hard limit as `-2`, and python3.13 reads `18446744073709551614`.
+  - The build's `_cap_problem(3072000000)` under 3.11 returns `'--mem-cap 3072000000 is above the inherited hard limit -2'`, which means exit 2.
+  - cp07 (`hard > RLIM_INFINITY`) returns None, so the run goes on.
+
+  So cp07 is not equivalent, and no fixture kills it. The build's answer is also the wrong one: such a limit is above every cap, yet the build refuses it with a negative number in the text. The refusal is fail-closed, so no false evidence comes out. I1 chooses one of these:
+  - (a) Change the code so that any negative hard limit counts as unlimited. RLIM_INFINITY is -1, and on 3.10/3.11 a value of 2^63 or more reads negative, so either way the limit is above the cap. Add a fixture with a fake getrlimit `(1, -2)` that runs. This is my preference.
+  - (b) Keep the code and pin the refusal with a fixture.
+
+  Either way the `equivalent:` line goes, or gets a reason that holds on 3.10/3.11.
+- Problem 7 (I1): 04 R2-C2 step 2 says "A missing variable at configure is still a KeyError, which is a crash, so the row is ERROR (fail closed, C2). F9 pins this." F9 does not pin it. F9 always sets MUTANTS_RECORD before `pytest_configure`. My probe X1 (`_PATH = os.environ["MUTANTS_RECORD"]` -> `os.environ.get("MUTANTS_RECORD", os.devnull)`, a defaulted value, RI-002 shape) SURVIVED through the runner (chunk B). 05 repeats the claim in its RI-002 line ("F9: ... a missing variable still crashes"). I1 chooses one of these:
+  - Add an F9 leg: with MUTANTS_RECORD unset, `pytest_configure(None)` raises KeyError and writes no file. That kills X1.
+  - Withdraw the claim from 04/05.
+
+  An unpinned fail-closed claim on the record path is the RI-002/RI-016 pattern this item exists to close. I prefer the leg.
+- No other unsourced addition.
+
+## I2 audit (round 2)
+- Line by line against 04 round 2:
+  - `git diff ec5dd97 bf3e3bf -- scripts/_mutants_rec.py tests/test_mutants.py` matches R2-C1 F1-F9 and R2-C2 steps 1-2: the autouse `_no_inherited_record`; `_fake_getrlimit` with `asked`; the `scratch_root` case; `[new, zzz]`; `test_scratch_existing_dir_used`; `collectedstr`; `test_base_record_verdict_sides`; `test_mem_teardown_phase`; `test_row_exit_0_with_failed_is_error[k, nb]`; and `test_plugin_record_path_fixed_at_configure` via `exec(compile())`.
+  - `_PATH` is set in `pytest_configure` and used in `_write`.
+  - scripts/mutants.py changes only the c4b docstring sentence: 4 changed lines inside the docstring (05 Check 1). No code line moves, so every round 1 key loc holds, which `conjuncts.py` confirms below (same keys and locs as round 1).
+- Deviations 11-17 are small and stated. `_PATH = None` (Dev. 12): a `_write` before configure is `open(None)`, a TypeError, so it fails closed. I accept them.
+- Connectivity: `_PATH` has one writer (`pytest_configure`) and one reader (`_write`). The autouse fixture applies to every test in the file. `_fake_getrlimit` is called by cap_hard_below and both test_cap_hard_limit_runs legs. No new function in scripts/.
+- Grep reasons in 05: 0 changed hits under ccbot/ and config/ (`git diff --stat dac02f1 8c9e25d -- ccbot config` is empty), and no numeric default in the added scripts/tests lines. `_PATH = None` is not a value used in place of the missing one. Agreed. X1 above is my own probe of the same input, not a grep miss.
+- Data-hole edges of the run record: before the first line (missing/empty file, 0 starts) and after the last line (no collected, two collected, second start) are pinned as in round 1. The round 1 gap (a non-list `collected`, rr20) is now pinned by `collectedstr` and KILLED (chunk C).
+- RI-012 / item 059: no new text matching. Item 062: N/A. 001 rule text: no rule the person follows changes.
+- 05's mutant results agree with mine on every row I re-ran: 23 rows of I2's 111, same outcome and same failed ids. The equivalence reasons I checked:
+  - rv19, rv25, rv29 hold. L368 returns for every rc not in (0, 1). `_run` gives None only with `timed_out` True, which L363 returns first. On {0, 1}, `rc >= 1` is `rc == 1`.
+  - S3 holds. `_scratch_problem` L218 refuses a missing parent before `main` L466 calls `_make_scratch`. Only a parent deleted between the two calls (a race, not an input) would differ.
+  - cp07 does not hold (Problem 6).
+- Problem 8 (I2): build the revised 04 (Problems 6-7). Then re-run, through scripts/mutants.py at the new sha, cp07 and every key of a changed `_cap_problem` line, plus X1 (or I1's equivalent of it). The last `## Test output` section must again hold the full key table, so that `conjuncts.py --check` on 05 exits 0.
+
+## Tests re-run (round 2)
+Scratch dir for this round: `/tmp/scratch/i3-140-r2-b535n68_` (mkdtemp, prefix `i3-140-r2-`). The pyc dir was made by the same mkdtemp command, prefix `pyc-`, inside it. Every python3/pytest/mutants/conjuncts/check command below carried both variables. Two `python3 -I -` heredocs (stdlib json only) that wrote my rows files from I2's (read-only) row files also carried them.
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-140-r2-b535n68_/pyc-dh8a6368 python3 -c 'import sys; print(sys.dont_write_bytecode, sys.pycache_prefix)'
+True /tmp/scratch/i3-140-r2-b535n68_/pyc-dh8a6368
+```
+
+Full suite (worktree of 8c9e25d, 03:28:36 to 03:33:44 UTC, run beside mutant chunks A-C):
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-140-r2-b535n68_/pyc-dh8a6368 python3 -m pytest -q -p no:cacheprovider
+FAILED tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items
+1 failed, 1746 passed, 1 skipped in 306.90s (0:05:06)
+```
+These are the same counts as 05 (`1 failed, 1746 passed, 1 skipped`), with 1735 + 11 new ids. The one failure's listing names `I3 FAIL: 122, 140` and `LOOP LIMIT: 122`, with `INCOMPLETE: none` and `UNTRACKED CHANGE: none`. That is the known 122 line (RI-018) plus this item's own pending I3 round.
+
+Python >= 3.10 (items 027, 032): `python3.10` is not on PATH, and `python3.11` is. The compile test ran (not skipped):
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-140-r2-b535n68_/pyc-dh8a6368 python3 -m pytest -q -p no:cacheprovider -rs tests/test_safety.py::test_every_py_compiles_on_oldest_python
+1 passed in 0.21s
+```
+
+check_handoff (03 exists):
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-140-r2-b535n68_/pyc-dh8a6368 python3 scripts/check_handoff.py 140; echo "exit $?"
+sources count (unique URLs in 01-research.md): 13
+fact-check rows: 77
+totals line: 77 rows -> 63 as-is, 4 fixed, 10 removed
+PASS
+exit 0
+```
+
+Problem 6 measurement (cp07 vs the build on Python 3.11 and 3.13). I made scratch copies of scripts/ at 8c9e25d: `orig`, and `mut` with the cp07 line. The repo was not touched.
+```
+$ diff /tmp/scratch/i3-140-r2-b535n68_/cp07/orig/mutants.py /tmp/scratch/i3-140-r2-b535n68_/cp07/mut/mutants.py
+206c206
+<     if hard != resource.RLIM_INFINITY and hard < cap:
+---
+>     if hard > resource.RLIM_INFINITY and hard < cap:
+$ for v in orig mut; do for py in python3.11 python3; do echo "$v $py: $(PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-140-r2-b535n68_/pyc-dh8a6368 prlimit --as=18446744073709551614:18446744073709551614 $py -c "import sys,resource; sys.path.insert(0,'/tmp/scratch/i3-140-r2-b535n68_/cp07/$v'); import mutants; print(resource.getrlimit(resource.RLIMIT_AS)[1], repr(mutants._cap_problem(3072000000)))" 2>&1 | tail -1)"; done; done
+orig python3.11: -2 '--mem-cap 3072000000 is above the inherited hard limit -2'
+orig python3: 18446744073709551614 None
+mut python3.11: -2 None
+mut python3: 18446744073709551614 None
+```
+(`python3` is 3.13.18. `RLIM_INFINITY` is -1 on both.)
+
+Mutants: my own runner, six runs of 4 rows at 8c9e25d, `--paths tests/test_mutants.py`, default cap, no `ulimit`. The rows are:
+- the 5 survivors: rv19, rv25, rv29, cp07, S3;
+- the 14 rows that 04 round 2 expected to become KILLED: br04, br5, sp02, sp05, sp10, rr20, cc1, rv16, rv18, rv22, rv24, E1, T1, G1;
+- the request's guardrail rows a1m, C1, S1, M1;
+- my own probe X1 (Problem 7).
+
+The row texts are copied unchanged from I2's rows files, plus X1. The rows files are `/tmp/scratch/i3-140-r2-b535n68_/gen/chunk-A.json` to `chunk-F.json`. A-C ran in parallel from 03:28:55 to 03:36:12 UTC, and D-F from 03:36:20 to 03:43:34 UTC. 05's runs are quoted in prose only: 28 runs, each `BASE exit 0 | 109 ids | bf3e3bf0e54f`, with 111 rows, 106 KILLED and 5 SURVIVED.
+
+Chunk A (03:28:55 to 03:36:12 UTC):
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-140-r2-b535n68_/pyc-dh8a6368 python3 scripts/mutants.py --ref 8c9e25d --rows /tmp/scratch/i3-140-r2-b535n68_/gen/chunk-A.json --paths tests/test_mutants.py --scratch /tmp/scratch/i3-140-r2-b535n68_/mut-A --timeout 420; echo "mutants rc $?"
+SCRATCH created /tmp/scratch/i3-140-r2-b535n68_/mut-A
+REF 8c9e25d = 8c9e25d462cd50ea87018579a9a504ea81a3c8a4
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == 8c9e25d462cd:pyproject.toml
+FILE scripts/mutants.py sha256 6579cb115c90961af47b9251ffdd0ed25734016798855421ae840155895f7b3c == 8c9e25d462cd:scripts/mutants.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == 8c9e25d462cd:tests/conftest.py
+FILE tests/test_mutants.py sha256 69ef289c411ac57301829eda8f06e6b10dcc05448806a0a09d08cfb7fe694d42 == 8c9e25d462cd:tests/test_mutants.py
+CLEAN 0 lines
+SELECT tests/test_mutants.py
+ENV True /tmp/scratch/i3-140-r2-b535n68_/mut-A/tmpkx68ry2x/pyc-base-fzpk0_fq
+BASE exit 0 | 109 ids | 8c9e25d462cd | 109 passed, 0 skipped
+rv19 SURVIVED | 0 failed of 109 ids | ENV True /tmp/scratch/i3-140-r2-b535n68_/mut-A/tmpkx68ry2x/pyc-0-mc8ts8qc
+RESTORED scripts/mutants.py sha256 6579cb115c90
+rv25 SURVIVED | 0 failed of 109 ids | ENV True /tmp/scratch/i3-140-r2-b535n68_/mut-A/tmpkx68ry2x/pyc-1-m85k4lzm
+RESTORED scripts/mutants.py sha256 6579cb115c90
+rv29 SURVIVED | 0 failed of 109 ids | ENV True /tmp/scratch/i3-140-r2-b535n68_/mut-A/tmpkx68ry2x/pyc-2-x88591o4
+RESTORED scripts/mutants.py sha256 6579cb115c90
+cp07 SURVIVED | 0 failed of 109 ids | ENV True /tmp/scratch/i3-140-r2-b535n68_/mut-A/tmpkx68ry2x/pyc-3-lp870kne
+RESTORED scripts/mutants.py sha256 6579cb115c90
+ROWS 4
+mutants rc 0
+```
+
+Mutant base: 109 ids at 8c9e25d462cd
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | Failed |
+|---|---|---|---|---|
+| _row_verdict/cmp@+24.1:ge | rv19 | `rc == 1` -> `>=` (KILLED line) | SURVIVED | none |
+| _row_verdict/cmp@+26.1:ge | rv25 | `rc == 1` -> `>=` (failed-only line) | SURVIVED | none |
+| _row_verdict/cmp@+28.1:ge | rv29 | `rc == 1` -> `>=` (exit-1-0-failed line) | SURVIVED | none |
+| _cap_problem/cmp@+10.1:gt | cp07 | `hard != RLIM_INFINITY` -> `>` | SURVIVED | none |
+
+Chunk B (03:28:55 to 03:36:12 UTC):
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-140-r2-b535n68_/pyc-dh8a6368 python3 scripts/mutants.py --ref 8c9e25d --rows /tmp/scratch/i3-140-r2-b535n68_/gen/chunk-B.json --paths tests/test_mutants.py --scratch /tmp/scratch/i3-140-r2-b535n68_/mut-B --timeout 420; echo "mutants rc $?"
+SCRATCH created /tmp/scratch/i3-140-r2-b535n68_/mut-B
+REF 8c9e25d = 8c9e25d462cd50ea87018579a9a504ea81a3c8a4
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == 8c9e25d462cd:pyproject.toml
+FILE scripts/_mutants_rec.py sha256 d647be6d8911e7055eaf5c667d78383cc0417379c43fc2f089966ce083fe5c0c == 8c9e25d462cd:scripts/_mutants_rec.py
+FILE scripts/mutants.py sha256 6579cb115c90961af47b9251ffdd0ed25734016798855421ae840155895f7b3c == 8c9e25d462cd:scripts/mutants.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == 8c9e25d462cd:tests/conftest.py
+FILE tests/test_mutants.py sha256 69ef289c411ac57301829eda8f06e6b10dcc05448806a0a09d08cfb7fe694d42 == 8c9e25d462cd:tests/test_mutants.py
+CLEAN 0 lines
+SELECT tests/test_mutants.py
+ENV True /tmp/scratch/i3-140-r2-b535n68_/mut-B/tmpu5t0sypa/pyc-base-f68x835u
+BASE exit 0 | 109 ids | 8c9e25d462cd | 109 passed, 0 skipped
+S3 SURVIVED | 0 failed of 109 ids | ENV True /tmp/scratch/i3-140-r2-b535n68_/mut-B/tmpu5t0sypa/pyc-0-o3v03baf
+RESTORED scripts/mutants.py sha256 6579cb115c90
+X1 SURVIVED | 0 failed of 109 ids | ENV True /tmp/scratch/i3-140-r2-b535n68_/mut-B/tmpu5t0sypa/pyc-1-_hfq9szm
+RESTORED scripts/_mutants_rec.py sha256 d647be6d8911
+br04 KILLED | 1 failed of 109 ids | ENV True /tmp/scratch/i3-140-r2-b535n68_/mut-B/tmpu5t0sypa/pyc-2-i_7qmsu0
+    FAILED tests.test_mutants::test_base_record_verdict_sides[extra]
+RESTORED scripts/mutants.py sha256 6579cb115c90
+br5 KILLED | 7 failed of 109 ids | ENV True /tmp/scratch/i3-140-r2-b535n68_/mut-B/tmpu5t0sypa/pyc-3-5u_p2_a9
+    FAILED tests.test_mutants::test_6a_abort_shapes[i]
+    FAILED tests.test_mutants::test_6a_abort_shapes[ii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iii]
+    FAILED tests.test_mutants::test_base_record_verdict_sides[both]
+    FAILED tests.test_mutants::test_base_record_verdict_sides[extra]
+    FAILED tests.test_mutants::test_base_record_verdict_sides[missing]
+    FAILED tests.test_mutants::test_x_base_ids_differ_from_collection
+RESTORED scripts/mutants.py sha256 6579cb115c90
+ROWS 4
+mutants rc 0
+```
+
+Mutant base: 109 ids at 8c9e25d462cd
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | Failed |
+|---|---|---|---|---|
+| S3 | S3 | `mkdir(exist_ok=True)` -> `parents=True` | SURVIVED | none |
+| X1 | X1 | I3 probe (RI-002 shape): `_PATH = os.environ["MUTANTS_RECORD"]` -> `os.environ.get("MUTANTS_RECORD", os.devnull)` (scripts/_mutants_rec.py) | SURVIVED | none |
+| _base_record_verdict/opnd@+8.2:drop | br04 | drop `extra` | KILLED | test_base_record_verdict_sides[extra] |
+| br5 | br5 | _base_record_verdict EXTRA side: `set(base) - collected` -> `collected - set(base)` | KILLED | test_6a_abort_shapes[i], test_6a_abort_shapes[ii], test_6a_abort_shapes[iii], test_base_record_verdict_sides[both], test_base_record_verdict_sides[extra], test_base_record_verdict_sides[missing], test_x_base_ids_differ_from_collection |
+
+Chunk C (03:28:55 to 03:36:12 UTC):
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-140-r2-b535n68_/pyc-dh8a6368 python3 scripts/mutants.py --ref 8c9e25d --rows /tmp/scratch/i3-140-r2-b535n68_/gen/chunk-C.json --paths tests/test_mutants.py --scratch /tmp/scratch/i3-140-r2-b535n68_/mut-C --timeout 420; echo "mutants rc $?"
+SCRATCH created /tmp/scratch/i3-140-r2-b535n68_/mut-C
+REF 8c9e25d = 8c9e25d462cd50ea87018579a9a504ea81a3c8a4
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == 8c9e25d462cd:pyproject.toml
+FILE scripts/mutants.py sha256 6579cb115c90961af47b9251ffdd0ed25734016798855421ae840155895f7b3c == 8c9e25d462cd:scripts/mutants.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == 8c9e25d462cd:tests/conftest.py
+FILE tests/test_mutants.py sha256 69ef289c411ac57301829eda8f06e6b10dcc05448806a0a09d08cfb7fe694d42 == 8c9e25d462cd:tests/test_mutants.py
+CLEAN 0 lines
+SELECT tests/test_mutants.py
+ENV True /tmp/scratch/i3-140-r2-b535n68_/mut-C/tmpqask_kc7/pyc-base-qcqidr1u
+BASE exit 0 | 109 ids | 8c9e25d462cd | 109 passed, 0 skipped
+sp02 KILLED | 1 failed of 109 ids | ENV True /tmp/scratch/i3-140-r2-b535n68_/mut-C/tmpqask_kc7/pyc-0-5tl9jx4u
+    FAILED tests.test_mutants::test_o_setup_refusals[scratch_root]
+RESTORED scripts/mutants.py sha256 6579cb115c90
+sp05 KILLED | 1 failed of 109 ids | ENV True /tmp/scratch/i3-140-r2-b535n68_/mut-C/tmpqask_kc7/pyc-1-wsdx_cx1
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+RESTORED scripts/mutants.py sha256 6579cb115c90
+sp10 KILLED | 1 failed of 109 ids | ENV True /tmp/scratch/i3-140-r2-b535n68_/mut-C/tmpqask_kc7/pyc-2-7t23coyz
+    FAILED tests.test_mutants::test_scratch_existing_dir_used
+RESTORED scripts/mutants.py sha256 6579cb115c90
+rr20 KILLED | 1 failed of 109 ids | ENV True /tmp/scratch/i3-140-r2-b535n68_/mut-C/tmpqask_kc7/pyc-3-j8bo9vq0
+    FAILED tests.test_mutants::test_read_record_shapes
+RESTORED scripts/mutants.py sha256 6579cb115c90
+ROWS 4
+mutants rc 0
+```
+
+Mutant base: 109 ids at 8c9e25d462cd
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | Failed |
+|---|---|---|---|---|
+| _scratch_problem/opnd@+3.1:drop | sp02 | drop `path == repo` | KILLED | test_o_setup_refusals[scratch_root] |
+| _scratch_problem/cmp@+3.1:ge | sp05 | `path == repo` -> `>=` | KILLED | test_scratch_created[zzz] |
+| _scratch_problem/opnd@+5.2:drop | sp10 | drop `not path.is_dir()` | KILLED | test_scratch_existing_dir_used |
+| _read_record/opnd@+28.1:drop | rr20 | drop `not isinstance(collected[0], list)` | KILLED | test_read_record_shapes |
+
+Chunk D (03:36:20 to 03:43:34 UTC):
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-140-r2-b535n68_/pyc-dh8a6368 python3 scripts/mutants.py --ref 8c9e25d --rows /tmp/scratch/i3-140-r2-b535n68_/gen/chunk-D.json --paths tests/test_mutants.py --scratch /tmp/scratch/i3-140-r2-b535n68_/mut-D --timeout 420; echo "mutants rc $?"
+SCRATCH created /tmp/scratch/i3-140-r2-b535n68_/mut-D
+REF 8c9e25d = 8c9e25d462cd50ea87018579a9a504ea81a3c8a4
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == 8c9e25d462cd:pyproject.toml
+FILE scripts/mutants.py sha256 6579cb115c90961af47b9251ffdd0ed25734016798855421ae840155895f7b3c == 8c9e25d462cd:scripts/mutants.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == 8c9e25d462cd:tests/conftest.py
+FILE tests/test_mutants.py sha256 69ef289c411ac57301829eda8f06e6b10dcc05448806a0a09d08cfb7fe694d42 == 8c9e25d462cd:tests/test_mutants.py
+CLEAN 0 lines
+SELECT tests/test_mutants.py
+ENV True /tmp/scratch/i3-140-r2-b535n68_/mut-D/tmpxsp1qs8p/pyc-base-2a5i4756
+BASE exit 0 | 109 ids | 8c9e25d462cd | 109 passed, 0 skipped
+cc1 KILLED | 3 failed of 109 ids | ENV True /tmp/scratch/i3-140-r2-b535n68_/mut-D/tmpxsp1qs8p/pyc-0-9jxq4d0d
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[equal]
+    FAILED tests.test_mutants::test_cap_hard_limit_runs[infinity]
+    FAILED tests.test_mutants::test_o_setup_refusals[cap_hard_below]
+RESTORED scripts/mutants.py sha256 6579cb115c90
+rv16 KILLED | 1 failed of 109 ids | ENV True /tmp/scratch/i3-140-r2-b535n68_/mut-D/tmpxsp1qs8p/pyc-1-mi674kcf
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[k]
+RESTORED scripts/mutants.py sha256 6579cb115c90
+rv18 KILLED | 1 failed of 109 ids | ENV True /tmp/scratch/i3-140-r2-b535n68_/mut-D/tmpxsp1qs8p/pyc-2-mzu8bbb5
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[k]
+RESTORED scripts/mutants.py sha256 6579cb115c90
+rv22 KILLED | 2 failed of 109 ids | ENV True /tmp/scratch/i3-140-r2-b535n68_/mut-D/tmpxsp1qs8p/pyc-3-t4dj2tgt
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[k]
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[nb]
+RESTORED scripts/mutants.py sha256 6579cb115c90
+ROWS 4
+mutants rc 0
+```
+
+Mutant base: 109 ids at 8c9e25d462cd
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | Failed |
+|---|---|---|---|---|
+| cc1 | cc1 | _cap_problem other-call: `getrlimit(RLIMIT_AS)` -> `RLIMIT_DATA` | KILLED | test_cap_hard_limit_runs[equal], test_cap_hard_limit_runs[infinity], test_o_setup_refusals[cap_hard_below] |
+| _row_verdict/opnd@+24.1:drop | rv16 | drop `rc == 1` (KILLED line) | KILLED | test_row_exit_0_with_failed_is_error[k] |
+| _row_verdict/cmp@+24.1:le | rv18 | `rc == 1` -> `<=` (KILLED line) | KILLED | test_row_exit_0_with_failed_is_error[k] |
+| _row_verdict/opnd@+26.1:drop | rv22 | drop `rc == 1` (failed-only line) | KILLED | test_row_exit_0_with_failed_is_error[k], test_row_exit_0_with_failed_is_error[nb] |
+
+Chunk E (03:36:20 to 03:43:27 UTC):
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-140-r2-b535n68_/pyc-dh8a6368 python3 scripts/mutants.py --ref 8c9e25d --rows /tmp/scratch/i3-140-r2-b535n68_/gen/chunk-E.json --paths tests/test_mutants.py --scratch /tmp/scratch/i3-140-r2-b535n68_/mut-E --timeout 420; echo "mutants rc $?"
+SCRATCH created /tmp/scratch/i3-140-r2-b535n68_/mut-E
+REF 8c9e25d = 8c9e25d462cd50ea87018579a9a504ea81a3c8a4
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == 8c9e25d462cd:pyproject.toml
+FILE scripts/_mutants_rec.py sha256 d647be6d8911e7055eaf5c667d78383cc0417379c43fc2f089966ce083fe5c0c == 8c9e25d462cd:scripts/_mutants_rec.py
+FILE scripts/mutants.py sha256 6579cb115c90961af47b9251ffdd0ed25734016798855421ae840155895f7b3c == 8c9e25d462cd:scripts/mutants.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == 8c9e25d462cd:tests/conftest.py
+FILE tests/test_mutants.py sha256 69ef289c411ac57301829eda8f06e6b10dcc05448806a0a09d08cfb7fe694d42 == 8c9e25d462cd:tests/test_mutants.py
+CLEAN 0 lines
+SELECT tests/test_mutants.py
+ENV True /tmp/scratch/i3-140-r2-b535n68_/mut-E/tmp3ph9mn1c/pyc-base-xe4_ei97
+BASE exit 0 | 109 ids | 8c9e25d462cd | 109 passed, 0 skipped
+rv24 KILLED | 2 failed of 109 ids | ENV True /tmp/scratch/i3-140-r2-b535n68_/mut-E/tmp3ph9mn1c/pyc-0-tv4869u2
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[k]
+    FAILED tests.test_mutants::test_row_exit_0_with_failed_is_error[nb]
+RESTORED scripts/mutants.py sha256 6579cb115c90
+E1 KILLED | 1 failed of 109 ids | ENV True /tmp/scratch/i3-140-r2-b535n68_/mut-E/tmp3ph9mn1c/pyc-1-d9g39g2w
+    FAILED tests.test_mutants::test_m3_inherited_record_env_is_replaced
+RESTORED scripts/mutants.py sha256 6579cb115c90
+T1 KILLED | 2 failed of 109 ids | ENV True /tmp/scratch/i3-140-r2-b535n68_/mut-E/tmp3ph9mn1c/pyc-2-roxw2lid
+    FAILED tests.test_mutants::test_mem_teardown_phase
+    FAILED tests.test_mutants::test_plugin_record_path_fixed_at_configure
+RESTORED scripts/_mutants_rec.py sha256 d647be6d8911
+G1 KILLED | 1 failed of 109 ids | ENV True /tmp/scratch/i3-140-r2-b535n68_/mut-E/tmp3ph9mn1c/pyc-3-v3ex29d_
+    FAILED tests.test_mutants::test_plugin_record_path_fixed_at_configure
+RESTORED scripts/_mutants_rec.py sha256 d647be6d8911
+ROWS 4
+mutants rc 0
+```
+
+Mutant base: 109 ids at 8c9e25d462cd
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | Failed |
+|---|---|---|---|---|
+| _row_verdict/cmp@+26.1:le | rv24 | `rc == 1` -> `<=` (failed-only line) | KILLED | test_row_exit_0_with_failed_is_error[k], test_row_exit_0_with_failed_is_error[nb] |
+| E1 | E1 | `MUTANTS_RECORD` set with setdefault | KILLED | test_m3_inherited_record_env_is_replaced |
+| T1 | T1 | hook skips `call.when == "teardown"` | KILLED | test_mem_teardown_phase, test_plugin_record_path_fixed_at_configure |
+| G1 | G1 | `_write` reads `os.environ["MUTANTS_RECORD"]` again (`open(_PATH,` -> `open(os.environ[...],`) | KILLED | test_plugin_record_path_fixed_at_configure |
+
+Chunk F (03:36:20 to 03:43:27 UTC):
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-140-r2-b535n68_/pyc-dh8a6368 python3 scripts/mutants.py --ref 8c9e25d --rows /tmp/scratch/i3-140-r2-b535n68_/gen/chunk-F.json --paths tests/test_mutants.py --scratch /tmp/scratch/i3-140-r2-b535n68_/mut-F --timeout 420; echo "mutants rc $?"
+SCRATCH created /tmp/scratch/i3-140-r2-b535n68_/mut-F
+REF 8c9e25d = 8c9e25d462cd50ea87018579a9a504ea81a3c8a4
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == 8c9e25d462cd:pyproject.toml
+FILE scripts/mutants.py sha256 6579cb115c90961af47b9251ffdd0ed25734016798855421ae840155895f7b3c == 8c9e25d462cd:scripts/mutants.py
+FILE tests/conftest.py sha256 e6ac8879aca22cc00d15b76e6851a85c6dcf099fdb7af71d5171236885a49249 == 8c9e25d462cd:tests/conftest.py
+FILE tests/test_mutants.py sha256 69ef289c411ac57301829eda8f06e6b10dcc05448806a0a09d08cfb7fe694d42 == 8c9e25d462cd:tests/test_mutants.py
+CLEAN 0 lines
+SELECT tests/test_mutants.py
+ENV True /tmp/scratch/i3-140-r2-b535n68_/mut-F/tmp1w3qgjvm/pyc-base-opwglxw8
+BASE exit 0 | 109 ids | 8c9e25d462cd | 109 passed, 0 skipped
+a1m KILLED | 2 failed of 109 ids | ENV True /tmp/scratch/i3-140-r2-b535n68_/mut-F/tmp1w3qgjvm/pyc-0-it_i94al
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3]
+    FAILED tests.test_mutants::test_g3_row_only_adds_ids_is_ids_changed[g3f]
+RESTORED scripts/mutants.py sha256 6579cb115c90
+C1 KILLED | 7 failed of 109 ids | ENV True /tmp/scratch/i3-140-r2-b535n68_/mut-F/tmp1w3qgjvm/pyc-1-f3526x6x
+    FAILED tests.test_mutants::test_6a_abort_shapes[i]
+    FAILED tests.test_mutants::test_6a_abort_shapes[ii]
+    FAILED tests.test_mutants::test_6a_abort_shapes[iii]
+    FAILED tests.test_mutants::test_base_record_verdict_sides[both]
+    FAILED tests.test_mutants::test_base_record_verdict_sides[extra]
+    FAILED tests.test_mutants::test_base_record_verdict_sides[missing]
+    FAILED tests.test_mutants::test_x_base_ids_differ_from_collection
+RESTORED scripts/mutants.py sha256 6579cb115c90
+S1 KILLED | 3 failed of 109 ids | ENV True /tmp/scratch/i3-140-r2-b535n68_/mut-F/tmp1w3qgjvm/pyc-2-kocse2fy
+    FAILED tests.test_mutants::test_scratch_created[new]
+    FAILED tests.test_mutants::test_scratch_created[zzz]
+    FAILED tests.test_mutants::test_scratch_existing_dir_used
+RESTORED scripts/mutants.py sha256 6579cb115c90
+M1 KILLED | 3 failed of 109 ids | ENV True /tmp/scratch/i3-140-r2-b535n68_/mut-F/tmp1w3qgjvm/pyc-3-s0zczdv4
+    FAILED tests.test_mutants::test_mem_row_is_error_not_killed
+    FAILED tests.test_mutants::test_mem_setup_phase
+    FAILED tests.test_mutants::test_mem_teardown_phase
+RESTORED scripts/mutants.py sha256 6579cb115c90
+ROWS 4
+mutants rc 0
+```
+
+Mutant base: 109 ids at 8c9e25d462cd
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | Failed |
+|---|---|---|---|---|
+| a1m | a1m | `if set(results) != set(base):` -> `if set(base) - set(results):` (132 A1 a1m) | KILLED | test_g3_row_only_adds_ids_is_ids_changed[g3], test_g3_row_only_adds_ids_is_ids_changed[g3f] |
+| C1 | C1 | collection compare disabled (`if missing or extra:` -> `if False:`) | KILLED | test_6a_abort_shapes[i], test_6a_abort_shapes[ii], test_6a_abort_shapes[iii], test_base_record_verdict_sides[both], test_base_record_verdict_sides[extra], test_base_record_verdict_sides[missing], test_x_base_ids_differ_from_collection |
+| S1 | S1 | mkdir dropped, the old `is not a directory` refusal restored (_make_scratch) | KILLED | test_scratch_created[new], test_scratch_created[zzz], test_scratch_existing_dir_used |
+| M1 | M1 | memory branch dropped (`if memory:` -> `if False:`) | KILLED | test_mem_row_is_error_not_killed, test_mem_setup_phase, test_mem_teardown_phase |
+
+Results: 24 rows in 6 runs. Every BASE is `109 ids`, and every run exited 0. 18 KILLED and 6 SURVIVED (rv19, rv25, rv29, cp07, S3, X1). On the 23 rows that 05 also ran, the outcome and the failed ids equal 05's. The survivors:
+- rv19, rv25, rv29 and S3 are equivalent for the reasons checked above.
+- cp07 is not equivalent (Problem 6).
+- X1 is unpinned (Problem 7).
+
+The bug guardrails still catch the original errors at 8c9e25d: a1m (132 A1 F1), C1 (131 I3 hook/setup abort), S1 (132 A1 F2 missing --scratch) and M1 (139 memory) are all KILLED above. The request's "a row hitting the memory cap is ERROR, not KILLED" now holds for setup, call and teardown (M1 also fails test_mem_teardown_phase).
+
+RI-002 (default put back, scratch worktree via the runner, never the repo): X1 above. A missing MUTANTS_RECORD defaulted to os.devnull fails 0 of 109 tests (Problem 7). Round 1's probe on `_base_record_verdict` (1 failed) is on a line that did not change.
+
+RI-001 (feasibility): round 2 adds no filter, window or limit rule. The default cap's numbers are unchanged: 03 "8 of 8", plus full-suite BASE 2 of 2 (05 r1 Check 5, my round 1 6b). My full suite above ran under no outer cap and is not a cap measurement. Problem 6 is about reading the inherited limit, not about the default's value.
+
+Compound checks (04): conjuncts.py `--check` on 05, re-run by me, whole output. All six exit 0. The cp07 key counts as covered only through the `equivalent:` line that Problem 6 disputes:
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-140-r2-b535n68_/pyc-dh8a6368 python3 scripts/conjuncts.py scripts/mutants.py _row_verdict --check work/140/05-build-report.md; echo "exit $?"
+_row_verdict/test@+4.1:negate timed_out
+_row_verdict/test@+7.1:negate memory
+_row_verdict/cmp@+9.1:in rc not in (0, 1)
+_row_verdict/cmp@+11.1:is-not results is None
+_row_verdict/cmp@+13.1:is-not record is None
+_row_verdict/test@+16.1:negate errors
+_row_verdict/cmp@+18.1:eq set(results) != set(base)
+_row_verdict/cmp@+18.1:lt set(results) != set(base)
+_row_verdict/cmp@+18.1:gt set(results) != set(base)
+_row_verdict/and@+23.1:swap s == "failed" and base[(c, n)] == "passed"
+_row_verdict/opnd@+23.1:drop s == "failed"
+_row_verdict/cmp@+23.1:ne s == "failed"
+_row_verdict/opnd@+23.2:drop base[(c, n)] == "passed"
+_row_verdict/cmp@+23.2:ne base[(c, n)] == "passed"
+_row_verdict/and@+24.1:swap rc == 1 and k
+_row_verdict/opnd@+24.1:drop rc == 1
+_row_verdict/cmp@+24.1:ne rc == 1
+_row_verdict/cmp@+24.1:le rc == 1
+_row_verdict/cmp@+24.1:ge rc == 1
+_row_verdict/opnd@+24.2:drop k
+_row_verdict/and@+26.1:swap rc == 1 and failed
+_row_verdict/opnd@+26.1:drop rc == 1
+_row_verdict/cmp@+26.1:ne rc == 1
+_row_verdict/cmp@+26.1:le rc == 1
+_row_verdict/cmp@+26.1:ge rc == 1
+_row_verdict/opnd@+26.2:drop failed
+_row_verdict/cmp@+28.1:ne rc == 1
+_row_verdict/cmp@+28.1:le rc == 1
+_row_verdict/cmp@+28.1:ge rc == 1
+_row_verdict/not@+30.1:drop not failed
+NOT LISTED other-call 17
+NOT LISTED subscript 2
+NOT LISTED binop 2
+NOT LISTED augassign 0
+NOT LISTED int-constant 5
+CONJUNCTS 30
+CHECK 30 of 30 listed covered, 0 missing, 0 unknown
+exit 0
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-140-r2-b535n68_/pyc-dh8a6368 python3 scripts/conjuncts.py scripts/mutants.py _base_record_verdict --check work/140/05-build-report.md; echo "exit $?"
+_base_record_verdict/cmp@+3.1:is-not record is None
+_base_record_verdict/or@+8.1:swap missing or extra
+_base_record_verdict/opnd@+8.1:drop missing
+_base_record_verdict/opnd@+8.2:drop extra
+NOT LISTED other-call 7
+NOT LISTED subscript 1
+NOT LISTED binop 3
+NOT LISTED augassign 0
+NOT LISTED int-constant 0
+CONJUNCTS 4
+CHECK 4 of 4 listed covered, 0 missing, 0 unknown
+exit 0
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-140-r2-b535n68_/pyc-dh8a6368 python3 scripts/conjuncts.py scripts/mutants.py _scratch_problem --check work/140/05-build-report.md; echo "exit $?"
+_scratch_problem/or@+3.1:swap path == repo or repo in path.parents
+_scratch_problem/opnd@+3.1:drop path == repo
+_scratch_problem/cmp@+3.1:ne path == repo
+_scratch_problem/cmp@+3.1:le path == repo
+_scratch_problem/cmp@+3.1:ge path == repo
+_scratch_problem/opnd@+3.2:drop repo in path.parents
+_scratch_problem/cmp@+3.2:not-in repo in path.parents
+_scratch_problem/and@+5.1:swap path.exists() and not path.is_dir()
+_scratch_problem/opnd@+5.1:drop path.exists()
+_scratch_problem/opnd@+5.2:drop not path.is_dir()
+_scratch_problem/not@+5.1:drop not path.is_dir()
+_scratch_problem/not@+7.1:drop not path.parent.is_dir()
+NOT LISTED other-call 5
+NOT LISTED subscript 0
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 0
+CONJUNCTS 12
+CHECK 12 of 12 listed covered, 0 missing, 0 unknown
+exit 0
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-140-r2-b535n68_/pyc-dh8a6368 python3 scripts/conjuncts.py scripts/mutants.py _cap_problem --check work/140/05-build-report.md; echo "exit $?"
+_cap_problem/cmp@+3.1:lt cap <= 0
+_cap_problem/cmp@+3.1:gt cap <= 0
+_cap_problem/and@+10.1:swap hard != resource.RLIM_INFINITY and hard < cap
+_cap_problem/opnd@+10.1:drop hard != resource.RLIM_INFINITY
+_cap_problem/cmp@+10.1:eq hard != resource.RLIM_INFINITY
+_cap_problem/cmp@+10.1:lt hard != resource.RLIM_INFINITY
+_cap_problem/cmp@+10.1:gt hard != resource.RLIM_INFINITY
+_cap_problem/opnd@+10.2:drop hard < cap
+_cap_problem/cmp@+10.2:le hard < cap
+_cap_problem/cmp@+10.2:ge hard < cap
+NOT LISTED other-call 2
+NOT LISTED subscript 0
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 1
+CONJUNCTS 10
+CHECK 10 of 10 listed covered, 0 missing, 0 unknown
+exit 0
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-140-r2-b535n68_/pyc-dh8a6368 python3 scripts/conjuncts.py scripts/mutants.py _read_record --check work/140/05-build-report.md; echo "exit $?"
+_read_record/not@+14.1:drop not isinstance(obj, dict)
+_read_record/cmp@+16.1:not-in "start" in obj
+_read_record/cmp@+18.1:not-in "collected" in obj
+_read_record/cmp@+20.1:not-in "memory" in obj
+_read_record/or@+21.1:swap not isinstance(obj["memory"], str) or not isinstance(obj.get("when"), str)
+_read_record/opnd@+21.1:drop not isinstance(obj["memory"], str)
+_read_record/not@+21.1:drop not isinstance(obj["memory"], str)
+_read_record/opnd@+21.2:drop not isinstance(obj.get("when"), str)
+_read_record/not@+21.2:drop not isinstance(obj.get("when"), str)
+_read_record/or@+26.1:swap starts != 1 or len(collected) != 1
+_read_record/opnd@+26.1:drop starts != 1
+_read_record/cmp@+26.1:eq starts != 1
+_read_record/cmp@+26.1:lt starts != 1
+_read_record/cmp@+26.1:gt starts != 1
+_read_record/opnd@+26.2:drop len(collected) != 1
+_read_record/cmp@+26.2:eq len(collected) != 1
+_read_record/cmp@+26.2:lt len(collected) != 1
+_read_record/cmp@+26.2:gt len(collected) != 1
+_read_record/or@+28.1:swap not isinstance(collected[0], list) or not all(isinstance(n, str) for n in collected[0])
+_read_record/opnd@+28.1:drop not isinstance(collected[0], list)
+_read_record/not@+28.1:drop not isinstance(collected[0], list)
+_read_record/opnd@+28.2:drop not all(isinstance(n, str) for n in collected[0])
+_read_record/not@+28.2:drop not all(isinstance(n, str) for n in collected[0])
+NOT LISTED other-call 14
+NOT LISTED subscript 7
+NOT LISTED binop 0
+NOT LISTED augassign 1
+NOT LISTED int-constant 7
+CONJUNCTS 23
+CHECK 23 of 23 listed covered, 0 missing, 0 unknown
+exit 0
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-140-r2-b535n68_/pyc-dh8a6368 python3 scripts/conjuncts.py scripts/_mutants_rec.py pytest_runtest_makereport --check work/140/05-build-report.md; echo "exit $?"
+pytest_runtest_makereport/and@+2.1:swap call.excinfo is not None and isinstance(call.excinfo.value, MemoryError)
+pytest_runtest_makereport/opnd@+2.1:drop call.excinfo is not None
+pytest_runtest_makereport/cmp@+2.1:is call.excinfo is not None
+pytest_runtest_makereport/opnd@+2.2:drop isinstance(call.excinfo.value, MemoryError)
+NOT LISTED other-call 2
+NOT LISTED subscript 0
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 0
+CONJUNCTS 4
+CHECK 4 of 4 listed covered, 0 missing, 0 unknown
+exit 0
+```
+conjuncts.py `--check` on this 06, run after this file was written, whole output. This round re-runs the survivors and a sample of the newly KILLED rows (24 rows), not every key, so a check that exits 1 here lists the keys I did not re-run. 05 holds the full key coverage, and its six checks exit 0 above.
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-140-r2-b535n68_/pyc-dh8a6368 python3 scripts/conjuncts.py scripts/mutants.py _row_verdict --check /home/claude/cover-calls/work/140/06-verification.md; echo "exit $?"
+_row_verdict/test@+4.1:negate timed_out
+_row_verdict/test@+7.1:negate memory
+_row_verdict/cmp@+9.1:in rc not in (0, 1)
+_row_verdict/cmp@+11.1:is-not results is None
+_row_verdict/cmp@+13.1:is-not record is None
+_row_verdict/test@+16.1:negate errors
+_row_verdict/cmp@+18.1:eq set(results) != set(base)
+_row_verdict/cmp@+18.1:lt set(results) != set(base)
+_row_verdict/cmp@+18.1:gt set(results) != set(base)
+_row_verdict/and@+23.1:swap s == "failed" and base[(c, n)] == "passed"
+_row_verdict/opnd@+23.1:drop s == "failed"
+_row_verdict/cmp@+23.1:ne s == "failed"
+_row_verdict/opnd@+23.2:drop base[(c, n)] == "passed"
+_row_verdict/cmp@+23.2:ne base[(c, n)] == "passed"
+_row_verdict/and@+24.1:swap rc == 1 and k
+_row_verdict/opnd@+24.1:drop rc == 1
+_row_verdict/cmp@+24.1:ne rc == 1
+_row_verdict/cmp@+24.1:le rc == 1
+_row_verdict/cmp@+24.1:ge rc == 1
+_row_verdict/opnd@+24.2:drop k
+_row_verdict/and@+26.1:swap rc == 1 and failed
+_row_verdict/opnd@+26.1:drop rc == 1
+_row_verdict/cmp@+26.1:ne rc == 1
+_row_verdict/cmp@+26.1:le rc == 1
+_row_verdict/cmp@+26.1:ge rc == 1
+_row_verdict/opnd@+26.2:drop failed
+_row_verdict/cmp@+28.1:ne rc == 1
+_row_verdict/cmp@+28.1:le rc == 1
+_row_verdict/cmp@+28.1:ge rc == 1
+_row_verdict/not@+30.1:drop not failed
+NOT LISTED other-call 17
+NOT LISTED subscript 2
+NOT LISTED binop 2
+NOT LISTED augassign 0
+NOT LISTED int-constant 5
+CONJUNCTS 30
+MISSING _row_verdict/test@+4.1:negate
+MISSING _row_verdict/test@+7.1:negate
+MISSING _row_verdict/cmp@+9.1:in
+MISSING _row_verdict/cmp@+11.1:is-not
+MISSING _row_verdict/cmp@+13.1:is-not
+MISSING _row_verdict/test@+16.1:negate
+MISSING _row_verdict/cmp@+18.1:eq
+MISSING _row_verdict/cmp@+18.1:lt
+MISSING _row_verdict/cmp@+18.1:gt
+MISSING _row_verdict/and@+23.1:swap
+MISSING _row_verdict/opnd@+23.1:drop
+MISSING _row_verdict/cmp@+23.1:ne
+MISSING _row_verdict/opnd@+23.2:drop
+MISSING _row_verdict/cmp@+23.2:ne
+MISSING _row_verdict/and@+24.1:swap
+MISSING _row_verdict/cmp@+24.1:ne
+MISSING _row_verdict/opnd@+24.2:drop
+MISSING _row_verdict/and@+26.1:swap
+MISSING _row_verdict/cmp@+26.1:ne
+MISSING _row_verdict/opnd@+26.2:drop
+MISSING _row_verdict/cmp@+28.1:ne
+MISSING _row_verdict/cmp@+28.1:le
+MISSING _row_verdict/not@+30.1:drop
+CHECK 7 of 30 listed covered, 23 missing, 0 unknown
+exit 1
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-140-r2-b535n68_/pyc-dh8a6368 python3 scripts/conjuncts.py scripts/mutants.py _base_record_verdict --check /home/claude/cover-calls/work/140/06-verification.md; echo "exit $?"
+_base_record_verdict/cmp@+3.1:is-not record is None
+_base_record_verdict/or@+8.1:swap missing or extra
+_base_record_verdict/opnd@+8.1:drop missing
+_base_record_verdict/opnd@+8.2:drop extra
+NOT LISTED other-call 7
+NOT LISTED subscript 1
+NOT LISTED binop 3
+NOT LISTED augassign 0
+NOT LISTED int-constant 0
+CONJUNCTS 4
+MISSING _base_record_verdict/cmp@+3.1:is-not
+MISSING _base_record_verdict/or@+8.1:swap
+MISSING _base_record_verdict/opnd@+8.1:drop
+CHECK 1 of 4 listed covered, 3 missing, 0 unknown
+exit 1
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-140-r2-b535n68_/pyc-dh8a6368 python3 scripts/conjuncts.py scripts/mutants.py _scratch_problem --check /home/claude/cover-calls/work/140/06-verification.md; echo "exit $?"
+_scratch_problem/or@+3.1:swap path == repo or repo in path.parents
+_scratch_problem/opnd@+3.1:drop path == repo
+_scratch_problem/cmp@+3.1:ne path == repo
+_scratch_problem/cmp@+3.1:le path == repo
+_scratch_problem/cmp@+3.1:ge path == repo
+_scratch_problem/opnd@+3.2:drop repo in path.parents
+_scratch_problem/cmp@+3.2:not-in repo in path.parents
+_scratch_problem/and@+5.1:swap path.exists() and not path.is_dir()
+_scratch_problem/opnd@+5.1:drop path.exists()
+_scratch_problem/opnd@+5.2:drop not path.is_dir()
+_scratch_problem/not@+5.1:drop not path.is_dir()
+_scratch_problem/not@+7.1:drop not path.parent.is_dir()
+NOT LISTED other-call 5
+NOT LISTED subscript 0
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 0
+CONJUNCTS 12
+MISSING _scratch_problem/or@+3.1:swap
+MISSING _scratch_problem/cmp@+3.1:ne
+MISSING _scratch_problem/cmp@+3.1:le
+MISSING _scratch_problem/opnd@+3.2:drop
+MISSING _scratch_problem/cmp@+3.2:not-in
+MISSING _scratch_problem/and@+5.1:swap
+MISSING _scratch_problem/opnd@+5.1:drop
+MISSING _scratch_problem/not@+5.1:drop
+MISSING _scratch_problem/not@+7.1:drop
+CHECK 3 of 12 listed covered, 9 missing, 0 unknown
+exit 1
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-140-r2-b535n68_/pyc-dh8a6368 python3 scripts/conjuncts.py scripts/mutants.py _cap_problem --check /home/claude/cover-calls/work/140/06-verification.md; echo "exit $?"
+_cap_problem/cmp@+3.1:lt cap <= 0
+_cap_problem/cmp@+3.1:gt cap <= 0
+_cap_problem/and@+10.1:swap hard != resource.RLIM_INFINITY and hard < cap
+_cap_problem/opnd@+10.1:drop hard != resource.RLIM_INFINITY
+_cap_problem/cmp@+10.1:eq hard != resource.RLIM_INFINITY
+_cap_problem/cmp@+10.1:lt hard != resource.RLIM_INFINITY
+_cap_problem/cmp@+10.1:gt hard != resource.RLIM_INFINITY
+_cap_problem/opnd@+10.2:drop hard < cap
+_cap_problem/cmp@+10.2:le hard < cap
+_cap_problem/cmp@+10.2:ge hard < cap
+NOT LISTED other-call 2
+NOT LISTED subscript 0
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 1
+CONJUNCTS 10
+MISSING _cap_problem/cmp@+3.1:lt
+MISSING _cap_problem/cmp@+3.1:gt
+MISSING _cap_problem/and@+10.1:swap
+MISSING _cap_problem/opnd@+10.1:drop
+MISSING _cap_problem/cmp@+10.1:eq
+MISSING _cap_problem/cmp@+10.1:lt
+MISSING _cap_problem/opnd@+10.2:drop
+MISSING _cap_problem/cmp@+10.2:le
+MISSING _cap_problem/cmp@+10.2:ge
+CHECK 1 of 10 listed covered, 9 missing, 0 unknown
+exit 1
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-140-r2-b535n68_/pyc-dh8a6368 python3 scripts/conjuncts.py scripts/mutants.py _read_record --check /home/claude/cover-calls/work/140/06-verification.md; echo "exit $?"
+_read_record/not@+14.1:drop not isinstance(obj, dict)
+_read_record/cmp@+16.1:not-in "start" in obj
+_read_record/cmp@+18.1:not-in "collected" in obj
+_read_record/cmp@+20.1:not-in "memory" in obj
+_read_record/or@+21.1:swap not isinstance(obj["memory"], str) or not isinstance(obj.get("when"), str)
+_read_record/opnd@+21.1:drop not isinstance(obj["memory"], str)
+_read_record/not@+21.1:drop not isinstance(obj["memory"], str)
+_read_record/opnd@+21.2:drop not isinstance(obj.get("when"), str)
+_read_record/not@+21.2:drop not isinstance(obj.get("when"), str)
+_read_record/or@+26.1:swap starts != 1 or len(collected) != 1
+_read_record/opnd@+26.1:drop starts != 1
+_read_record/cmp@+26.1:eq starts != 1
+_read_record/cmp@+26.1:lt starts != 1
+_read_record/cmp@+26.1:gt starts != 1
+_read_record/opnd@+26.2:drop len(collected) != 1
+_read_record/cmp@+26.2:eq len(collected) != 1
+_read_record/cmp@+26.2:lt len(collected) != 1
+_read_record/cmp@+26.2:gt len(collected) != 1
+_read_record/or@+28.1:swap not isinstance(collected[0], list) or not all(isinstance(n, str) for n in collected[0])
+_read_record/opnd@+28.1:drop not isinstance(collected[0], list)
+_read_record/not@+28.1:drop not isinstance(collected[0], list)
+_read_record/opnd@+28.2:drop not all(isinstance(n, str) for n in collected[0])
+_read_record/not@+28.2:drop not all(isinstance(n, str) for n in collected[0])
+NOT LISTED other-call 14
+NOT LISTED subscript 7
+NOT LISTED binop 0
+NOT LISTED augassign 1
+NOT LISTED int-constant 7
+CONJUNCTS 23
+MISSING _read_record/not@+14.1:drop
+MISSING _read_record/cmp@+16.1:not-in
+MISSING _read_record/cmp@+18.1:not-in
+MISSING _read_record/cmp@+20.1:not-in
+MISSING _read_record/or@+21.1:swap
+MISSING _read_record/opnd@+21.1:drop
+MISSING _read_record/not@+21.1:drop
+MISSING _read_record/opnd@+21.2:drop
+MISSING _read_record/not@+21.2:drop
+MISSING _read_record/or@+26.1:swap
+MISSING _read_record/opnd@+26.1:drop
+MISSING _read_record/cmp@+26.1:eq
+MISSING _read_record/cmp@+26.1:lt
+MISSING _read_record/cmp@+26.1:gt
+MISSING _read_record/opnd@+26.2:drop
+MISSING _read_record/cmp@+26.2:eq
+MISSING _read_record/cmp@+26.2:lt
+MISSING _read_record/cmp@+26.2:gt
+MISSING _read_record/or@+28.1:swap
+MISSING _read_record/not@+28.1:drop
+MISSING _read_record/opnd@+28.2:drop
+MISSING _read_record/not@+28.2:drop
+CHECK 1 of 23 listed covered, 22 missing, 0 unknown
+exit 1
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i3-140-r2-b535n68_/pyc-dh8a6368 python3 scripts/conjuncts.py scripts/_mutants_rec.py pytest_runtest_makereport --check /home/claude/cover-calls/work/140/06-verification.md; echo "exit $?"
+pytest_runtest_makereport/and@+2.1:swap call.excinfo is not None and isinstance(call.excinfo.value, MemoryError)
+pytest_runtest_makereport/opnd@+2.1:drop call.excinfo is not None
+pytest_runtest_makereport/cmp@+2.1:is call.excinfo is not None
+pytest_runtest_makereport/opnd@+2.2:drop isinstance(call.excinfo.value, MemoryError)
+NOT LISTED other-call 2
+NOT LISTED subscript 0
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 0
+CONJUNCTS 4
+MISSING pytest_runtest_makereport/and@+2.1:swap
+MISSING pytest_runtest_makereport/opnd@+2.1:drop
+MISSING pytest_runtest_makereport/cmp@+2.1:is
+MISSING pytest_runtest_makereport/opnd@+2.2:drop
+CHECK 0 of 4 listed covered, 4 missing, 0 unknown
+exit 1
+```
+
+## Real-data effect (round 2)
+not required (`git diff --stat dac02f1 8c9e25d -- ccbot config` is empty; `git diff --stat ec5dd97 bf3e3bf` lists scripts/_mutants_rec.py, scripts/mutants.py, tests/test_mutants.py and work/ and logs/ files only; no TRIGGER file or TRIGGER_DIRS path)
+
+## Recurring issues checked (round 2)
+Recurring issues checked: RI-001, RI-014, RI-016, RI-017 (also RI-002, RI-006, RI-007, RI-008, RI-009, RI-012, RI-015, RI-018)
+- RI-001 (ESCALATED): no new filter or limit rule. The cap's dated counts are unchanged (above). The one "always"-type claim checked is cp07's "a real getrlimit returns -1 or a non-negative int", and it fails on 3.11 (Problem 6).
+- RI-014 (OPEN): every new test builds its own fixture repo or is a unit test. My runs use a detached worktree, and no result depends on clone depth.
+- RI-016 (OPEN): every 140-line survivor I named in round 1 is now KILLED through the runner (br04, sp02, sp05, sp10, rr20, cc1, T1), and so are E1, G1 and br5. Two gaps remain of the same kind: an equivalent reason that does not hold for every input (cp07, Problem 6) and an unpinned fail-closed claim (X1, Problem 7). This is why the verdict is FAIL.
+- RI-017 (OPEN): this round adds no HTML comment to this file.
+- Also:
+  - RI-002: the X1 probe above.
+  - RI-006: every `Mutant base:` / `Mutant rows:` line is generated from the runner's fenced BASE/ROWS lines by a script, not typed.
+  - RI-007: nothing committed except this 06 and my log line via commit_step.py.
+  - RI-008: the 3.11 compile test ran, and the 3.11 measurement found Problem 6.
+  - RI-009: everything is under my mkdtemp dir, with the worktree inside it, and no git stash. I2's scratch dir was only read, to copy row texts.
+  - RI-012: no text matching added.
+  - RI-015: both variables on every run, with `True <dir>` pasted.
+  - RI-018: the only suite failure is the known 122 line plus this item's pending round.
+
+## Pipeline line (round 2)
+check_pipeline line: `140: I3 FAIL (FULL; sent back to I1 I2, needs a later PASS round in 06 (item 071))`
+
+Run after this 06 and my `--log` line were written (`03:45 | I3 | 140 | FAIL | sent to audit: no`). check_pipeline exits 1, with `I3 FAIL: 122, 140`, `INCOMPLETE: none`, `UNTRACKED CHANGE: none`, `UNCOMMITTED STEP: none`, `STASH: none` and `SKIPPED: none`. That is expected in a FAIL round.
+
+## Sent back / sent to Audit (round 2)
+FAIL, round 2. No 07.
+- To I1 (revise 04):
+  - Problem 6: cp07 is not equivalent on Python 3.11 (measured). Either treat any negative hard limit as unlimited, with a fake-getrlimit `(1, -2)` fixture that runs (my preference), or pin the refusal with a fixture. Then drop the `equivalent: _cap_problem/cmp@+10.1:gt` line, or give it a reason that holds on 3.10/3.11.
+  - Problem 7: add an F9 leg (MUTANTS_RECORD unset -> `pytest_configure(None)` raises KeyError and writes no file) that kills X1, or withdraw the "F9 pins this" claim from 04 R2-C2 and 05's RI-002 line.
+- To I2 (rebuild): Problem 8. Build the revised 04. Re-run cp07, the keys of any changed `_cap_problem` line and X1 through scripts/mutants.py at the new sha. Keep the full key table in the last `## Test output` section, so that `conjuncts.py --check` on 05 still exits 0.
+- Everything else in round 2 is verified and needs no change: F1-F9, the autouse fixture, the plugin path read once, c4b dropped, S3/rv19/rv25/rv29 equivalent, E1/T1/G1 KILLED, the suite at 1746 passed.
