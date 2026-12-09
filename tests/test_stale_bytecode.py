@@ -7,12 +7,17 @@ read, test_m passes (exit 0) and `import m` prints 1, a false survivor. With PYT
 PYTHONPYCACHEPREFIX=<new empty dir> the in-tree pyc is ignored: exit 1 (mutant killed), prints 2, nothing written.
 Item 137: the conftest `no_child_bytecode` fixture gives test children PYTHONDONTWRITEBYTECODE=1; pinned below
 without the outer env."""
+import ast
+import itertools
 import os
 import re
+import shutil
 import subprocess
 import sys
 
-from conftest import REPO
+import pytest
+
+from conftest import REPO, child_env
 
 STRIP = ("PYTHONDONTWRITEBYTECODE", "PYTHONPYCACHEPREFIX", "PYTEST_ADDOPTS", "PYTHONSAFEPATH")
 
@@ -106,3 +111,285 @@ def test_conftest_sets_no_bytecode_without_outer_env(tmp_path):
     assert r.returncode == 0, r.stdout + r.stderr
     last = [ln for ln in r.stdout.splitlines() if ln.strip()][-1]
     assert re.fullmatch(r"1 passed in [0-9.]+s", last), r.stdout + r.stderr
+
+
+# Item 141 (RI-015): static check of wider-scoped fixtures. Names matched on a call's last name, any receiver.
+ENV_SPAWNS = ("run", "Popen", "call", "check_call", "check_output", "create_subprocess_exec",
+              "create_subprocess_shell")
+ALWAYS_SPAWNS = ("system", "popen", "spawn", "getoutput", "getstatusoutput", "execl", "execle", "execlp",
+                 "execlpe", "execv", "execve", "execvp", "execvpe", "spawnl", "spawnle", "spawnlp", "spawnlpe",
+                 "spawnv", "spawnve", "spawnvp", "spawnvpe", "posix_spawn", "posix_spawnp")
+PY_FLAGS = frozenset("bBdEhiIOPqRsStuvVx?")   # CPython getopt.c SHORT_OPTS letters that take no value
+ISOLATE = frozenset("IE")
+
+
+def _fixture_scope(dec):
+    """None (not a `fixture` / `<x>.fixture` decorator), "function" or "wider" for one decorator (item 141)."""
+    call = dec if isinstance(dec, ast.Call) else None
+    f = dec.func if call else dec
+    name = f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", None)
+    if name != "fixture":
+        return None
+    if call is None:
+        return "function"
+    if call.args:
+        return "wider"
+    for kw in call.keywords:
+        if kw.arg is None:
+            return "wider"
+        if kw.arg == "scope":
+            return "function" if isinstance(kw.value, ast.Constant) and kw.value.value == "function" else "wider"
+    return "function"
+
+
+def _child_env_call(node):
+    """True for a call of the bare name child_env (tests/conftest.py), the one accepted env= value (item 141)."""
+    return isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "child_env"
+
+
+def _isolating(node):
+    """True for a str literal Python reads as an option cluster holding I or E: -I, -E, -IB, -Ec (item 141)."""
+    s = node.value if isinstance(node, ast.Constant) and isinstance(node.value, str) else ""
+    return s[:1] == "-" and bool(ISOLATE & set(itertools.takewhile(PY_FLAGS.__contains__, s[1:])))
+
+
+def _spawn_problem(call):
+    """None, or why one call in a wider fixture may start a child that writes bytecode (item 141)."""
+    f = call.func
+    name = f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", None)
+    if name in ALWAYS_SPAWNS:
+        return "spawn with no env= parameter"
+    if name not in ENV_SPAWNS:
+        return None
+    env = [kw.value for kw in call.keywords if kw.arg == "env"]
+    if not env or not _child_env_call(env[0]):
+        return "no env=child_env()"
+    if any(_isolating(n) for a in call.args for n in ast.walk(a)):
+        return "-I or -E in argv"
+    return None
+
+
+def _wider_spawns(source, name):
+    """(`name:line fixture why` per flagged spawn, `name::fixture` per wider fixture) for one file (item 141)."""
+    flagged, wider = [], []
+    for node in ast.walk(ast.parse(source)):
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        if "wider" not in [_fixture_scope(d) for d in node.decorator_list]:
+            continue
+        wider.append(f"{name}::{node.name}")
+        for sub in ast.walk(node):
+            why = _spawn_problem(sub) if isinstance(sub, ast.Call) else None
+            if why:
+                flagged.append(f"{name}:{sub.lineno} {node.name} {why}")
+    return flagged, wider
+
+
+def _run(argv, cwd=None, env=None):
+    return subprocess.run(argv, cwd=cwd, env=env, capture_output=True, text=True, encoding="utf-8",
+                          errors="replace", timeout=120)
+
+
+def _copy_scripts(dst, names):
+    dst.mkdir(parents=True)
+    for n in names:
+        shutil.copyfile(REPO / "scripts" / n, dst / n)
+
+
+THREE = ("mutants.py", "probe_guardrails.py", "_mutants_rec.py")
+OLD_LOAD = ("import importlib.util, sys; s = importlib.util.spec_from_file_location('probe_guardrails', sys.argv[1]); "
+            "m = importlib.util.module_from_spec(s); s.loader.exec_module(m)")
+
+
+def _import_mutants(root, expr):
+    return _run([sys.executable, "-c", "import importlib.util, sys; s = importlib.util.spec_from_file_location("
+                 "'mutants', sys.argv[1]); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); "
+                 f"print({expr})", str(root / "scripts" / "mutants.py")], cwd=root, env=_env())
+
+
+@pytest.mark.parametrize("flags", [[], ["-I"]], ids=["plain", "isolated"])
+def test_mutants_help_writes_no_pyc(tmp_path, flags):
+    """141 step 1: `mutants.py --help` leaves 0 pyc with the env stripped, with or without -I; the old
+    exec_module load of probe_guardrails.py (control, own copy) leaves exactly 1."""
+    b = tmp_path / "b"
+    _copy_scripts(b / "scripts", ("probe_guardrails.py",))
+    r = _run([sys.executable, "-c", OLD_LOAD, str(b / "scripts" / "probe_guardrails.py")], cwd=b, env=_env())
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert len(list(b.glob("scripts/__pycache__/probe_guardrails.*.pyc"))) == 1, "control wrote no pyc (item 141)"
+    assert len(list(b.rglob("*.pyc"))) == 1
+    a = tmp_path / "a"
+    _copy_scripts(a / "scripts", THREE)
+    r = _run([sys.executable, *flags, str(a / "scripts" / "mutants.py"), "--help"], cwd=a, env=_env())
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert sorted(a.rglob("*.pyc")) == []
+
+
+def test_mutants_import_writes_no_pg_pyc(tmp_path):
+    """141 C6: an in-process import of mutants.py writes only mutants' own pyc (positive control), never one of
+    probe_guardrails; `_pg` keeps its name and `__file__`."""
+    a = tmp_path / "a"
+    _copy_scripts(a / "scripts", THREE)
+    r = _import_mutants(a, "m._pg.__name__, m._pg.__file__, m.read_junit is m._pg.read_junit")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert r.stdout.strip() == f"probe_guardrails {(a / 'scripts' / 'probe_guardrails.py').resolve()} True"
+    assert sorted(p.name.split(".")[0] for p in a.rglob("*.pyc")) == ["mutants"]
+
+
+def test_mutants_never_reads_stale_pg_pyc(tmp_path):
+    """141 C6 (RI-015 read side): a valid stale pyc of probe_guardrails.py (same size and mtime) is never read."""
+    c = tmp_path / "c"
+    _copy_scripts(c / "scripts", ("mutants.py", "_mutants_rec.py"))
+    src = (REPO / "scripts" / "probe_guardrails.py").read_bytes()
+    pg = c / "scripts" / "probe_guardrails.py"
+    pg.write_bytes(src + b"\nSTALE_141 = 1\n")
+    r = _run([sys.executable, "-c", OLD_LOAD, str(pg)], cwd=c, env=_env())
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert list((c / "scripts" / "__pycache__").glob("probe_guardrails.*.pyc")), "setup wrote no pyc (item 141)"
+    st = os.stat(pg)
+    pg.write_bytes(src + b"\nSTALE_141 = 0\n")
+    os.utime(pg, ns=(st.st_atime_ns, st.st_mtime_ns))
+    now = os.stat(pg)
+    assert int(now.st_mtime) == int(st.st_mtime), "precondition int(st_mtime) differs (item 141)"
+    assert now.st_size == st.st_size, "precondition size differs (item 141)"
+    r = _import_mutants(c, "m._pg.STALE_141")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert r.stdout.strip() == "0"
+
+
+@pytest.mark.parametrize("which", ["current", "oldest"])
+def test_isolated_cli_guard(tmp_path, which):
+    """141 step 4 (a)-(d), C1 (h), (i): -I/-E ignore both variables; -B -X pycache_prefix restores both; Python
+    reads -IB and -Ec as option clusters."""
+    exe = sys.executable if which == "current" else shutil.which("python3.10") or shutil.which("python3.11")
+    if exe is None:
+        pytest.skip("neither python3.10 nor python3.11 on PATH")
+    pa, pb = tmp_path / "a", tmp_path / "b"
+    pa.mkdir()
+    pb.mkdir()
+    env = _env(PYTHONDONTWRITEBYTECODE="1", PYTHONPYCACHEPREFIX=str(pa))
+    show = "import sys; print(sys.dont_write_bytecode, sys.pycache_prefix)"
+    for leg, pre, want in (("a", ["-I"], "False None"), ("b", ["-E"], "False None"),
+                           ("c", ["-I", "-B", "-X", f"pycache_prefix={pb}"], f"True {pb}"),
+                           ("d", ["-E", "-B", "-X", f"pycache_prefix={pb}"], f"True {pb}")):
+        r = _run([exe, *pre, "-c", show], env=env)
+        assert (r.returncode, r.stdout.strip()) == (0, want), f"leg ({leg}) {exe}: " + r.stdout + r.stderr
+    r = _run([exe, "-IB", "-c", "import sys; print(int(sys.flags.isolated), int(sys.flags.dont_write_bytecode))"],
+             env=env)
+    assert (r.returncode, r.stdout.strip()) == (0, "1 1"), f"leg (h) {exe}: " + r.stdout + r.stderr
+    r = _run([exe, "-Ec", "import sys; print(int(sys.flags.ignore_environment))"], env=env)
+    assert (r.returncode, r.stdout.strip()) == (0, "1"), f"leg (i) {exe}: " + r.stdout + r.stderr
+
+
+def test_py_compile_ignores_B(tmp_path):
+    """141 step 4 (e)-(g): a relative prefix lands in cwd; `-B -m py_compile` still writes a pyc; the builtin
+    compile writes none."""
+    for d in "efg":
+        (tmp_path / d).mkdir()
+        (tmp_path / d / "m.py").write_text("X = 1\n", encoding="utf-8")
+    e, f, g = tmp_path / "e", tmp_path / "f", tmp_path / "g"
+    r = _run([sys.executable, "-X", "pycache_prefix=rel", "-c", "import m"], cwd=e, env=_env())
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert len(list((e / "rel").rglob("m.*.pyc"))) == 1 and not (e / "__pycache__").exists(), "(e)"
+    r = _run([sys.executable, "-B", "-m", "py_compile", "m.py"], cwd=f, env=_env())
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert len(list((f / "__pycache__").glob("m.*.pyc"))) == 1, "(f)"
+    r = _run([sys.executable, "-B", "-c", "compile(open('m.py', encoding='utf-8').read(), 'm.py', 'exec')"], cwd=g,
+             env=_env())
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert sorted(g.rglob("*.pyc")) == [], "(g)"
+
+
+def test_child_env_helper(monkeypatch):
+    """141 step 5, C5: child_env sets PYTHONDONTWRITEBYTECODE=1 last, keeps extra keys, and a child honours it."""
+    monkeypatch.delenv("PYTHONDONTWRITEBYTECODE", raising=False)
+    assert child_env()["PYTHONDONTWRITEBYTECODE"] == "1"
+    assert child_env(X141="a")["X141"] == "a"
+    assert child_env(PYTHONDONTWRITEBYTECODE="")["PYTHONDONTWRITEBYTECODE"] == "1"
+    r = _run([sys.executable, "-c", "import sys; print(sys.dont_write_bytecode)"], env=child_env())
+    assert (r.returncode, r.stdout.strip()) == (0, "True"), r.stdout + r.stderr
+
+
+@pytest.mark.parametrize("expr, want", [
+    ("pytest.fixture", "function"),
+    ("fixture", "function"),
+    ("pytest.fixture()", "function"),
+    ('pytest.fixture(scope="session")', "wider"),
+    ('pytest.fixture(scope="function")', "function"),
+    ("pytest.fixture(scope=pick)", "wider"),
+    ('pytest.fixture("module")', "wider"),
+    ("pytest.fixture(**opts)", "wider"),
+    ("pytest.fixture(autouse=True)", "function"),
+    ('pytest.fixture(autouse=True, scope="class")', "wider"),
+    ("pytest.fixture(scope=1)", "wider"),
+    ("pytest.mark.slow", None),
+    ('pytest.mark.parametrize("x", [1])', None),
+    ("registry[0]", None),
+    ('fixture(scope="session")', "wider"),
+], ids=[f"d{i}" for i in range(1, 16)])
+def test_fixture_scope_table(expr, want):
+    """141 T7: decorator scope, fail closed on anything not a literal "function" or absent."""
+    assert _fixture_scope(ast.parse(expr, mode="eval").body) == want
+
+
+def _case(deco, body, params="", kind="def"):
+    return f"import asyncio, os, platform, subprocess, sys\nimport pytest\n\n{deco}\n{kind} fx({params}):\n    {body}\n"
+
+
+S, M, R, CE, PY = '@pytest.fixture(scope="session")', '@pytest.fixture(scope="module")', "subprocess.run", \
+    "env=child_env()", "sys.executable"
+NO_CE, NO_ENV, I_ARGV = "no env=child_env()", "spawn with no env= parameter", "-I or -E in argv"
+SYNTH = [
+    ("s1", S, f'{R}([{PY}, "-c", "1"])', "", "def", True, NO_CE),
+    ("s2", S, f'{R}([{PY}, "-B", "-Wignore::ImportWarning", "-c", "pI"], -1, {CE})', "", "def", True, None),
+    ("s3", "@pytest.fixture(scope=pick)", f'{R}(["x"])', "", "def", True, NO_CE),
+    ("s4", "@pytest.fixture(autouse=True)", f'{R}(["x"])', 'scope="session"', "def", False, None),
+    ("s5", M, f'{R}([{PY}, "-I", "-c", "1"], {CE})', "", "def", True, I_ARGV),
+    ("s6", '@pytest.fixture(scope="function")', f'{R}(["x"])', "", "def", False, None),
+    ("s7", M, 'os.system("python3 x.py")', "", "def", True, NO_ENV),
+    ("s8", '@fixture(scope="class")', 'run(["x"])', "", "def", True, NO_CE),
+    ("s9", S, f'{R}(["x"], env={{**os.environ}})', "", "def", True, NO_CE),
+    ("s10", S, f'subprocess.Popen([{PY}, "-IB", "-c", "1"], {CE})', "", "def", True, I_ARGV),
+    ("s11", S, f'{R}(["x"], env=dict(os.environ))', "", "def", True, NO_CE),
+    ("s12", S, f'{R}(["x"], env=os.environ.copy())', "", "def", True, NO_CE),
+    ("s13", '@pytest.fixture(scope="package")', f'asyncio.create_subprocess_exec({PY}, "-Ec", "1", {CE})', "", "def",
+     True, I_ARGV),
+    ("s14", '@pytest.fixture("session")', "platform.system()", "", "def", True, NO_ENV),
+    ("s15", "@pytest.fixture(**opts)", 'x.check_output(["x"])', "", "def", True, NO_CE),
+    ("s16", S, f'def inner(): {R}(["x"])', "", "def", True, NO_CE),
+    ("s17", "@pytest.mark.slow", f'{R}(["x"])', "", "def", False, None),
+    ("s18", S, f'{R}(["x"])', "", "async def", True, NO_CE),
+    ("s19", S, f'{R}(["x"], **kw)', "", "def", True, NO_CE),
+]
+
+
+@pytest.mark.parametrize("cid, deco, body, params, kind, wide, why", SYNTH, ids=[c[0] for c in SYNTH])
+def test_wider_spawn_check_flags_synthetic(cid, deco, body, params, kind, wide, why):
+    """141 T8: 15 of 19 synthetic fixtures flagged; s2, s4, s6, s17 not."""
+    src = _case(deco, body, params, kind)
+    assert _wider_spawns(src, cid) == ([f"{cid}:6 fx {why}"] if why else [], [f"{cid}::fx"] if wide else [])
+
+
+def test_spawn_tables():
+    """141 T9: the four tables pinned whole; a repeated keyword does not compile (env holds at most one item)."""
+    assert PY_FLAGS == frozenset("bBdEhiIOPqRsStuvVx?") and ISOLATE == frozenset("IE")
+    assert set(ALWAYS_SPAWNS) >= {n for n in dir(os) if n.startswith(("exec", "spawn", "posix_spawn"))} | {"system",
+                                                                                                        "popen"}
+    assert ENV_SPAWNS == ("run", "Popen", "call", "check_call", "check_output", "create_subprocess_exec",
+                          "create_subprocess_shell")
+    assert not set(ENV_SPAWNS) & set(ALWAYS_SPAWNS)
+    with pytest.raises(SyntaxError):
+        compile("f(env=1, env=2)", "<s>", "exec")
+
+
+def test_wider_fixtures_use_child_env():
+    """141 T10 (RI-001 count): the real tests/ tree has exactly these 6 wider fixtures and 0 flagged spawns."""
+    flagged, wider = [], []
+    for p in sorted((REPO / "tests").rglob("*.py")):
+        fl, wi = _wider_spawns(p.read_text(encoding="utf-8"), p.relative_to(REPO).as_posix())
+        flagged += fl
+        wider += wi
+    print("wider fixtures:", sorted(wider))
+    assert flagged == []
+    assert sorted(wider) == ["tests/conftest.py::runs", "tests/conftest.py::synth_a", "tests/test_realtest.py::bac",
+                             "tests/test_realtest.py::data_root", "tests/test_report.py::infeasible_csv",
+                             "tests/test_report.py::quick"]

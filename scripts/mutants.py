@@ -41,7 +41,8 @@ The repo's working files are never opened for writing: the worktree, the junit f
 record files and every `pyc-` prefix dir live in a TemporaryDirectory under --scratch (or the system temp
 dir), never in the repo, removed in `finally` (RI-009). Each pytest run gets PYTHONDONTWRITEBYTECODE=1 and a
 fresh PYTHONPYCACHEPREFIX, and the child's own `sys` line must print `True <prefix>` (RI-015). Known limit:
-BASE runs once, so a flaky id can still give a false kill or a false IDS CHANGED.
+BASE runs once, so a flaky id can still give a false kill or a false IDS CHANGED. probe_guardrails.py is loaded
+with the builtin compile, so the runner reads and writes no `.pyc` of it (item 141).
 """
 import argparse
 import hashlib
@@ -56,10 +57,10 @@ import tempfile
 import time
 from pathlib import Path, PurePosixPath
 
-_spec = importlib.util.spec_from_file_location("probe_guardrails",
-                                               Path(__file__).resolve().parent / "probe_guardrails.py")
+_PG_PATH = Path(__file__).resolve().parent / "probe_guardrails.py"
+_spec = importlib.util.spec_from_file_location("probe_guardrails", _PG_PATH)
 _pg = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(_pg)
+exec(compile(_PG_PATH.read_bytes(), str(_PG_PATH), "exec", dont_inherit=True), _pg.__dict__)
 junit_key, read_junit, JunitError = _pg.junit_key, _pg.read_junit, _pg.JunitError
 
 # Words a runner line can start with; no row id may be one of them (BASE and ROWS lines stay unique).

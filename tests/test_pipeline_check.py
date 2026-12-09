@@ -5828,6 +5828,26 @@ def test_bytecode_sentence_same_in_four_files():
         assert (REPO / f).read_text(encoding="utf-8").count(BYTECODE) == 1, f
 
 
+# Item 141 (RI-015): the -I/-E sentence, once in each of i2/i3/a1, right after BYTECODE; not in run-item.md.
+I_FLAG_RULE = ("Under `-I` or `-E` (item 141): Python then ignores `PYTHONDONTWRITEBYTECODE` and "
+               "`PYTHONPYCACHEPREFIX`, so every `python3 -I` or `python3 -E` command you run also carries `-B -X "
+               "pycache_prefix=<pyc dir>` (the absolute path the `pyc-` mkdtemp command printed), and you paste the "
+               "item-107 check line run under the same flags: `python3 -I -B -X pycache_prefix=<pyc dir> -c 'import "
+               "sys; print(sys.dont_write_bytecode, sys.pycache_prefix)'` (must be `True <pyc dir>`). `python3 -m "
+               "py_compile` writes a `.pyc` whatever `-B` says; check syntax with the builtin `compile()`, as "
+               "`tests/test_safety.py::test_every_py_compiles_on_oldest_python` does.")
+
+
+def test_i_flag_rule_in_three_agents():
+    """Item 141 Decision 2: I_FLAG_RULE once in i2/i3/a1 right after BYTECODE; run-item.md holds it 0 times."""
+    assert "-B -X pycache_prefix=<pyc dir>" in I_FLAG_RULE and "py_compile" in I_FLAG_RULE
+    for f in (".claude/agents/i2-builder.md", ".claude/agents/i3-verifier.md", ".claude/agents/a1-auditor.md"):
+        text = (REPO / f).read_text(encoding="utf-8")
+        assert text.count(I_FLAG_RULE) == 1, f
+        assert (BYTECODE + " " + I_FLAG_RULE) in text, f
+    assert (REPO / ".claude/commands/run-item.md").read_text(encoding="utf-8").count(I_FLAG_RULE) == 0
+
+
 # Item 097 step 2 (RI-009): the end-of-item check names STASH; text pins, each exactly once.
 STASH_CLAUSE = ("and `LOG BATCH:` must not name it (item 086) and `STASH:` must be `none`; only the person drops or "
                 "clears a stash entry, and an agent never drops one it did not make (item 097)")

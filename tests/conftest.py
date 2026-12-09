@@ -1,4 +1,5 @@
 """Every test runs offline: socket connects raise."""
+import os
 import socket
 from pathlib import Path
 
@@ -19,10 +20,17 @@ def no_network(monkeypatch):
     monkeypatch.setattr(socket, "getaddrinfo", _blocked)
 
 
+def child_env(**extra):
+    """os.environ plus extra, with PYTHONDONTWRITEBYTECODE=1 set last so extra cannot unset it (item 141)."""
+    return {**os.environ, **extra, "PYTHONDONTWRITEBYTECODE": "1"}
+
+
 # 137 (RI-015): every child Python a test starts with env=None or an os.environ copy gets
 # PYTHONDONTWRITEBYTECODE=1, so it writes no .pyc on import (the parent's -B is not passed on).
 # A child started with -I or -E ignores it. It only stops writing: an existing pyc is still read
-# (RI-015; tests/test_stale_bytecode.py).
+# (RI-015; tests/test_stale_bytecode.py). A session/module/class/package fixture runs before this function fixture,
+# so a child it starts must use env=child_env() (static test in tests/test_stale_bytecode.py). That test sees direct
+# calls in the fixture body only, not a helper that spawns (item 141).
 @pytest.fixture(autouse=True)
 def no_child_bytecode(monkeypatch):
     monkeypatch.setenv("PYTHONDONTWRITEBYTECODE", "1")
