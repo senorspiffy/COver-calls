@@ -72,6 +72,1286 @@ Interpreters: current is /usr/local/bin/python3 (3.13.18); oldest is /usr/bin/py
 
 Build part written before the build commit; the full suite, Done line, compound checks and mutants follow the build commit (items 053/124).
 
+Full suite (04 Runs 2), from the repo root at the build commit 37af812 (the checkout held no other change; 07:05:34 to 07:10:55 UTC), run alone. Command `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-141-r1-6hgrcqk8/pyc-bwf_x2pj python3 -m pytest -q`; tail of the output:
+```
+=========================== short test summary info ============================
+FAILED tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items
+1 failed, 1794 passed, 1 skipped in 319.18s (0:05:19)
+```
+Suite: 1 failed, 1794 passed, 1 skipped in 319.18s (0:05:19)
+
+The one failure is `test_repo_pipeline_has_no_skipped_items`. Its check_pipeline listing (grep of the `E` lines) shows `I3 FAIL: 122`, `A1 FAIL: none`, `LOOP LIMIT: 122 (round 4: I2, I3; no ... line in request.md for round(s) 4; item 130)`, `INCOMPLETE: 141 (no log line for I2; 05 has no 'Mutant rows:' line (item 122); 05 has no 'Mutant base:' line (item 124))`, `UNTRACKED CHANGE: none`, `SKIPPED: none`. The 122 lines are the known person-parked failure (item 071, RI-018: expected, not a defect of this build); the 141 line is this item's own in-progress state at the build commit (this part of 05 adds both markers; the I2 log line follows). tests/test_mutants.py (which loads mutants.py in process) and tests/test_safety.py pass.
+
+Python 3.10/3.11 (04 Runs 3): `which python3.10` printed nothing; `tests/test_safety.py::test_every_py_compiles_on_oldest_python` ran on /usr/bin/python3.11 and passed (`PASSED tests/test_safety.py::test_every_py_compiles_on_oldest_python`, `1 passed, 8 deselected in 0.23s`, with the second pyc dir below). T4[oldest] ran on python3.11 and passed (Run 2 above). No `py_compile` was run.
+
+Done line (04 Runs 4, 03 step 8), a fresh scratch worktree `/tmp/scratch/i2-141-r1-6hgrcqk8/done-wt` of 37af812 (`git worktree add --detach`, removed after):
+```
+37af812 Item 141: I2 build (mutants.py compile load, child_env, wider-fixture check, I_FLAG_RULE) + 05 build part
+$ find scripts -name '*.pyc' | wc -l
+0
+$ env -u PYTHONDONTWRITEBYTECODE -u PYTHONPYCACHEPREFIX python3 scripts/mutants.py --help >/dev/null; echo "exit $?"
+exit 0
+$ find scripts -name '*.pyc' | wc -l
+0
+```
+0 after an unguarded `--help` (137 A1 measured 1 before the fix). That `--help` ran without the guard on purpose, so every later command uses a new pyc dir made by the same mkdtemp command (item 107):
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-141-r1-6hgrcqk8/pyc-ei0q8fwx python3 -c 'import sys; print(sys.dont_write_bytecode, sys.pycache_prefix)'
+True /tmp/scratch/i2-141-r1-6hgrcqk8/pyc-ei0q8fwx
+```
+
+Compound checks (04 Guardrail tests), lister output at the build commit (`git diff --quiet 37af812 -- tests/test_stale_bytecode.py tests/conftest.py` exit 0). The key lists equal 04's predicted keys one for one (CONJUNCTS 12, 5, 7, 10, 4, as predicted), so there is no unpredicted key and no Deviation. `child_env` prints `ERROR empty window` (exit 2), as 04 expected; hand rows M10 and M11 stand in for it.
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-141-r1-6hgrcqk8/pyc-ei0q8fwx python3 scripts/conjuncts.py tests/test_stale_bytecode.py _fixture_scope; echo "exit $?"
+_fixture_scope/test@+2.1:negate isinstance(dec, ast.Call)
+_fixture_scope/test@+3.1:negate call
+_fixture_scope/test@+4.1:negate isinstance(f, ast.Attribute)
+_fixture_scope/cmp@+5.1:eq name != "fixture"
+_fixture_scope/cmp@+7.1:is-not call is None
+_fixture_scope/test@+9.1:negate call.args
+_fixture_scope/cmp@+12.1:is-not kw.arg is None
+_fixture_scope/cmp@+14.1:ne kw.arg == "scope"
+_fixture_scope/and@+15.1:swap isinstance(kw.value, ast.Constant) and kw.value.value == "function"
+_fixture_scope/opnd@+15.1:drop isinstance(kw.value, ast.Constant)
+_fixture_scope/opnd@+15.2:drop kw.value.value == "function"
+_fixture_scope/cmp@+15.1:ne kw.value.value == "function"
+NOT LISTED other-call 4
+NOT LISTED subscript 0
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 0
+CONJUNCTS 12
+exit 0
+```
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-141-r1-6hgrcqk8/pyc-ei0q8fwx python3 scripts/conjuncts.py tests/test_stale_bytecode.py _child_env_call; echo "exit $?"
+_child_env_call/and@+2.1:swap isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "child_env"
+_child_env_call/opnd@+2.1:drop isinstance(node, ast.Call)
+_child_env_call/opnd@+2.2:drop isinstance(node.func, ast.Name)
+_child_env_call/opnd@+2.3:drop node.func.id == "child_env"
+_child_env_call/cmp@+2.1:ne node.func.id == "child_env"
+NOT LISTED other-call 2
+NOT LISTED subscript 0
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 0
+CONJUNCTS 5
+exit 0
+```
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-141-r1-6hgrcqk8/pyc-ei0q8fwx python3 scripts/conjuncts.py tests/test_stale_bytecode.py _isolating; echo "exit $?"
+_isolating/and@+2.1:swap isinstance(node, ast.Constant) and isinstance(node.value, str)
+_isolating/opnd@+2.1:drop isinstance(node, ast.Constant)
+_isolating/opnd@+2.2:drop isinstance(node.value, str)
+_isolating/and@+3.1:swap s[:1] == "-" and bool(ISOLATE & set(itertools.takewhile(PY_FLAGS.__contains__, s[1:])))
+_isolating/opnd@+3.1:drop s[:1] == "-"
+_isolating/cmp@+3.1:ne s[:1] == "-"
+_isolating/opnd@+3.2:drop bool(ISOLATE & set(itertools.takewhile(PY_FLAGS.__contains__, s[1:])))
+NOT LISTED other-call 5
+NOT LISTED subscript 2
+NOT LISTED binop 1
+NOT LISTED augassign 0
+NOT LISTED int-constant 2
+CONJUNCTS 7
+exit 0
+```
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-141-r1-6hgrcqk8/pyc-ei0q8fwx python3 scripts/conjuncts.py tests/test_stale_bytecode.py _spawn_problem; echo "exit $?"
+_spawn_problem/test@+3.1:negate isinstance(f, ast.Attribute)
+_spawn_problem/cmp@+4.1:not-in name in ALWAYS_SPAWNS
+_spawn_problem/cmp@+6.1:in name not in ENV_SPAWNS
+_spawn_problem/cmp@+8.1:ne kw.arg == "env"
+_spawn_problem/or@+9.1:swap not env or not _child_env_call(env[0])
+_spawn_problem/opnd@+9.1:drop not env
+_spawn_problem/not@+9.1:drop not env
+_spawn_problem/opnd@+9.2:drop not _child_env_call(env[0])
+_spawn_problem/not@+9.2:drop not _child_env_call(env[0])
+_spawn_problem/test@+11.1:negate any(_isolating(n) for a in call.args for n in ast.walk(a))
+NOT LISTED other-call 6
+NOT LISTED subscript 1
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 1
+CONJUNCTS 10
+exit 0
+```
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-141-r1-6hgrcqk8/pyc-ei0q8fwx python3 scripts/conjuncts.py tests/test_stale_bytecode.py _wider_spawns; echo "exit $?"
+_wider_spawns/not@+4.1:drop not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+_wider_spawns/cmp@+6.1:in "wider" not in [_fixture_scope(d) for d in node.decorator_list]
+_wider_spawns/test@+10.1:negate isinstance(sub, ast.Call)
+_wider_spawns/test@+11.1:negate why
+NOT LISTED other-call 9
+NOT LISTED subscript 0
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 0
+CONJUNCTS 4
+exit 0
+```
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-141-r1-6hgrcqk8/pyc-ei0q8fwx python3 scripts/conjuncts.py tests/conftest.py child_env; echo "exit $?"
+ERROR empty window: lines 23-25 in child_env
+exit 2
+```
+
+NOT LISTED kinds with n > 0 (items 114, 125), each with hand rows or a reason (04's, checked against the code as built):
+- `_fixture_scope` other-call 4: hand row M8b (`getattr(f, "id", None)` -> `None`), KILLED by d2 (below). The 3 isinstance calls: none: each is the test or an operand of a keyed node above (test@+2.1, test@+4.1, opnd@+15.1), whose key mutant already removes it.
+- `_child_env_call` other-call 2: none: both isinstance calls are operands with their own drop keys (opnd@+2.1, opnd@+2.2).
+- `_isolating` other-call 5, subscript 2, binop 1, int-constant 2: hand rows hs1, hs2 (subscripts), hi1, hi2 (int constants), hb1 (binop), ht1 (takewhile call), all KILLED (below). Other calls: none: isinstance has drop keys (opnd@+2.1, opnd@+2.2); bool's operand is dropped by opnd@+3.2; set -> frozenset gives the same truth value for every input.
+- `_spawn_problem` other-call 6, subscript 1, int-constant 1: hand rows M8 (getattr) and hw1 (`ast.walk(a)` -> `[a]`), KILLED. The subscript `env[0]` and its int constant 0: none: env holds at most one item for every source that compiles (a repeated keyword is a SyntaxError, pinned in T9 `test_spawn_tables`; every tracked .py compiles, test_safety L114-128), so any index of a one-item list is the same item. The other calls: none: isinstance is the keyed test@+3.1; `_child_env_call` and `_isolating` have their own keys; `any` is the keyed test@+11.1.
+- `_wider_spawns` other-call 9: hand rows hw2 (`ast.walk(node)` -> `node.body`) and ha1 (tuple -> `ast.FunctionDef`), KILLED. Rest: none: append/parse/walk of the module and the scope call are pinned by every flagged case and T10.
+
+Equivalent, not run as a row (04): M1b (`dont_inherit=True` -> `False`): mutants.py has no `from __future__` import (L47-58 at 37af812 are stdlib imports only; `grep -n __future__` finds none), so `compile` inherits no future flags whether the value is True or False, for every input.
+
+Mutants (04 Guardrail tests, step 7). Run at the build commit 37af812 (code + this 05's build part, items 053/124) with `scripts/mutants.py` from the checkout (byte-equal to 37af812: `git status --porcelain` was empty before each run, and each run's CLEAN line says `0 lines`). Rows file per chunk `/tmp/scratch/i2-141-r1-6hgrcqk8/gen/chunk-NN.json` and the cell file `/tmp/scratch/i2-141-r1-6hgrcqk8/gen/meta.json`, written by `/tmp/scratch/i2-141-r1-6hgrcqk8/gen/gen_rows.py 37af812 /tmp/scratch/i2-141-r1-6hgrcqk8/gen`, which exits 1 unless each anchor occurs exactly once in its file at 37af812 and differs from its replacement (it printed `rows 60 chunks 16`, exit 0). Runner call 1 (`--paths tests/test_stale_bytecode.py`): one row per printed conjunct key (38) plus hand rows M1, M1c, M2, M4, M5, M6, M7, M8, M8b, hw1, hw2, ha1, hs1, hs2, hi1, hi2, hb1, ht1, M10, M11 (20). Runner call 2 (`--paths tests/test_pipeline_check.py -k i_flag_rule`): M9, M9b. `swap` is `and` <-> `or` and `drop` removes one operand of the BoolOp, as in earlier items' tables. Container worker restarts kill commands over about 10 minutes, so the rows ran as 16 runner runs of at most 4 rows, one per command, each with its own BASE and its own `Mutant base:` / `Mutant rows:` pair and table. The tables are made from the runner output by `/tmp/scratch/i2-141-r1-6hgrcqk8/gen/mktable.py 16`, which also checks that each 04-named killer is in that row's failed set (column 5; it printed `CHECK ALL KILLED BY 04 KILLER`). Every call-1 BASE is `48 ids | 37af8127171c | 48 passed, 0 skipped`; call 2's is `1 ids | 37af8127171c | 1 passed, 0 skipped`. Result: all rows KILLED, 0 SURVIVED, 0 ERROR.
+
+Each run's env line is the runner's `ENV True <prefix>` line (in the fences); the runner command itself carried the env line pasted above (`True /tmp/scratch/i2-141-r1-6hgrcqk8/pyc-ei0q8fwx`).
+
+Chunk 01 (07:12:00 to 07:12:30 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-141-r1-6hgrcqk8/pyc-ei0q8fwx python3 scripts/mutants.py --ref 37af812 --rows /tmp/scratch/i2-141-r1-6hgrcqk8/gen/chunk-01.json --scratch /tmp/scratch/i2-141-r1-6hgrcqk8/mut-01 --timeout 300 --paths tests/test_stale_bytecode.py`. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-141-r1-6hgrcqk8/mut-01
+REF 37af812 = 37af8127171c8c87c92af73717d089f2aa18d29c
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == 37af8127171c:pyproject.toml
+FILE tests/conftest.py sha256 8572a3654b362860b65bd83a7a9a6da3f050bc12ed89e6eae4653c26141cc336 == 37af8127171c:tests/conftest.py
+FILE tests/test_stale_bytecode.py sha256 03e246204cdd0c0a5ff8b733e68f4bef0c27e6028e14cdcdca950982a06681dd == 37af8127171c:tests/test_stale_bytecode.py
+CLEAN 0 lines
+SELECT tests/test_stale_bytecode.py
+ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-01/tmpr4sgb6ha/pyc-base-a8b34vzt
+BASE exit 0 | 48 ids | 37af8127171c | 48 passed, 0 skipped
+fs01 KILLED | 32 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-01/tmpr4sgb6ha/pyc-0-2_cr_05l
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d10]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d11]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d12]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d14]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d15]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d1]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d2]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d3]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d4]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d5]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d6]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d7]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d8]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d9]
+    FAILED tests.test_stale_bytecode::test_wider_fixtures_use_child_env
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s10]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s11]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s12]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s13]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s14]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s15]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s16]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s17]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s18]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s19]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s1]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s2]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s3]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s5]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s7]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s8]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s9]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+fs02 KILLED | 32 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-01/tmpr4sgb6ha/pyc-1-d_klesyj
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d10]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d11]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d12]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d14]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d15]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d1]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d2]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d3]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d4]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d5]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d6]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d7]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d8]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d9]
+    FAILED tests.test_stale_bytecode::test_wider_fixtures_use_child_env
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s10]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s11]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s12]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s13]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s14]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s15]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s16]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s17]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s18]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s19]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s1]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s2]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s3]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s5]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s7]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s8]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s9]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+fs03 KILLED | 30 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-01/tmpr4sgb6ha/pyc-2-l92biu4l
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d10]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d11]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d14]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d15]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d1]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d2]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d3]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d4]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d5]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d6]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d7]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d8]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d9]
+    FAILED tests.test_stale_bytecode::test_wider_fixtures_use_child_env
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s10]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s11]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s12]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s13]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s14]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s15]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s16]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s18]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s19]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s1]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s2]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s3]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s5]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s7]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s8]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s9]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+fs04 KILLED | 32 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-01/tmpr4sgb6ha/pyc-3-xwrlv39b
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d10]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d11]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d12]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d13]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d14]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d15]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d1]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d2]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d3]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d4]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d5]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d6]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d7]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d8]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d9]
+    FAILED tests.test_stale_bytecode::test_wider_fixtures_use_child_env
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s10]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s11]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s12]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s13]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s14]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s15]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s16]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s18]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s19]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s1]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s2]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s3]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s5]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s7]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s8]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s9]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 48 ids at 37af8127171c
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | 04 killer (in the failed set) | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|---|
+| _fixture_scope/test@+2.1:negate | fs01 | `dec if isinstance(...)` -> `if not isinstance(...)` | KILLED 32 of 48 | d1: yes | 32 ids, first test_fixture_scope_table[d10], test_fixture_scope_table[d11] (whole list in the fence) |
+| _fixture_scope/test@+3.1:negate | fs02 | `if call` -> `if not call` | KILLED 32 of 48 | d1: yes | 32 ids, first test_fixture_scope_table[d10], test_fixture_scope_table[d11] (whole list in the fence) |
+| _fixture_scope/test@+4.1:negate | fs03 | `if isinstance(f, ast.Attribute)` -> `if not ...` | KILLED 30 of 48 | d1: yes | 30 ids, first test_fixture_scope_table[d10], test_fixture_scope_table[d11] (whole list in the fence) |
+| _fixture_scope/cmp@+5.1:eq | fs04 | `!=` -> `==` | KILLED 32 of 48 | d1: yes | 32 ids, first test_fixture_scope_table[d10], test_fixture_scope_table[d11] (whole list in the fence) |
+
+Chunk 02 (07:12:39 to 07:13:01 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-141-r1-6hgrcqk8/pyc-ei0q8fwx python3 scripts/mutants.py --ref 37af812 --rows /tmp/scratch/i2-141-r1-6hgrcqk8/gen/chunk-02.json --scratch /tmp/scratch/i2-141-r1-6hgrcqk8/mut-02 --timeout 300 --paths tests/test_stale_bytecode.py`. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-141-r1-6hgrcqk8/mut-02
+REF 37af812 = 37af8127171c8c87c92af73717d089f2aa18d29c
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == 37af8127171c:pyproject.toml
+FILE tests/conftest.py sha256 8572a3654b362860b65bd83a7a9a6da3f050bc12ed89e6eae4653c26141cc336 == 37af8127171c:tests/conftest.py
+FILE tests/test_stale_bytecode.py sha256 03e246204cdd0c0a5ff8b733e68f4bef0c27e6028e14cdcdca950982a06681dd == 37af8127171c:tests/test_stale_bytecode.py
+CLEAN 0 lines
+SELECT tests/test_stale_bytecode.py
+ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-02/tmp18_2y0to/pyc-base-385up_ii
+BASE exit 0 | 48 ids | 37af8127171c | 48 passed, 0 skipped
+fs05 KILLED | 26 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-02/tmp18_2y0to/pyc-0-kftqmg2m
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d10]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d11]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d15]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d1]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d2]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d4]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d6]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d7]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d8]
+    FAILED tests.test_stale_bytecode::test_wider_fixtures_use_child_env
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s10]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s11]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s12]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s13]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s14]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s15]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s16]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s18]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s19]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s1]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s2]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s3]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s5]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s7]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s8]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s9]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+fs06 KILLED | 8 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-02/tmp18_2y0to/pyc-1-4lofav_w
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d3]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d5]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d7]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d9]
+    FAILED tests.test_stale_bytecode::test_wider_fixtures_use_child_env
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s14]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s4]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s6]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+fs07 KILLED | 7 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-02/tmp18_2y0to/pyc-2-9_w9scaj
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d5]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d8]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d9]
+    FAILED tests.test_stale_bytecode::test_wider_fixtures_use_child_env
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s15]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s4]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s6]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+fs08 KILLED | 21 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-02/tmp18_2y0to/pyc-3-0lfuwv6y
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d11]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d15]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d4]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d6]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d9]
+    FAILED tests.test_stale_bytecode::test_wider_fixtures_use_child_env
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s10]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s11]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s12]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s13]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s16]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s18]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s19]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s1]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s2]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s3]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s4]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s5]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s7]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s8]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s9]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 48 ids at 37af8127171c
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | 04 killer (in the failed set) | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|---|
+| _fixture_scope/cmp@+7.1:is-not | fs05 | `is None` -> `is not None` | KILLED 26 of 48 | d1: yes | 26 ids, first test_fixture_scope_table[d10], test_fixture_scope_table[d11] (whole list in the fence) |
+| _fixture_scope/test@+9.1:negate | fs06 | `if call.args` -> `if not call.args` | KILLED 8 of 48 | d3: yes | 8 ids, first test_fixture_scope_table[d3], test_fixture_scope_table[d5] (whole list in the fence) |
+| _fixture_scope/cmp@+12.1:is-not | fs07 | `is None` -> `is not None` | KILLED 7 of 48 | d9: yes | 7 ids, first test_fixture_scope_table[d5], test_fixture_scope_table[d8] (whole list in the fence) |
+| _fixture_scope/cmp@+14.1:ne | fs08 | `==` -> `!=` | KILLED 21 of 48 | d9: yes | 21 ids, first test_fixture_scope_table[d11], test_fixture_scope_table[d15] (whole list in the fence) |
+
+Chunk 03 (07:13:04 to 07:13:29 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-141-r1-6hgrcqk8/pyc-ei0q8fwx python3 scripts/mutants.py --ref 37af812 --rows /tmp/scratch/i2-141-r1-6hgrcqk8/gen/chunk-03.json --scratch /tmp/scratch/i2-141-r1-6hgrcqk8/mut-03 --timeout 300 --paths tests/test_stale_bytecode.py`. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-141-r1-6hgrcqk8/mut-03
+REF 37af812 = 37af8127171c8c87c92af73717d089f2aa18d29c
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == 37af8127171c:pyproject.toml
+FILE tests/conftest.py sha256 8572a3654b362860b65bd83a7a9a6da3f050bc12ed89e6eae4653c26141cc336 == 37af8127171c:tests/conftest.py
+FILE tests/test_stale_bytecode.py sha256 03e246204cdd0c0a5ff8b733e68f4bef0c27e6028e14cdcdca950982a06681dd == 37af8127171c:tests/test_stale_bytecode.py
+CLEAN 0 lines
+SELECT tests/test_stale_bytecode.py
+ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-03/tmpz5mi3j_b/pyc-base-7s0vj1qo
+BASE exit 0 | 48 ids | 37af8127171c | 48 passed, 0 skipped
+fs09 KILLED | 20 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-03/tmpz5mi3j_b/pyc-0-bw7v48py
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d10]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d11]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d15]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d4]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d6]
+    FAILED tests.test_stale_bytecode::test_wider_fixtures_use_child_env
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s10]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s11]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s12]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s13]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s16]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s18]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s19]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s1]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s2]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s3]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s5]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s7]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s8]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s9]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+fs10 KILLED | 2 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-03/tmpz5mi3j_b/pyc-1-0zkndqfm
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d6]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s3]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+fs11 KILLED | 18 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-03/tmpz5mi3j_b/pyc-2-477ufiew
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d10]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d11]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d15]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d4]
+    FAILED tests.test_stale_bytecode::test_wider_fixtures_use_child_env
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s10]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s11]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s12]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s13]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s16]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s18]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s19]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s1]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s2]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s5]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s7]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s8]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s9]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+fs12 KILLED | 20 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-03/tmpz5mi3j_b/pyc-3-kxfmcdlx
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d10]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d11]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d15]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d4]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d5]
+    FAILED tests.test_stale_bytecode::test_wider_fixtures_use_child_env
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s10]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s11]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s12]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s13]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s16]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s18]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s19]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s1]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s2]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s5]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s6]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s7]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s8]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s9]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 48 ids at 37af8127171c
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | 04 killer (in the failed set) | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|---|
+| _fixture_scope/and@+15.1:swap | fs09 | `and` -> `or` | KILLED 20 of 48 | d6 d11: yes | 20 ids, first test_fixture_scope_table[d10], test_fixture_scope_table[d11] (whole list in the fence) |
+| _fixture_scope/opnd@+15.1:drop | fs10 | drop `isinstance(kw.value, ast.Constant)` | KILLED 2 of 48 | d6: yes | test_fixture_scope_table[d6], test_wider_spawn_check_flags_synthetic[s3] |
+| _fixture_scope/opnd@+15.2:drop | fs11 | drop `kw.value.value == "function"` | KILLED 18 of 48 | d4: yes | 18 ids, first test_fixture_scope_table[d10], test_fixture_scope_table[d11] (whole list in the fence) |
+| _fixture_scope/cmp@+15.1:ne | fs12 | `==` -> `!=` | KILLED 20 of 48 | d5: yes | 20 ids, first test_fixture_scope_table[d10], test_fixture_scope_table[d11] (whole list in the fence) |
+
+Chunk 04 (07:13:29 to 07:13:53 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-141-r1-6hgrcqk8/pyc-ei0q8fwx python3 scripts/mutants.py --ref 37af812 --rows /tmp/scratch/i2-141-r1-6hgrcqk8/gen/chunk-04.json --scratch /tmp/scratch/i2-141-r1-6hgrcqk8/mut-04 --timeout 300 --paths tests/test_stale_bytecode.py`. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-141-r1-6hgrcqk8/mut-04
+REF 37af812 = 37af8127171c8c87c92af73717d089f2aa18d29c
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == 37af8127171c:pyproject.toml
+FILE tests/conftest.py sha256 8572a3654b362860b65bd83a7a9a6da3f050bc12ed89e6eae4653c26141cc336 == 37af8127171c:tests/conftest.py
+FILE tests/test_stale_bytecode.py sha256 03e246204cdd0c0a5ff8b733e68f4bef0c27e6028e14cdcdca950982a06681dd == 37af8127171c:tests/test_stale_bytecode.py
+CLEAN 0 lines
+SELECT tests/test_stale_bytecode.py
+ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-04/tmpsx9o0c11/pyc-base-onw9dchi
+BASE exit 0 | 48 ids | 37af8127171c | 48 passed, 0 skipped
+ce01 KILLED | 3 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-04/tmpsx9o0c11/pyc-0-yjtqgd12
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s11]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s12]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s9]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+ce02 KILLED | 1 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-04/tmpsx9o0c11/pyc-1-zcknynrx
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s9]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+ce03 KILLED | 1 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-04/tmpsx9o0c11/pyc-2-m5vum618
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s12]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+ce04 KILLED | 1 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-04/tmpsx9o0c11/pyc-3-okcvsf_7
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s11]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 48 ids at 37af8127171c
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | 04 killer (in the failed set) | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|---|
+| _child_env_call/and@+2.1:swap | ce01 | both `and` -> `or` | KILLED 3 of 48 | s9: yes | test_wider_spawn_check_flags_synthetic[s11], test_wider_spawn_check_flags_synthetic[s12], test_wider_spawn_check_flags_synthetic[s9] |
+| _child_env_call/opnd@+2.1:drop | ce02 | drop `isinstance(node, ast.Call)` | KILLED 1 of 48 | s9: yes | test_wider_spawn_check_flags_synthetic[s9] |
+| _child_env_call/opnd@+2.2:drop | ce03 | drop `isinstance(node.func, ast.Name)` | KILLED 1 of 48 | s12: yes | test_wider_spawn_check_flags_synthetic[s12] |
+| _child_env_call/opnd@+2.3:drop | ce04 | drop `node.func.id == "child_env"` | KILLED 1 of 48 | s11: yes | test_wider_spawn_check_flags_synthetic[s11] |
+
+Chunk 05 (07:14:00 to 07:14:25 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-141-r1-6hgrcqk8/pyc-ei0q8fwx python3 scripts/mutants.py --ref 37af812 --rows /tmp/scratch/i2-141-r1-6hgrcqk8/gen/chunk-05.json --scratch /tmp/scratch/i2-141-r1-6hgrcqk8/mut-05 --timeout 300 --paths tests/test_stale_bytecode.py`. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-141-r1-6hgrcqk8/mut-05
+REF 37af812 = 37af8127171c8c87c92af73717d089f2aa18d29c
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == 37af8127171c:pyproject.toml
+FILE tests/conftest.py sha256 8572a3654b362860b65bd83a7a9a6da3f050bc12ed89e6eae4653c26141cc336 == 37af8127171c:tests/conftest.py
+FILE tests/test_stale_bytecode.py sha256 03e246204cdd0c0a5ff8b733e68f4bef0c27e6028e14cdcdca950982a06681dd == 37af8127171c:tests/test_stale_bytecode.py
+CLEAN 0 lines
+SELECT tests/test_stale_bytecode.py
+ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-05/tmpa_ecf9qb/pyc-base-7fwus_qz
+BASE exit 0 | 48 ids | 37af8127171c | 48 passed, 0 skipped
+ce05 KILLED | 5 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-05/tmpa_ecf9qb/pyc-0-1nu36hwn
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s10]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s11]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s13]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s2]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s5]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+is01 KILLED | 4 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-05/tmpa_ecf9qb/pyc-1-is3vi0xq
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s10]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s13]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s2]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s5]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+is02 KILLED | 4 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-05/tmpa_ecf9qb/pyc-2-_oy39l9h
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s10]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s13]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s2]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s5]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+is03 KILLED | 1 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-05/tmpa_ecf9qb/pyc-3-j8n4d5pj
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s2]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 48 ids at 37af8127171c
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | 04 killer (in the failed set) | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|---|
+| _child_env_call/cmp@+2.1:ne | ce05 | `==` -> `!=` | KILLED 5 of 48 | s2: yes | 5 ids, first test_wider_spawn_check_flags_synthetic[s10], test_wider_spawn_check_flags_synthetic[s11] (whole list in the fence) |
+| _isolating/and@+2.1:swap | is01 | `and` -> `or` | KILLED 4 of 48 | s2: yes | test_wider_spawn_check_flags_synthetic[s10], test_wider_spawn_check_flags_synthetic[s13], test_wider_spawn_check_flags_synthetic[s2], test_wider_spawn_check_flags_synthetic[s5] |
+| _isolating/opnd@+2.1:drop | is02 | drop `isinstance(node, ast.Constant)` | KILLED 4 of 48 | s2: yes | test_wider_spawn_check_flags_synthetic[s10], test_wider_spawn_check_flags_synthetic[s13], test_wider_spawn_check_flags_synthetic[s2], test_wider_spawn_check_flags_synthetic[s5] |
+| _isolating/opnd@+2.2:drop | is03 | drop `isinstance(node.value, str)` | KILLED 1 of 48 | s2: yes | test_wider_spawn_check_flags_synthetic[s2] |
+
+Chunk 06 (07:14:25 to 07:14:50 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-141-r1-6hgrcqk8/pyc-ei0q8fwx python3 scripts/mutants.py --ref 37af812 --rows /tmp/scratch/i2-141-r1-6hgrcqk8/gen/chunk-06.json --scratch /tmp/scratch/i2-141-r1-6hgrcqk8/mut-06 --timeout 300 --paths tests/test_stale_bytecode.py`. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-141-r1-6hgrcqk8/mut-06
+REF 37af812 = 37af8127171c8c87c92af73717d089f2aa18d29c
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == 37af8127171c:pyproject.toml
+FILE tests/conftest.py sha256 8572a3654b362860b65bd83a7a9a6da3f050bc12ed89e6eae4653c26141cc336 == 37af8127171c:tests/conftest.py
+FILE tests/test_stale_bytecode.py sha256 03e246204cdd0c0a5ff8b733e68f4bef0c27e6028e14cdcdca950982a06681dd == 37af8127171c:tests/test_stale_bytecode.py
+CLEAN 0 lines
+SELECT tests/test_stale_bytecode.py
+ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-06/tmpqdqd0vi5/pyc-base-2xfuqjsy
+BASE exit 0 | 48 ids | 37af8127171c | 48 passed, 0 skipped
+is04 KILLED | 1 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-06/tmpqdqd0vi5/pyc-0-sghvq_fd
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s2]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+is05 KILLED | 1 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-06/tmpqdqd0vi5/pyc-1-pvsoww18
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s2]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+is06 KILLED | 4 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-06/tmpqdqd0vi5/pyc-2-amd0vn4o
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s10]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s13]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s2]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s5]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+is07 KILLED | 1 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-06/tmpqdqd0vi5/pyc-3-2nlof1se
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s2]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 48 ids at 37af8127171c
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | 04 killer (in the failed set) | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|---|
+| _isolating/and@+3.1:swap | is04 | `and` -> `or` | KILLED 1 of 48 | s2: yes | test_wider_spawn_check_flags_synthetic[s2] |
+| _isolating/opnd@+3.1:drop | is05 | drop `s[:1] == "-"` | KILLED 1 of 48 | s2: yes | test_wider_spawn_check_flags_synthetic[s2] |
+| _isolating/cmp@+3.1:ne | is06 | `==` -> `!=` | KILLED 4 of 48 | s5: yes | test_wider_spawn_check_flags_synthetic[s10], test_wider_spawn_check_flags_synthetic[s13], test_wider_spawn_check_flags_synthetic[s2], test_wider_spawn_check_flags_synthetic[s5] |
+| _isolating/opnd@+3.2:drop | is07 | drop `bool(ISOLATE & ...)` | KILLED 1 of 48 | s2: yes | test_wider_spawn_check_flags_synthetic[s2] |
+
+Chunk 07 (07:14:50 to 07:15:13 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-141-r1-6hgrcqk8/pyc-ei0q8fwx python3 scripts/mutants.py --ref 37af812 --rows /tmp/scratch/i2-141-r1-6hgrcqk8/gen/chunk-07.json --scratch /tmp/scratch/i2-141-r1-6hgrcqk8/mut-07 --timeout 300 --paths tests/test_stale_bytecode.py`. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-141-r1-6hgrcqk8/mut-07
+REF 37af812 = 37af8127171c8c87c92af73717d089f2aa18d29c
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == 37af8127171c:pyproject.toml
+FILE tests/conftest.py sha256 8572a3654b362860b65bd83a7a9a6da3f050bc12ed89e6eae4653c26141cc336 == 37af8127171c:tests/conftest.py
+FILE tests/test_stale_bytecode.py sha256 03e246204cdd0c0a5ff8b733e68f4bef0c27e6028e14cdcdca950982a06681dd == 37af8127171c:tests/test_stale_bytecode.py
+CLEAN 0 lines
+SELECT tests/test_stale_bytecode.py
+ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-07/tmp_odz3fad/pyc-base-kwlv8hb0
+BASE exit 0 | 48 ids | 37af8127171c | 48 passed, 0 skipped
+sp01 KILLED | 17 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-07/tmp_odz3fad/pyc-0-kni2us4e
+    FAILED tests.test_stale_bytecode::test_wider_fixtures_use_child_env
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s10]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s11]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s12]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s13]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s14]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s15]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s16]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s18]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s19]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s1]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s2]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s3]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s5]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s7]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s8]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s9]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+sp02 KILLED | 17 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-07/tmp_odz3fad/pyc-1-gxsfh0yq
+    FAILED tests.test_stale_bytecode::test_wider_fixtures_use_child_env
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s10]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s11]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s12]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s13]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s14]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s15]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s16]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s18]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s19]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s1]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s2]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s3]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s5]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s7]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s8]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s9]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+sp03 KILLED | 17 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-07/tmp_odz3fad/pyc-2-dq8kvw4x
+    FAILED tests.test_stale_bytecode::test_wider_fixtures_use_child_env
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s10]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s11]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s12]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s13]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s14]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s15]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s16]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s18]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s19]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s1]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s2]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s3]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s5]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s7]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s8]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s9]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+sp04 KILLED | 4 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-07/tmp_odz3fad/pyc-3-gczofp2o
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s10]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s13]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s2]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s5]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 48 ids at 37af8127171c
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | 04 killer (in the failed set) | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|---|
+| _spawn_problem/test@+3.1:negate | sp01 | `if isinstance(f, ast.Attribute)` -> `if not ...` | KILLED 17 of 48 | s1: yes | 17 ids, first test_wider_fixtures_use_child_env, test_wider_spawn_check_flags_synthetic[s10] (whole list in the fence) |
+| _spawn_problem/cmp@+4.1:not-in | sp02 | `in` -> `not in` | KILLED 17 of 48 | s1 s2: yes | 17 ids, first test_wider_fixtures_use_child_env, test_wider_spawn_check_flags_synthetic[s10] (whole list in the fence) |
+| _spawn_problem/cmp@+6.1:in | sp03 | `not in` -> `in` | KILLED 17 of 48 | s1: yes | 17 ids, first test_wider_fixtures_use_child_env, test_wider_spawn_check_flags_synthetic[s10] (whole list in the fence) |
+| _spawn_problem/cmp@+8.1:ne | sp04 | `==` -> `!=` | KILLED 4 of 48 | s2: yes | test_wider_spawn_check_flags_synthetic[s10], test_wider_spawn_check_flags_synthetic[s13], test_wider_spawn_check_flags_synthetic[s2], test_wider_spawn_check_flags_synthetic[s5] |
+
+Chunk 08 (07:15:13 to 07:15:37 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-141-r1-6hgrcqk8/pyc-ei0q8fwx python3 scripts/mutants.py --ref 37af812 --rows /tmp/scratch/i2-141-r1-6hgrcqk8/gen/chunk-08.json --scratch /tmp/scratch/i2-141-r1-6hgrcqk8/mut-08 --timeout 300 --paths tests/test_stale_bytecode.py`. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-141-r1-6hgrcqk8/mut-08
+REF 37af812 = 37af8127171c8c87c92af73717d089f2aa18d29c
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == 37af8127171c:pyproject.toml
+FILE tests/conftest.py sha256 8572a3654b362860b65bd83a7a9a6da3f050bc12ed89e6eae4653c26141cc336 == 37af8127171c:tests/conftest.py
+FILE tests/test_stale_bytecode.py sha256 03e246204cdd0c0a5ff8b733e68f4bef0c27e6028e14cdcdca950982a06681dd == 37af8127171c:tests/test_stale_bytecode.py
+CLEAN 0 lines
+SELECT tests/test_stale_bytecode.py
+ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-08/tmpj9k_rs4s/pyc-base-o5mi0faw
+BASE exit 0 | 48 ids | 37af8127171c | 48 passed, 0 skipped
+sp05 KILLED | 10 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-08/tmpj9k_rs4s/pyc-0-iu3bxmde
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s11]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s12]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s15]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s16]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s18]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s19]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s1]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s3]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s8]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s9]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+sp06 KILLED | 7 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-08/tmpj9k_rs4s/pyc-1-ueyiphx0
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s15]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s16]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s18]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s19]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s1]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s3]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s8]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+sp07 KILLED | 11 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-08/tmpj9k_rs4s/pyc-2-9xxc6yop
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s10]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s13]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s15]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s16]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s18]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s19]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s1]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s2]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s3]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s5]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s8]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+sp08 KILLED | 3 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-08/tmpj9k_rs4s/pyc-3-nja20zf1
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s11]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s12]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s9]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 48 ids at 37af8127171c
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | 04 killer (in the failed set) | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|---|
+| _spawn_problem/or@+9.1:swap | sp05 | `or` -> `and` | KILLED 10 of 48 | s1: yes | 10 ids, first test_wider_spawn_check_flags_synthetic[s11], test_wider_spawn_check_flags_synthetic[s12] (whole list in the fence) |
+| _spawn_problem/opnd@+9.1:drop | sp06 | drop `not env` | KILLED 7 of 48 | s1: yes | 7 ids, first test_wider_spawn_check_flags_synthetic[s15], test_wider_spawn_check_flags_synthetic[s16] (whole list in the fence) |
+| _spawn_problem/not@+9.1:drop | sp07 | `not env` -> `env` | KILLED 11 of 48 | s2: yes | 11 ids, first test_wider_spawn_check_flags_synthetic[s10], test_wider_spawn_check_flags_synthetic[s13] (whole list in the fence) |
+| _spawn_problem/opnd@+9.2:drop | sp08 | drop `not _child_env_call(env[0])` (03 M3) | KILLED 3 of 48 | s9: yes | test_wider_spawn_check_flags_synthetic[s11], test_wider_spawn_check_flags_synthetic[s12], test_wider_spawn_check_flags_synthetic[s9] |
+
+Chunk 09 (07:15:41 to 07:16:06 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-141-r1-6hgrcqk8/pyc-ei0q8fwx python3 scripts/mutants.py --ref 37af812 --rows /tmp/scratch/i2-141-r1-6hgrcqk8/gen/chunk-09.json --scratch /tmp/scratch/i2-141-r1-6hgrcqk8/mut-09 --timeout 300 --paths tests/test_stale_bytecode.py`. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-141-r1-6hgrcqk8/mut-09
+REF 37af812 = 37af8127171c8c87c92af73717d089f2aa18d29c
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == 37af8127171c:pyproject.toml
+FILE tests/conftest.py sha256 8572a3654b362860b65bd83a7a9a6da3f050bc12ed89e6eae4653c26141cc336 == 37af8127171c:tests/conftest.py
+FILE tests/test_stale_bytecode.py sha256 03e246204cdd0c0a5ff8b733e68f4bef0c27e6028e14cdcdca950982a06681dd == 37af8127171c:tests/test_stale_bytecode.py
+CLEAN 0 lines
+SELECT tests/test_stale_bytecode.py
+ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-09/tmplgqn6qrq/pyc-base-kezj2u13
+BASE exit 0 | 48 ids | 37af8127171c | 48 passed, 0 skipped
+sp09 KILLED | 7 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-09/tmplgqn6qrq/pyc-0-z4ql5l21
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s10]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s11]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s12]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s13]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s2]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s5]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s9]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+sp10 KILLED | 4 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-09/tmplgqn6qrq/pyc-1-_cp5csym
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s10]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s13]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s2]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s5]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+ws01 KILLED | 20 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-09/tmplgqn6qrq/pyc-2-mclm26ig
+    FAILED tests.test_stale_bytecode::test_wider_fixtures_use_child_env
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s10]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s11]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s12]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s13]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s14]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s15]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s16]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s17]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s18]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s19]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s1]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s2]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s3]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s4]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s5]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s6]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s7]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s8]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s9]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+ws02 KILLED | 20 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-09/tmplgqn6qrq/pyc-3-nq_7amhy
+    FAILED tests.test_stale_bytecode::test_wider_fixtures_use_child_env
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s10]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s11]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s12]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s13]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s14]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s15]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s16]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s17]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s18]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s19]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s1]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s2]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s3]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s4]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s5]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s6]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s7]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s8]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s9]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 48 ids at 37af8127171c
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | 04 killer (in the failed set) | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|---|
+| _spawn_problem/not@+9.2:drop | sp09 | `not _child_env_call(...)` -> `_child_env_call(...)` | KILLED 7 of 48 | s2: yes | 7 ids, first test_wider_spawn_check_flags_synthetic[s10], test_wider_spawn_check_flags_synthetic[s11] (whole list in the fence) |
+| _spawn_problem/test@+11.1:negate | sp10 | `if any(...)` -> `if not any(...)` | KILLED 4 of 48 | s2 s5: yes | test_wider_spawn_check_flags_synthetic[s10], test_wider_spawn_check_flags_synthetic[s13], test_wider_spawn_check_flags_synthetic[s2], test_wider_spawn_check_flags_synthetic[s5] |
+| _wider_spawns/not@+4.1:drop | ws01 | `if not isinstance` -> `if isinstance` | KILLED 20 of 48 | s1 T10: yes | 20 ids, first test_wider_fixtures_use_child_env, test_wider_spawn_check_flags_synthetic[s10] (whole list in the fence) |
+| _wider_spawns/cmp@+6.1:in | ws02 | `not in` -> `in` | KILLED 20 of 48 | s1 s6 T10: yes | 20 ids, first test_wider_fixtures_use_child_env, test_wider_spawn_check_flags_synthetic[s10] (whole list in the fence) |
+
+Chunk 10 (07:16:06 to 07:16:30 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-141-r1-6hgrcqk8/pyc-ei0q8fwx python3 scripts/mutants.py --ref 37af812 --rows /tmp/scratch/i2-141-r1-6hgrcqk8/gen/chunk-10.json --scratch /tmp/scratch/i2-141-r1-6hgrcqk8/mut-10 --timeout 300 --paths tests/test_stale_bytecode.py`. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-141-r1-6hgrcqk8/mut-10
+REF 37af812 = 37af8127171c8c87c92af73717d089f2aa18d29c
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == 37af8127171c:pyproject.toml
+FILE scripts/mutants.py sha256 1d666af097d99c367f8b2192e9833e79903d6b55baf4205189cce6ba0ab4657d == 37af8127171c:scripts/mutants.py
+FILE tests/conftest.py sha256 8572a3654b362860b65bd83a7a9a6da3f050bc12ed89e6eae4653c26141cc336 == 37af8127171c:tests/conftest.py
+FILE tests/test_stale_bytecode.py sha256 03e246204cdd0c0a5ff8b733e68f4bef0c27e6028e14cdcdca950982a06681dd == 37af8127171c:tests/test_stale_bytecode.py
+CLEAN 0 lines
+SELECT tests/test_stale_bytecode.py
+ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-10/tmp62pg7ilh/pyc-base-ur5xc1oc
+BASE exit 0 | 48 ids | 37af8127171c | 48 passed, 0 skipped
+ws03 KILLED | 17 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-10/tmp62pg7ilh/pyc-0-sum1z3mj
+    FAILED tests.test_stale_bytecode::test_wider_fixtures_use_child_env
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s10]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s11]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s12]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s13]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s14]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s15]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s16]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s18]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s19]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s1]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s2]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s3]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s5]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s7]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s8]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s9]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+ws04 KILLED | 17 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-10/tmp62pg7ilh/pyc-1-obfjtng1
+    FAILED tests.test_stale_bytecode::test_wider_fixtures_use_child_env
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s10]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s11]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s12]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s13]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s14]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s15]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s16]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s18]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s19]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s1]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s2]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s3]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s5]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s7]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s8]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s9]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+M1 KILLED | 4 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-10/tmp62pg7ilh/pyc-2-c76nthpr
+    FAILED tests.test_stale_bytecode::test_mutants_help_writes_no_pyc[isolated]
+    FAILED tests.test_stale_bytecode::test_mutants_help_writes_no_pyc[plain]
+    FAILED tests.test_stale_bytecode::test_mutants_import_writes_no_pg_pyc
+    FAILED tests.test_stale_bytecode::test_mutants_never_reads_stale_pg_pyc
+RESTORED scripts/mutants.py sha256 1d666af097d9
+M1c KILLED | 1 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-10/tmp62pg7ilh/pyc-3-9ufor0z9
+    FAILED tests.test_stale_bytecode::test_mutants_import_writes_no_pg_pyc
+RESTORED scripts/mutants.py sha256 1d666af097d9
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 48 ids at 37af8127171c
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | 04 killer (in the failed set) | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|---|
+| _wider_spawns/test@+10.1:negate | ws03 | `if isinstance(sub, ...)` -> `if not ...` | KILLED 17 of 48 | s1: yes | 17 ids, first test_wider_fixtures_use_child_env, test_wider_spawn_check_flags_synthetic[s10] (whole list in the fence) |
+| _wider_spawns/test@+11.1:negate | ws04 | `if why:` -> `if not why:` | KILLED 17 of 48 | s2: yes | 17 ids, first test_wider_fixtures_use_child_env, test_wider_spawn_check_flags_synthetic[s10] (whole list in the fence) |
+| M1 | M1 | load back to `_spec.loader.exec_module(_pg)` | KILLED 4 of 48 | T1p T1i T2 T3: yes | test_mutants_help_writes_no_pyc[isolated], test_mutants_help_writes_no_pyc[plain], test_mutants_import_writes_no_pg_pyc, test_mutants_never_reads_stale_pg_pyc |
+| M1c | M1c | `module_from_spec(_spec)` -> `type(sys)("probe_guardrails")` | KILLED 1 of 48 | T2: yes | test_mutants_import_writes_no_pg_pyc |
+
+Chunk 11 (07:16:30 to 07:16:52 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-141-r1-6hgrcqk8/pyc-ei0q8fwx python3 scripts/mutants.py --ref 37af812 --rows /tmp/scratch/i2-141-r1-6hgrcqk8/gen/chunk-11.json --scratch /tmp/scratch/i2-141-r1-6hgrcqk8/mut-11 --timeout 300 --paths tests/test_stale_bytecode.py`. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-141-r1-6hgrcqk8/mut-11
+REF 37af812 = 37af8127171c8c87c92af73717d089f2aa18d29c
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == 37af8127171c:pyproject.toml
+FILE tests/conftest.py sha256 8572a3654b362860b65bd83a7a9a6da3f050bc12ed89e6eae4653c26141cc336 == 37af8127171c:tests/conftest.py
+FILE tests/test_stale_bytecode.py sha256 03e246204cdd0c0a5ff8b733e68f4bef0c27e6028e14cdcdca950982a06681dd == 37af8127171c:tests/test_stale_bytecode.py
+CLEAN 0 lines
+SELECT tests/test_stale_bytecode.py
+ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-11/tmp3r1czd1u/pyc-base-whwedijv
+BASE exit 0 | 48 ids | 37af8127171c | 48 passed, 0 skipped
+M2 KILLED | 17 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-11/tmp3r1czd1u/pyc-0-215jz__b
+    FAILED tests.test_stale_bytecode::test_wider_fixtures_use_child_env
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s10]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s11]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s12]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s13]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s14]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s15]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s16]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s18]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s19]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s1]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s2]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s3]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s5]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s7]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s8]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s9]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+M4 KILLED | 2 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-11/tmp3r1czd1u/pyc-1-rf3lhtkb
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d6]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s3]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+M5 KILLED | 4 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-11/tmp3r1czd1u/pyc-2-lr8v8ogl
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d3]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d9]
+    FAILED tests.test_stale_bytecode::test_wider_fixtures_use_child_env
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s4]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+M6 KILLED | 3 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-11/tmp3r1czd1u/pyc-3-ic6m_32z
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s10]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s13]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s5]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 48 ids at 37af8127171c
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | 04 killer (in the failed set) | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|---|
+| M2 | M2 | `if "wider" not in [...]:` -> `if True:` | KILLED 17 of 48 | s1: yes | 17 ids, first test_wider_fixtures_use_child_env, test_wider_spawn_check_flags_synthetic[s10] (whole list in the fence) |
+| M4 | M4 | non-literal scope read as function | KILLED 2 of 48 | d6 s3: yes | test_fixture_scope_table[d6], test_wider_spawn_check_flags_synthetic[s3] |
+| M5 | M5 | `_fixture_scope` last `return "function"` -> `"wider"` | KILLED 4 of 48 | d9 s4: yes | test_fixture_scope_table[d3], test_fixture_scope_table[d9], test_wider_fixtures_use_child_env, test_wider_spawn_check_flags_synthetic[s4] |
+| M6 | M6 | `if any(_isolating(n) ...)` -> `if False:` | KILLED 3 of 48 | s5 s10 s13: yes | test_wider_spawn_check_flags_synthetic[s10], test_wider_spawn_check_flags_synthetic[s13], test_wider_spawn_check_flags_synthetic[s5] |
+
+Chunk 12 (07:16:53 to 07:17:18 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-141-r1-6hgrcqk8/pyc-ei0q8fwx python3 scripts/mutants.py --ref 37af812 --rows /tmp/scratch/i2-141-r1-6hgrcqk8/gen/chunk-12.json --scratch /tmp/scratch/i2-141-r1-6hgrcqk8/mut-12 --timeout 300 --paths tests/test_stale_bytecode.py`. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-141-r1-6hgrcqk8/mut-12
+REF 37af812 = 37af8127171c8c87c92af73717d089f2aa18d29c
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == 37af8127171c:pyproject.toml
+FILE tests/conftest.py sha256 8572a3654b362860b65bd83a7a9a6da3f050bc12ed89e6eae4653c26141cc336 == 37af8127171c:tests/conftest.py
+FILE tests/test_stale_bytecode.py sha256 03e246204cdd0c0a5ff8b733e68f4bef0c27e6028e14cdcdca950982a06681dd == 37af8127171c:tests/test_stale_bytecode.py
+CLEAN 0 lines
+SELECT tests/test_stale_bytecode.py
+ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-12/tmpmqoupn8i/pyc-base-_550jn4g
+BASE exit 0 | 48 ids | 37af8127171c | 48 passed, 0 skipped
+M7 KILLED | 2 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-12/tmpmqoupn8i/pyc-0-2v9c4w5c
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s14]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s7]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+M8 KILLED | 1 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-12/tmpmqoupn8i/pyc-1-j3jpit5m
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s8]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+M8b KILLED | 3 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-12/tmpmqoupn8i/pyc-2-i811v6aq
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d15]
+    FAILED tests.test_stale_bytecode::test_fixture_scope_table[d2]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s8]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+hw1 KILLED | 2 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-12/tmpmqoupn8i/pyc-3-f6e3iew1
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s10]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s5]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 48 ids at 37af8127171c
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | 04 killer (in the failed set) | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|---|
+| M7 | M7 | `if name in ALWAYS_SPAWNS:` -> `if False:` | KILLED 2 of 48 | s7 s14: yes | test_wider_spawn_check_flags_synthetic[s14], test_wider_spawn_check_flags_synthetic[s7] |
+| M8 | M8 | `getattr(f, "id", None)` -> `None` in `_spawn_problem` | KILLED 1 of 48 | s8: yes | test_wider_spawn_check_flags_synthetic[s8] |
+| M8b | M8b | `getattr(f, "id", None)` -> `None` in `_fixture_scope` | KILLED 3 of 48 | d2: yes | test_fixture_scope_table[d15], test_fixture_scope_table[d2], test_wider_spawn_check_flags_synthetic[s8] |
+| hw1 | hw1 | `for n in ast.walk(a))` -> `for n in [a])` | KILLED 2 of 48 | s5: yes | test_wider_spawn_check_flags_synthetic[s10], test_wider_spawn_check_flags_synthetic[s5] |
+
+Chunk 13 (07:17:23 to 07:17:46 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-141-r1-6hgrcqk8/pyc-ei0q8fwx python3 scripts/mutants.py --ref 37af812 --rows /tmp/scratch/i2-141-r1-6hgrcqk8/gen/chunk-13.json --scratch /tmp/scratch/i2-141-r1-6hgrcqk8/mut-13 --timeout 300 --paths tests/test_stale_bytecode.py`. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-141-r1-6hgrcqk8/mut-13
+REF 37af812 = 37af8127171c8c87c92af73717d089f2aa18d29c
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == 37af8127171c:pyproject.toml
+FILE tests/conftest.py sha256 8572a3654b362860b65bd83a7a9a6da3f050bc12ed89e6eae4653c26141cc336 == 37af8127171c:tests/conftest.py
+FILE tests/test_stale_bytecode.py sha256 03e246204cdd0c0a5ff8b733e68f4bef0c27e6028e14cdcdca950982a06681dd == 37af8127171c:tests/test_stale_bytecode.py
+CLEAN 0 lines
+SELECT tests/test_stale_bytecode.py
+ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-13/tmpef4k_8xt/pyc-base-fd2qvngh
+BASE exit 0 | 48 ids | 37af8127171c | 48 passed, 0 skipped
+hw2 KILLED | 15 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-13/tmpef4k_8xt/pyc-0-9be81yht
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s10]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s11]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s12]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s13]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s14]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s15]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s16]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s18]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s19]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s1]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s3]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s5]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s7]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s8]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s9]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+ha1 KILLED | 1 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-13/tmpef4k_8xt/pyc-1-xisocrsn
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s18]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+hs1 KILLED | 3 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-13/tmpef4k_8xt/pyc-2-j4yd8wul
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s10]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s13]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s5]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+hs2 KILLED | 3 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-13/tmpef4k_8xt/pyc-3-66z90j9k
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s10]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s13]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s5]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 48 ids at 37af8127171c
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | 04 killer (in the failed set) | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|---|
+| hw2 | hw2 | `ast.walk(node)` -> `node.body` | KILLED 15 of 48 | s1: yes | 15 ids, first test_wider_spawn_check_flags_synthetic[s10], test_wider_spawn_check_flags_synthetic[s11] (whole list in the fence) |
+| ha1 | ha1 | `(ast.FunctionDef, ast.AsyncFunctionDef)` -> `ast.FunctionDef` | KILLED 1 of 48 | s18: yes | test_wider_spawn_check_flags_synthetic[s18] |
+| hs1 | hs1 | `s[:1] == "-"` -> `s == "-"` | KILLED 3 of 48 | s5: yes | test_wider_spawn_check_flags_synthetic[s10], test_wider_spawn_check_flags_synthetic[s13], test_wider_spawn_check_flags_synthetic[s5] |
+| hs2 | hs2 | `s[1:])))` -> `s)))` | KILLED 3 of 48 | s5: yes | test_wider_spawn_check_flags_synthetic[s10], test_wider_spawn_check_flags_synthetic[s13], test_wider_spawn_check_flags_synthetic[s5] |
+
+Chunk 14 (07:17:46 to 07:18:08 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-141-r1-6hgrcqk8/pyc-ei0q8fwx python3 scripts/mutants.py --ref 37af812 --rows /tmp/scratch/i2-141-r1-6hgrcqk8/gen/chunk-14.json --scratch /tmp/scratch/i2-141-r1-6hgrcqk8/mut-14 --timeout 300 --paths tests/test_stale_bytecode.py`. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-141-r1-6hgrcqk8/mut-14
+REF 37af812 = 37af8127171c8c87c92af73717d089f2aa18d29c
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == 37af8127171c:pyproject.toml
+FILE tests/conftest.py sha256 8572a3654b362860b65bd83a7a9a6da3f050bc12ed89e6eae4653c26141cc336 == 37af8127171c:tests/conftest.py
+FILE tests/test_stale_bytecode.py sha256 03e246204cdd0c0a5ff8b733e68f4bef0c27e6028e14cdcdca950982a06681dd == 37af8127171c:tests/test_stale_bytecode.py
+CLEAN 0 lines
+SELECT tests/test_stale_bytecode.py
+ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-14/tmply4o8m91/pyc-base-ewbds0vt
+BASE exit 0 | 48 ids | 37af8127171c | 48 passed, 0 skipped
+hi1 KILLED | 3 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-14/tmply4o8m91/pyc-0-f71dtll5
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s10]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s13]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s5]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+hi2 KILLED | 3 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-14/tmply4o8m91/pyc-1-ragjarwv
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s10]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s13]
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s5]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+hb1 KILLED | 1 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-14/tmply4o8m91/pyc-2-5b1ju4oe
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s2]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+ht1 KILLED | 1 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-14/tmply4o8m91/pyc-3-3mjr5z4g
+    FAILED tests.test_stale_bytecode::test_wider_spawn_check_flags_synthetic[s2]
+RESTORED tests/test_stale_bytecode.py sha256 03e246204cdd
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 48 ids at 37af8127171c
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | 04 killer (in the failed set) | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|---|
+| hi1 | hi1 | `s[:1]` -> `s[:2]` | KILLED 3 of 48 | s5: yes | test_wider_spawn_check_flags_synthetic[s10], test_wider_spawn_check_flags_synthetic[s13], test_wider_spawn_check_flags_synthetic[s5] |
+| hi2 | hi2 | `s[1:]` -> `s[2:]` | KILLED 3 of 48 | s5: yes | test_wider_spawn_check_flags_synthetic[s10], test_wider_spawn_check_flags_synthetic[s13], test_wider_spawn_check_flags_synthetic[s5] |
+| hb1 | hb1 | `ISOLATE & set(` -> `ISOLATE | set(` | KILLED 1 of 48 | s2: yes | test_wider_spawn_check_flags_synthetic[s2] |
+| ht1 | ht1 | `itertools.takewhile` -> `filter` | KILLED 1 of 48 | s2: yes | test_wider_spawn_check_flags_synthetic[s2] |
+
+Chunk 15 (07:18:08 to 07:18:22 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-141-r1-6hgrcqk8/pyc-ei0q8fwx python3 scripts/mutants.py --ref 37af812 --rows /tmp/scratch/i2-141-r1-6hgrcqk8/gen/chunk-15.json --scratch /tmp/scratch/i2-141-r1-6hgrcqk8/mut-15 --timeout 300 --paths tests/test_stale_bytecode.py`. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-141-r1-6hgrcqk8/mut-15
+REF 37af812 = 37af8127171c8c87c92af73717d089f2aa18d29c
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == 37af8127171c:pyproject.toml
+FILE tests/conftest.py sha256 8572a3654b362860b65bd83a7a9a6da3f050bc12ed89e6eae4653c26141cc336 == 37af8127171c:tests/conftest.py
+FILE tests/test_stale_bytecode.py sha256 03e246204cdd0c0a5ff8b733e68f4bef0c27e6028e14cdcdca950982a06681dd == 37af8127171c:tests/test_stale_bytecode.py
+CLEAN 0 lines
+SELECT tests/test_stale_bytecode.py
+ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-15/tmpuh8y6o9k/pyc-base-lw0cz8ve
+BASE exit 0 | 48 ids | 37af8127171c | 48 passed, 0 skipped
+M10 KILLED | 1 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-15/tmpuh8y6o9k/pyc-0-arwzop07
+    FAILED tests.test_stale_bytecode::test_child_env_helper
+RESTORED tests/conftest.py sha256 8572a3654b36
+M11 KILLED | 1 failed of 48 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-15/tmpuh8y6o9k/pyc-1-h5ybdfik
+    FAILED tests.test_stale_bytecode::test_child_env_helper
+RESTORED tests/conftest.py sha256 8572a3654b36
+ROWS 2
+mutants exit 0
+```
+
+Mutant base: 48 ids at 37af8127171c
+Mutant rows: 2
+
+| Key or id | Runner id | Mutation | Outcome | 04 killer (in the failed set) | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|---|
+| M10 | M10 | child_env without the PYTHONDONTWRITEBYTECODE key | KILLED 1 of 48 | T6: yes | test_child_env_helper |
+| M11 | M11 | child_env order back to 03's (guard before extra) | KILLED 1 of 48 | T6: yes | test_child_env_helper |
+
+Chunk 16 (07:18:22 to 07:18:30 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-141-r1-6hgrcqk8/pyc-ei0q8fwx python3 scripts/mutants.py --ref 37af812 --rows /tmp/scratch/i2-141-r1-6hgrcqk8/gen/chunk-16.json --scratch /tmp/scratch/i2-141-r1-6hgrcqk8/mut-16 --timeout 300 --paths tests/test_pipeline_check.py -k i_flag_rule`. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-141-r1-6hgrcqk8/mut-16
+REF 37af812 = 37af8127171c8c87c92af73717d089f2aa18d29c
+FILE .claude/agents/a1-auditor.md sha256 9f453c2d878141b6fbd24fce5678da4a0e78a6c884bb6336b759640682f44728 == 37af8127171c:.claude/agents/a1-auditor.md
+FILE .claude/agents/i3-verifier.md sha256 369e22407b80c9ca07b5877eefeec99be594d7a34000908dc7e962971473a1c0 == 37af8127171c:.claude/agents/i3-verifier.md
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == 37af8127171c:pyproject.toml
+FILE tests/conftest.py sha256 8572a3654b362860b65bd83a7a9a6da3f050bc12ed89e6eae4653c26141cc336 == 37af8127171c:tests/conftest.py
+FILE tests/test_pipeline_check.py sha256 6f5635defaf6d7bf0f7784883e80d156cc15d68637086708fa8cb59576562786 == 37af8127171c:tests/test_pipeline_check.py
+CLEAN 0 lines
+SELECT tests/test_pipeline_check.py -k i_flag_rule
+ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-16/tmpkaoz2y3p/pyc-base-2navytrz
+BASE exit 0 | 1 ids | 37af8127171c | 1 passed, 0 skipped
+M9 KILLED | 1 failed of 1 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-16/tmpkaoz2y3p/pyc-0-8ftkay9b
+    FAILED tests.test_pipeline_check::test_i_flag_rule_in_three_agents
+RESTORED .claude/agents/a1-auditor.md sha256 9f453c2d8781
+M9b KILLED | 1 failed of 1 ids | ENV True /tmp/scratch/i2-141-r1-6hgrcqk8/mut-16/tmpkaoz2y3p/pyc-1-88k6gj1m
+    FAILED tests.test_pipeline_check::test_i_flag_rule_in_three_agents
+RESTORED .claude/agents/i3-verifier.md sha256 369e22407b80
+ROWS 2
+mutants exit 0
+```
+
+Mutant base: 1 ids at 37af8127171c
+Mutant rows: 2
+
+| Key or id | Runner id | Mutation | Outcome | 04 killer (in the failed set) | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|---|
+| M9 | M9 | I_FLAG_RULE deleted from a1-auditor.md | KILLED 1 of 1 | T11: yes | test_i_flag_rule_in_three_agents |
+| M9b | M9b | `(item 107). Under` -> `(item 107).  Under` (adjacency broken) | KILLED 1 of 1 | T11: yes | test_i_flag_rule_in_three_agents |
+
+Compound checks, `--check` against this 05 (item 125; each must exit 0):
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-141-r1-6hgrcqk8/pyc-ei0q8fwx python3 scripts/conjuncts.py tests/test_stale_bytecode.py _fixture_scope --check work/141/05-build-report.md; echo "exit $?"
+_fixture_scope/test@+2.1:negate isinstance(dec, ast.Call)
+_fixture_scope/test@+3.1:negate call
+_fixture_scope/test@+4.1:negate isinstance(f, ast.Attribute)
+_fixture_scope/cmp@+5.1:eq name != "fixture"
+_fixture_scope/cmp@+7.1:is-not call is None
+_fixture_scope/test@+9.1:negate call.args
+_fixture_scope/cmp@+12.1:is-not kw.arg is None
+_fixture_scope/cmp@+14.1:ne kw.arg == "scope"
+_fixture_scope/and@+15.1:swap isinstance(kw.value, ast.Constant) and kw.value.value == "function"
+_fixture_scope/opnd@+15.1:drop isinstance(kw.value, ast.Constant)
+_fixture_scope/opnd@+15.2:drop kw.value.value == "function"
+_fixture_scope/cmp@+15.1:ne kw.value.value == "function"
+NOT LISTED other-call 4
+NOT LISTED subscript 0
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 0
+CONJUNCTS 12
+CHECK 12 of 12 listed covered, 0 missing, 0 unknown
+exit 0
+```
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-141-r1-6hgrcqk8/pyc-ei0q8fwx python3 scripts/conjuncts.py tests/test_stale_bytecode.py _child_env_call --check work/141/05-build-report.md; echo "exit $?"
+_child_env_call/and@+2.1:swap isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "child_env"
+_child_env_call/opnd@+2.1:drop isinstance(node, ast.Call)
+_child_env_call/opnd@+2.2:drop isinstance(node.func, ast.Name)
+_child_env_call/opnd@+2.3:drop node.func.id == "child_env"
+_child_env_call/cmp@+2.1:ne node.func.id == "child_env"
+NOT LISTED other-call 2
+NOT LISTED subscript 0
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 0
+CONJUNCTS 5
+CHECK 5 of 5 listed covered, 0 missing, 0 unknown
+exit 0
+```
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-141-r1-6hgrcqk8/pyc-ei0q8fwx python3 scripts/conjuncts.py tests/test_stale_bytecode.py _isolating --check work/141/05-build-report.md; echo "exit $?"
+_isolating/and@+2.1:swap isinstance(node, ast.Constant) and isinstance(node.value, str)
+_isolating/opnd@+2.1:drop isinstance(node, ast.Constant)
+_isolating/opnd@+2.2:drop isinstance(node.value, str)
+_isolating/and@+3.1:swap s[:1] == "-" and bool(ISOLATE & set(itertools.takewhile(PY_FLAGS.__contains__, s[1:])))
+_isolating/opnd@+3.1:drop s[:1] == "-"
+_isolating/cmp@+3.1:ne s[:1] == "-"
+_isolating/opnd@+3.2:drop bool(ISOLATE & set(itertools.takewhile(PY_FLAGS.__contains__, s[1:])))
+NOT LISTED other-call 5
+NOT LISTED subscript 2
+NOT LISTED binop 1
+NOT LISTED augassign 0
+NOT LISTED int-constant 2
+CONJUNCTS 7
+CHECK 7 of 7 listed covered, 0 missing, 0 unknown
+exit 0
+```
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-141-r1-6hgrcqk8/pyc-ei0q8fwx python3 scripts/conjuncts.py tests/test_stale_bytecode.py _spawn_problem --check work/141/05-build-report.md; echo "exit $?"
+_spawn_problem/test@+3.1:negate isinstance(f, ast.Attribute)
+_spawn_problem/cmp@+4.1:not-in name in ALWAYS_SPAWNS
+_spawn_problem/cmp@+6.1:in name not in ENV_SPAWNS
+_spawn_problem/cmp@+8.1:ne kw.arg == "env"
+_spawn_problem/or@+9.1:swap not env or not _child_env_call(env[0])
+_spawn_problem/opnd@+9.1:drop not env
+_spawn_problem/not@+9.1:drop not env
+_spawn_problem/opnd@+9.2:drop not _child_env_call(env[0])
+_spawn_problem/not@+9.2:drop not _child_env_call(env[0])
+_spawn_problem/test@+11.1:negate any(_isolating(n) for a in call.args for n in ast.walk(a))
+NOT LISTED other-call 6
+NOT LISTED subscript 1
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 1
+CONJUNCTS 10
+CHECK 10 of 10 listed covered, 0 missing, 0 unknown
+exit 0
+```
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-141-r1-6hgrcqk8/pyc-ei0q8fwx python3 scripts/conjuncts.py tests/test_stale_bytecode.py _wider_spawns --check work/141/05-build-report.md; echo "exit $?"
+_wider_spawns/not@+4.1:drop not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+_wider_spawns/cmp@+6.1:in "wider" not in [_fixture_scope(d) for d in node.decorator_list]
+_wider_spawns/test@+10.1:negate isinstance(sub, ast.Call)
+_wider_spawns/test@+11.1:negate why
+NOT LISTED other-call 9
+NOT LISTED subscript 0
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 0
+CONJUNCTS 4
+CHECK 4 of 4 listed covered, 0 missing, 0 unknown
+exit 0
+```
+
+check_pipeline (04 Runs 6), after the mutants, before the log line (`PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-141-r1-6hgrcqk8/pyc-ei0q8fwx python3 scripts/check_pipeline.py`, exit 1), lines naming 141 and the summary lines that fail:
+```
+141: in progress (FULL: next 06)
+I3 FAIL: 122
+LOOP LIMIT: 122 (round 4: I2, I3; no `Loop limit: round <N> allowed (person, <YYYY-MM-DD>)` line in request.md for round(s) 4; item 130)
+INCOMPLETE: 141 (no log line for I2)
+UNTRACKED CHANGE: none
+SKIPPED: none
+```
+The 122 lines are the known parked item (item 071); `INCOMPLETE: 141 (no log line for I2)` closes with the I2 log line written after this file.
+
 ## Real-data effect (diff_reports output, pasted)
 not required (`git diff --stat HEAD` lists .claude/agents/a1-auditor.md, .claude/agents/i2-builder.md, .claude/agents/i3-verifier.md, scripts/mutants.py, tests/conftest.py, tests/test_pipeline_check.py, tests/test_stale_bytecode.py; nothing under ccbot/, config/ or data/real/)
 
@@ -93,3 +1373,26 @@ $ env -u GIT_LITERAL_PATHSPECS git status --porcelain --no-renames -uall -- ':/'
 7
 ```
 Every listed path is this round's own edit; 7 equals 04's "7 files planned".
+
+After the build commit 37af812 (before the log line), the same commands print no path, so nothing else outside work/ and logs/ changed in this round:
+```
+$ env -u GIT_LITERAL_PATHSPECS git status --porcelain --no-renames -uall -- ':/' ':!/work' ':!/logs'; echo "git exit $?"
+git exit 0
+$ env -u GIT_LITERAL_PATHSPECS git status --porcelain --no-renames -uall -- ':/' ':!/work' ':!/logs' | grep -c .
+0
+```
+The log field stays the build count, `7 files changed` (the seven paths above, committed in 37af812), as in 140/05 round 1.
+
+## Recurring issues checked
+I read logs/recurring-issues.md first. Open or ESCALATED entries: RI-001 (ESCALATED), RI-014, RI-016, RI-017 (OPEN). Checked against each:
+- RI-001: the one filter rule here ("wider-scoped fixture") is measured, not assumed: the AST walk itself lists 6 wider fixtures and 0 flagged on 2026-12-09 (Run 2), equal to 03's 6 of 12, and T10 pins the exact list. The option-cluster premise is measured by T4 legs (h)/(i) on 3.13 and 3.11 (both pass). 15 of 19 synthetic cases flagged, 4 not (s2, s4, s6, s17), as designed.
+- RI-014: no new check reads git history or depends on clone depth; T10 walks the working tree; the Done line uses a worktree only as a clean copy.
+- RI-016: every mutant ran through scripts/mutants.py at 37af812 (holding build + 05 build part), each run with `BASE exit 0`, CLEAN 0 lines, FILE hashes equal to the sha, and the same 48 (call 1) or 1 (call 2) ids on every row (no IDS CHANGED). Kills count only ids that passed in BASE.
+- RI-017: I_FLAG_RULE holds no `<!--`; 05 adds no HTML comment; tests/test_md_comments.py passes in the full suite.
+Also applied: RI-002 (every unknown fails closed: scope, env, receiver, guard override; no value defaulted; missing-data grep above), RI-006 (all counts copied from command output: ROWS lines, CONJUNCTS lines, `grep -c .`, pytest lines), RI-008 (oldest-python compile by test_safety on 3.11; no py_compile), RI-012 (AST nodes, not text), RI-015 (this item; env line pasted twice, new pyc dir after the deliberate unguarded `--help`), RI-018 (the known 122 line is the only suite failure).
+
+Guardrail status lines (A1 copies these on main, item 036):
+RI-015: guardrail built (141): mutants.py loads probe_guardrails.py with the builtin compile (no pyc read or written; T1/T2/T3, M1/M1c KILLED); I_FLAG_RULE pinned once in i2/i3/a1 right after BYTECODE (T11, M9/M9b KILLED); static wider-fixture check with child_env (T6-T10, 38 key rows + 18 hand rows KILLED). Limit: a text pin is not obedience; the static check sees direct calls in fixture bodies only. Stays GUARDED.
+RI-001: no new occurrence; this item's filter count measured and pinned (T10).
+
+Deviations summary: only Deviation 1 above (T1 leg order). No plan error found; nothing written back to I1. Every predicted key was printed and every printed key was predicted; every 04-named killer is in its row's failed set; 0 survivors.
