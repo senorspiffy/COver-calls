@@ -19,3 +19,4 @@ Things to look at:
 5. **RI-016 status.** 05 writes "guardrail built (140 ...); A1 decides". The four near misses that 140 targets (a1m, C1, scratch, M1) are KILLED through the runner. Decide whether RI-016 moves on merge, and word its status note.
 6. **Suite on the branch.** Here it gave `1 failed, 1749 passed, 1 skipped`, and test_repo_pipeline_has_no_skipped_items is the only failure (122's I3 FAIL / LOOP LIMIT, RI-018). After this 06 and 07, 140 should no longer appear in that failure.
 7. **Not claimed:** a `--mem-cap` of 2^63 or more (8 EiB) is not a real input. For such a cap, `setrlimit` decides, and no docstring clause or test speaks to it. No rule the person follows (001) changes.
+A1 result: PASS (2026-12-09, logs/audit/2026-12-09-140.md)
