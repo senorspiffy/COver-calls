@@ -493,10 +493,2161 @@ $ env -u GIT_LITERAL_PATHSPECS git status --porcelain --no-renames -uall -- ':/'
 ```
 All 3 paths are this round's. Log field: `3 files changed`.
 
-Build part written before the build commit; probe P (T8), the compound checks and the mutants follow the build commit (items 053/124).
+Build part written before the build commit (e2a7919); probe P (T8), the compound checks and the mutants follow it (items 053/124).
 
-Mutant base: none (build part; mutant runs follow the build commit, item 124)
-Mutant rows: none (build part; mutant runs follow the build commit, item 122)
+Probe P (T8, 03 step 8), a scratch worktree of the build commit (`git worktree add --detach /tmp/scratch/i2-142-r1-uhaqsjz1/probe-wt e2a7919`; the fixture copied over logs/recurring-issues.md there, restored with `git checkout HEAD -- logs/recurring-issues.md` (status then empty) and the worktree removed):
+```
+e2a7919 Item 142: I2 build (_md_lines reads HTML comments as GitHub does, wide md scope) + 05 build part
+ M logs/recurring-issues.md
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-142-r1-uhaqsjz1/pyc-wt2sxnk_ python3 -m pytest -q -p no:cacheprovider tests/test_md_comments.py 2>&1 | grep -E "^(FAILED|E  +AssertionError)|passed|failed"
+E       AssertionError: logs/recurring-issues.md:6 OPENER never closed; hides L6-L175
+E       AssertionError: logs/recurring-issues.md: no line equal to the closer
+FAILED tests/test_md_comments.py::test_repo_markdown_comments_closed - Assert...
+FAILED tests/test_md_comments.py::test_ri_headings_visible - assert ([7, 24, ...
+FAILED tests/test_md_comments.py::test_closer_dropped_from_head_copy_hides_headings
+3 failed, 54 passed in 1.39s
+```
+(delimiters shown as OPENER/CLOSER.) `test_closer_dropped_from_head_copy_hides_headings` now fails with `logs/recurring-issues.md: no line equal to the closer`, not ValueError, as 03 step 8 asks.
+
+Compound checks (04 Guardrail tests), lister output at the build commit (`git diff --quiet e2a7919 -- scripts/check_pipeline.py tests/test_md_comments.py` exit 0). The printed keys equal 04's predicted keys one for one (CONJUNCTS 12, 12, 39, 18, 2, as predicted); `_md_lines` locs are +42 ... +77 because its docstring holds the rule list (04 gave no locs). No unpredicted key, no missing one.
+
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-142-r1-uhaqsjz1/pyc-wt2sxnk_ python3 scripts/conjuncts.py scripts/check_pipeline.py _fence_open; echo "exit $?"
+_fence_open/call@+3.1:to-match FENCE_OPEN.fullmatch(line)
+_fence_open/call@+3.1:to-search FENCE_OPEN.fullmatch(line)
+_fence_open/and@+4.1:swap m and not (m[1][0] == "`" and "`" in m[2])
+_fence_open/opnd@+4.1:drop m
+_fence_open/opnd@+4.2:drop not (m[1][0] == "`" and "`" in m[2])
+_fence_open/not@+4.1:drop not (m[1][0] == "`" and "`" in m[2])
+_fence_open/and@+4.2:swap m[1][0] == "`" and "`" in m[2]
+_fence_open/opnd@+4.3:drop m[1][0] == "`"
+_fence_open/cmp@+4.1:ne m[1][0] == "`"
+_fence_open/opnd@+4.4:drop "`" in m[2]
+_fence_open/cmp@+4.2:not-in "`" in m[2]
+_fence_open/np@FENCE_OPEN.1:hand  {0,3}(`{3,}|~{3,})(.*) ({ at 1)
+NOT LISTED other-call 1
+NOT LISTED subscript 6
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 6
+CONJUNCTS 12
+exit 0
+```
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-142-r1-uhaqsjz1/pyc-wt2sxnk_ python3 scripts/conjuncts.py scripts/check_pipeline.py _para_end; echo "exit $?"
+_para_end/or@+3.1:swap not line.strip(" \t") or _fence_open(line) or BLOCK_OPEN.match(line) or ATX.match(line)
+_para_end/opnd@+3.1:drop not line.strip(" \t")
+_para_end/not@+3.1:drop not line.strip(" \t")
+_para_end/opnd@+3.2:drop _fence_open(line)
+_para_end/opnd@+3.3:drop BLOCK_OPEN.match(line)
+_para_end/call@+3.1:to-fullmatch BLOCK_OPEN.match(line)
+_para_end/call@+3.1:to-search BLOCK_OPEN.match(line)
+_para_end/opnd@+3.4:drop ATX.match(line)
+_para_end/call@+3.2:to-fullmatch ATX.match(line)
+_para_end/call@+3.2:to-search ATX.match(line)
+_para_end/np@BLOCK_OPEN.1:hand  {0,3}\x3c!-- ({ at 1)
+_para_end/np@ATX.1:hand  {0,3}#{1,6}(?:[ \t]|$) ({ at 1)
+NOT LISTED other-call 3
+NOT LISTED subscript 0
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 0
+CONJUNCTS 12
+exit 0
+```
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-142-r1-uhaqsjz1/pyc-wt2sxnk_ python3 scripts/conjuncts.py scripts/check_pipeline.py _md_inline; echo "exit $?"
+_md_inline/call@+11.1:to-fullmatch TICKS.search(s, i)
+_md_inline/call@+11.1:to-match TICKS.search(s, i)
+_md_inline/and@+12.1:swap t is not None and (k == -1 or t.start() < k)
+_md_inline/opnd@+12.1:drop t is not None
+_md_inline/cmp@+12.1:is t is not None
+_md_inline/opnd@+12.2:drop k == -1 or t.start() < k
+_md_inline/or@+12.1:swap k == -1 or t.start() < k
+_md_inline/opnd@+12.3:drop k == -1
+_md_inline/cmp@+12.2:ne k == -1
+_md_inline/cmp@+12.2:le k == -1
+_md_inline/cmp@+12.2:ge k == -1
+_md_inline/opnd@+12.4:drop t.start() < k
+_md_inline/cmp@+12.3:le t.start() < k
+_md_inline/cmp@+12.3:ge t.start() < k
+_md_inline/cmp@+13.1:ne len(u[0]) == len(t[0])
+_md_inline/cmp@+13.1:le len(u[0]) == len(t[0])
+_md_inline/cmp@+13.1:ge len(u[0]) == len(t[0])
+_md_inline/cmp@+14.1:is-not close is None
+_md_inline/cmp@+16.1:ne k == -1
+_md_inline/cmp@+16.1:le k == -1
+_md_inline/cmp@+16.1:ge k == -1
+_md_inline/cmp@+18.1:eq (c := s.find(MD_CLOSE, k + 4)) != -1
+_md_inline/cmp@+18.1:lt (c := s.find(MD_CLOSE, k + 4)) != -1
+_md_inline/cmp@+18.1:gt (c := s.find(MD_CLOSE, k + 4)) != -1
+_md_inline/call@+21.1:to-fullmatch ATX.match(s)
+_md_inline/call@+21.1:to-search ATX.match(s)
+_md_inline/or@+22.1:swap _para_end(lines[x]) or MD_CLOSE in lines[x]
+_md_inline/opnd@+22.1:drop _para_end(lines[x])
+_md_inline/opnd@+22.2:drop MD_CLOSE in lines[x]
+_md_inline/cmp@+22.1:not-in MD_CLOSE in lines[x]
+_md_inline/and@+23.1:swap x is not None and not _para_end(lines[x])
+_md_inline/opnd@+23.1:drop x is not None
+_md_inline/cmp@+23.1:is x is not None
+_md_inline/opnd@+23.2:drop not _para_end(lines[x])
+_md_inline/not@+23.1:drop not _para_end(lines[x])
+_md_inline/re@TICKS.1:drop `+
+_md_inline/re@TICKS.1:star `+
+_md_inline/re@TICKS.1:opt `+
+_md_inline/np@ATX.1:hand  {0,3}#{1,6}(?:[ \t]|$) ({ at 1)
+NOT LISTED other-call 19
+NOT LISTED subscript 12
+NOT LISTED binop 12
+NOT LISTED augassign 0
+NOT LISTED int-constant 12
+CONJUNCTS 39
+exit 0
+```
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-142-r1-uhaqsjz1/pyc-wt2sxnk_ python3 scripts/conjuncts.py scripts/check_pipeline.py _md_lines; echo "exit $?"
+_md_lines/cmp@+42.1:le j < len(lines)
+_md_lines/cmp@+42.1:ge j < len(lines)
+_md_lines/cmp@+44.1:is char is not None
+_md_lines/call@+45.1:to-match re.fullmatch(rf" {{0,3}}{re.escape(char)}{{{n},}}[ \t]*", line)
+_md_lines/call@+45.1:to-search re.fullmatch(rf" {{0,3}}{re.escape(char)}{{{n},}}[ \t]*", line)
+_md_lines/call@+52.1:to-fullmatch BLOCK_OPEN.match(line)
+_md_lines/call@+52.1:to-search BLOCK_OPEN.match(line)
+_md_lines/cmp@+53.1:is fence is not None
+_md_lines/cmp@+58.1:is-not m is None
+_md_lines/cmp@+63.1:eq c != -1
+_md_lines/cmp@+63.1:lt c != -1
+_md_lines/cmp@+63.1:gt c != -1
+_md_lines/cmp@+66.1:not-in MD_CLOSE in lines[x]
+_md_lines/cmp@+67.1:is-not x is None
+_md_lines/cmp@+71.1:is end is not None
+_md_lines/cmp@+77.1:is char is not None
+_md_lines/np@+45.1:hand re.fullmatch argument is not a str literal
+_md_lines/np@BLOCK_OPEN.1:hand  {0,3}\x3c!-- ({ at 1)
+NOT LISTED other-call 18
+NOT LISTED subscript 9
+NOT LISTED binop 13
+NOT LISTED augassign 5
+NOT LISTED int-constant 17
+CONJUNCTS 18
+exit 0
+```
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-142-r1-uhaqsjz1/pyc-wt2sxnk_ python3 scripts/conjuncts.py tests/test_md_comments.py scope_files; echo "exit $?"
+scope_files/test@+4.1:negate ri.is_file()
+scope_files/not@+10.1:drop not found
+NOT LISTED other-call 6
+NOT LISTED subscript 0
+NOT LISTED binop 2
+NOT LISTED augassign 1
+NOT LISTED int-constant 0
+CONJUNCTS 2
+exit 0
+```
+
+Equivalences (04 E1-E7, each checked against the code as built; not run as rows):
+equivalent: _fence_open/call@+3.1:to-match FENCE_OPEN ends `(.*)` with no re.S; `.` matches every character but LF and a `str.splitlines()` row never holds LF, so `.match` reaches the end of the row exactly when `.fullmatch` does (E1)
+equivalent: _md_lines/cmp@+63.1:gt `c` is `str.find`'s result, -1 or an index >= 0, so `c > -1` equals `c != -1` for every input (E2)
+equivalent: _md_inline/cmp@+12.2:le `k` is `str.find`'s result, -1 or >= 0, so `k <= -1` equals `k == -1` (E3)
+equivalent: _md_inline/opnd@+12.3:drop when `k == -1` (no OPENER at or after i) the original appends each span verbatim and then `s[i:]`, while the mutant returns `kept + s[i:]` at once: same row, same None; when `k != -1` both read `t.start() < k` (E4)
+equivalent: _md_inline/cmp@+12.3:le `s[t.start()]` is a backtick and `s[k]` is the first OPENER character, so `t.start() != k` always and `<=` equals `<` (E5)
+equivalent: _md_inline/cmp@+16.1:le `k` is `str.find`'s result, so `k <= -1` equals `k == -1` (E6)
+equivalent: _md_inline/cmp@+18.1:gt `c` is `str.find`'s result, so `c > -1` equals `c != -1` (E7)
+
+NOT LISTED kinds with n > 0 (04's words, checked against the code as built):
+- check_pipeline.py `_fence_open` (other-call 1, subscript 6, int-constant 6), `_para_end` (other-call 3), `_md_inline` (other-call 19, subscript 12, binop 12, int-constant 12), `_md_lines` (other-call 18, subscript 9, binop 13, augassign 5, int-constant 17): binop -> hand rows H1-H9 (H1 `p + 2`, H2 `k + 4`, H3a/H3b/H5 `+ 3`, H4 `- 4`, H6/H7 `- 1`, H8/H9 `j + 1`), all KILLED below; int-constant -> covered by the same hand rows (each changes the constant inside its binop), the rest none: loop bounds and slice ends, any change of which is an H-row or the RuntimeError bound; subscript, other-call, augassign -> none: indexing, helper calls and `j += 1`/`rows +=` counters; a dropped counter loops (ERROR, never scored); behaviour pinned by T1 rows. Hand rows H10-H13 (fence-before-comment order, backticks in a block, reading after the first span, rescan after a closer) are KILLED below as well.
+- tests/test_md_comments.py `scope_files` (other-call 6, binop 2, augassign 1): 04 names no words for these (Deviation 4). Measured instead: the glob list they read is mutated by M15, M15b and M16 (KILLED); `root / RI` and `root / d` and `files += found` are not run as rows: none: any change to either path or dropping the `+=` leaves `scope_files(REPO)` without the files `test_scope_pins` counts (templates 8, .claude/agents 7, .claude/commands 2, work 1129, logs/audit 120, RI file), so that test fails for every such change; `ri.is_file()`, `append` and `glob` are keyed or behind keyed tests (sf01, sf02, M20).
+
+Mutants (04 T7). Run at the build commit e2a7919 (code + this 05's build part, items 053/124) with `scripts/mutants.py` from the checkout (byte-equal to e2a7919: `git status --porcelain` was empty before each run and each run's CLEAN line says `0 lines`). Rows file per run `/tmp/scratch/i2-142-r1-uhaqsjz1/gen/chunk-NN.json` and the cell file `/tmp/scratch/i2-142-r1-uhaqsjz1/gen/meta.json`, written by `/tmp/scratch/i2-142-r1-uhaqsjz1/gen/gen_rows.py e2a7919 /tmp/scratch/i2-142-r1-uhaqsjz1/gen`, which exits 1 unless each anchor occurs exactly once in its file at e2a7919 and differs from its replacement (it printed `rows 97 chunks 25 callA chunks 22`, exit 0); every mutated file was also compiled with the builtin `compile()` first (all compiled). Call A (`--paths tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines`, 43 ids): one row per printed check_pipeline key (12 + 12 + 39 + 18 = 81) less E1-E7 = 74, plus hand rows H1, H2, H3a, H3b, H4-H13 (14). The two `np@BLOCK_OPEN.1:hand` keys (`_para_end`, `_md_lines`) and the two `np@ATX.1:hand` keys (`_para_end`, `_md_inline`) name one module regex each, so each pair runs the same mutation as two rows. Call B (`--paths tests/test_md_comments.py`, 57 ids): the 2 `scope_files` keys and M15, M15b, M16, M17, M18, M19, M20. `swap` is `and` <-> `or` and `drop` removes one operand of the BoolOp. Container worker restarts kill commands over about 10 minutes, so the rows ran as 25 runner runs of at most 4 rows, one per command, each with its own BASE and its own `Mutant base:` / `Mutant rows:` pair and table. The tables are made from the runner output by `/tmp/scratch/i2-142-r1-uhaqsjz1/gen/mktable.py 25`, which also checks that each 04-named killer is in that row's failed set (column 5; it printed `CHECK ALL KILLED BY 04 KILLER 97`). Every call-A BASE is `43 ids | e2a791912154 | 43 passed, 0 skipped`; every call-B BASE is `57 ids | e2a791912154 | 57 passed, 0 skipped`. Result: all 97 rows KILLED, 0 SURVIVED, 0 ERROR. Killer ids in column 5: `F<n>` is `test_md_lines_comment_rules[F<n>]` (F1's id is `F1 reconstructed (138/06 L190)`); call B: `R` test_repo_markdown_comments_closed, `NR` test_missing_inputs[no_ri_file], `SP` test_scope_pins, `RP` test_scan_paths_names_relative_path, `RC` test_reopen_counts_two_openers, `RS` test_scan_fixture[reopen_short], `MD` test_missing_inputs[missing_dir].
+
+Each run's env line is the runner's `ENV True <prefix>` line (in the fences); the runner command itself carried the env line pasted above (`True /tmp/scratch/i2-142-r1-uhaqsjz1/pyc-wt2sxnk_`).
+
+Run 01, call A (09:34:46 to 09:35:25 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-142-r1-uhaqsjz1/pyc-wt2sxnk_ python3 scripts/mutants.py --ref e2a7919 --rows /tmp/scratch/i2-142-r1-uhaqsjz1/gen/chunk-01.json --scratch /tmp/scratch/i2-142-r1-uhaqsjz1/mut-01 --timeout 300 --paths tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines`. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-142-r1-uhaqsjz1/mut-01
+REF e2a7919 = e2a791912154e02ab273808c94eafe588acda18a
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == e2a791912154:pyproject.toml
+FILE scripts/check_pipeline.py sha256 defc5957a485c51dc515748bfa7b721a939b9677448b9db38e1c1f8268981c31 == e2a791912154:scripts/check_pipeline.py
+FILE tests/conftest.py sha256 c33c7fbfa49902d88bf357fec2dcef67b575fe7072a957b6e8b0ec5d95ceaa63 == e2a791912154:tests/conftest.py
+FILE tests/test_md_comments.py sha256 4e86b7517004e4ef2419eccda48beca644ed7f31af30b49a3aaaeca31a607dc3 == e2a791912154:tests/test_md_comments.py
+FILE tests/test_pipeline_check.py sha256 39968d51af9ebfa1deac4bc0d3a2ed0292e848636e299f3c8ea10ff101414c0a == e2a791912154:tests/test_pipeline_check.py
+CLEAN 0 lines
+SELECT tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines
+ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-01/tmp5ybnv937/pyc-base-qymxpekz
+BASE exit 0 | 43 ids | e2a791912154 | 43 passed, 0 skipped
+fo01 KILLED | 1 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-01/tmp5ybnv937/pyc-0-4qmm83q4
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F24]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+fo02 KILLED | 40 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-01/tmp5ybnv937/pyc-1-0mi9xpc5
+    FAILED tests.test_md_comments::test_md_lines_agrees_with_comment_scan
+    FAILED tests.test_md_comments::test_md_lines_keeps_line_numbers
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F1 reconstructed (138/06 L190)]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F10]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F11]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F12]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F13]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F14]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F15]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F16]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F17]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F18]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F19]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F20]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F21]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F22]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F23]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F24]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F25]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F26]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F27]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F28]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F2]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F31]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F32]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F33]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F34]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F36]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F37]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F38]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F39]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F3]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F40]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F4]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F5]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F6]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F7]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F8]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F9]
+    FAILED tests.test_pipeline_check::test_md_lines_readers_on_f1_f11
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+fo03 KILLED | 40 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-01/tmp5ybnv937/pyc-2-1mbya4wq
+    FAILED tests.test_md_comments::test_md_lines_agrees_with_comment_scan
+    FAILED tests.test_md_comments::test_md_lines_keeps_line_numbers
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F1 reconstructed (138/06 L190)]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F10]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F11]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F12]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F13]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F14]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F15]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F16]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F17]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F18]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F19]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F20]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F21]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F22]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F23]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F24]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F25]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F26]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F27]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F28]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F2]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F31]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F32]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F33]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F34]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F36]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F37]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F38]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F39]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F3]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F40]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F4]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F5]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F6]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F7]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F8]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F9]
+    FAILED tests.test_pipeline_check::test_md_lines_readers_on_f1_f11
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+fo04 KILLED | 1 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-01/tmp5ybnv937/pyc-3-xoyodqdb
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F34]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 43 ids at e2a791912154
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | 04 killer (in the failed set) | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|---|
+| _fence_open/call@+3.1:to-search | fo01 | `FENCE_OPEN.fullmatch` -> `.search` | KILLED 1 of 43 | F24: yes | test_md_lines_comment_rules[F24] |
+| _fence_open/and@+4.1:swap | fo02 | `m and not (...)` -> `m or not (...)` | KILLED 40 of 43 | F34: yes | 40 ids, first test_md_lines_agrees_with_comment_scan, test_md_lines_keeps_line_numbers (whole list in the fence) |
+| _fence_open/opnd@+4.1:drop | fo03 | drop `m` | KILLED 40 of 43 | F1: yes | 40 ids, first test_md_lines_agrees_with_comment_scan, test_md_lines_keeps_line_numbers (whole list in the fence) |
+| _fence_open/opnd@+4.2:drop | fo04 | drop `not (...)` | KILLED 1 of 43 | F34: yes | test_md_lines_comment_rules[F34] |
+
+Run 02, call A (09:35:47 to 09:36:08 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-142-r1-uhaqsjz1/pyc-wt2sxnk_ python3 scripts/mutants.py --ref e2a7919 --rows /tmp/scratch/i2-142-r1-uhaqsjz1/gen/chunk-02.json --scratch /tmp/scratch/i2-142-r1-uhaqsjz1/mut-02 --timeout 300 --paths tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines`. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-142-r1-uhaqsjz1/mut-02
+REF e2a7919 = e2a791912154e02ab273808c94eafe588acda18a
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == e2a791912154:pyproject.toml
+FILE scripts/check_pipeline.py sha256 defc5957a485c51dc515748bfa7b721a939b9677448b9db38e1c1f8268981c31 == e2a791912154:scripts/check_pipeline.py
+FILE tests/conftest.py sha256 c33c7fbfa49902d88bf357fec2dcef67b575fe7072a957b6e8b0ec5d95ceaa63 == e2a791912154:tests/conftest.py
+FILE tests/test_md_comments.py sha256 4e86b7517004e4ef2419eccda48beca644ed7f31af30b49a3aaaeca31a607dc3 == e2a791912154:tests/test_md_comments.py
+FILE tests/test_pipeline_check.py sha256 39968d51af9ebfa1deac4bc0d3a2ed0292e848636e299f3c8ea10ff101414c0a == e2a791912154:tests/test_pipeline_check.py
+CLEAN 0 lines
+SELECT tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines
+ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-02/tmpii465n5r/pyc-base-67f842m2
+BASE exit 0 | 43 ids | e2a791912154 | 43 passed, 0 skipped
+fo05 KILLED | 7 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-02/tmpii465n5r/pyc-0-tni6t_4u
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F14]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F25]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F29]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F30]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F34]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F35]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F6]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+fo06 KILLED | 6 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-02/tmpii465n5r/pyc-1-92jh3lai
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F14]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F25]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F29]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F30]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F35]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F6]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+fo07 KILLED | 1 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-02/tmpii465n5r/pyc-2-j4a4bk07
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F35]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+fo08 KILLED | 2 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-02/tmpii465n5r/pyc-3-u_xcgz0j
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F34]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F35]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 43 ids at e2a791912154
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | 04 killer (in the failed set) | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|---|
+| _fence_open/not@+4.1:drop | fo05 | `not (...)` -> `(...)` | KILLED 7 of 43 | F6: yes | 7 ids, first test_md_lines_comment_rules[F14], test_md_lines_comment_rules[F25] (whole list in the fence) |
+| _fence_open/and@+4.2:swap | fo06 | inner `and` -> `or` | KILLED 6 of 43 | F6: yes | 6 ids, first test_md_lines_comment_rules[F14], test_md_lines_comment_rules[F25] (whole list in the fence) |
+| _fence_open/opnd@+4.3:drop | fo07 | drop `m[1][0] == "`"` | KILLED 1 of 43 | F35: yes | test_md_lines_comment_rules[F35] |
+| _fence_open/cmp@+4.1:ne | fo08 | `==` -> `!=` | KILLED 2 of 43 | F34: yes | test_md_lines_comment_rules[F34], test_md_lines_comment_rules[F35] |
+
+Run 03, call A (09:36:08 to 09:36:32 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-142-r1-uhaqsjz1/pyc-wt2sxnk_ python3 scripts/mutants.py --ref e2a7919 --rows /tmp/scratch/i2-142-r1-uhaqsjz1/gen/chunk-03.json --scratch /tmp/scratch/i2-142-r1-uhaqsjz1/mut-03 --timeout 300 --paths tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines`. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-142-r1-uhaqsjz1/mut-03
+REF e2a7919 = e2a791912154e02ab273808c94eafe588acda18a
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == e2a791912154:pyproject.toml
+FILE scripts/check_pipeline.py sha256 defc5957a485c51dc515748bfa7b721a939b9677448b9db38e1c1f8268981c31 == e2a791912154:scripts/check_pipeline.py
+FILE tests/conftest.py sha256 c33c7fbfa49902d88bf357fec2dcef67b575fe7072a957b6e8b0ec5d95ceaa63 == e2a791912154:tests/conftest.py
+FILE tests/test_md_comments.py sha256 4e86b7517004e4ef2419eccda48beca644ed7f31af30b49a3aaaeca31a607dc3 == e2a791912154:tests/test_md_comments.py
+FILE tests/test_pipeline_check.py sha256 39968d51af9ebfa1deac4bc0d3a2ed0292e848636e299f3c8ea10ff101414c0a == e2a791912154:tests/test_pipeline_check.py
+CLEAN 0 lines
+SELECT tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines
+ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-03/tmpg6pcjif4/pyc-base-1p_prbqi
+BASE exit 0 | 43 ids | e2a791912154 | 43 passed, 0 skipped
+fo09 KILLED | 5 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-03/tmpg6pcjif4/pyc-0-pb54zrmb
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F14]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F25]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F29]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F30]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F6]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+fo10 KILLED | 6 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-03/tmpg6pcjif4/pyc-1-xlw8_fci
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F14]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F25]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F29]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F30]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F34]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F6]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+fo11 KILLED | 1 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-03/tmpg6pcjif4/pyc-2-y_44jqoj
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F25]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+pe01 KILLED | 6 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-03/tmpg6pcjif4/pyc-3-oe3bu3ar
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F13]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F14]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F17]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F21]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F22]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F5]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 43 ids at e2a791912154
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | 04 killer (in the failed set) | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|---|
+| _fence_open/opnd@+4.4:drop | fo09 | drop `"`" in m[2]` | KILLED 5 of 43 | F6: yes | 5 ids, first test_md_lines_comment_rules[F14], test_md_lines_comment_rules[F25] (whole list in the fence) |
+| _fence_open/cmp@+4.2:not-in | fo10 | `in` -> `not in` | KILLED 6 of 43 | F6: yes | 6 ids, first test_md_lines_comment_rules[F14], test_md_lines_comment_rules[F25] (whole list in the fence) |
+| _fence_open/np@FENCE_OPEN.1:hand | fo11 | FENCE_OPEN ` {0,3}` -> ` {0,2}` | KILLED 1 of 43 | F25: yes | test_md_lines_comment_rules[F25] |
+| _para_end/or@+3.1:swap | pe01 | each `or` -> `and` | KILLED 6 of 43 | F5: yes | 6 ids, first test_md_lines_comment_rules[F13], test_md_lines_comment_rules[F14] (whole list in the fence) |
+
+Run 04, call A (09:36:32 to 09:36:53 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-142-r1-uhaqsjz1/pyc-wt2sxnk_ python3 scripts/mutants.py --ref e2a7919 --rows /tmp/scratch/i2-142-r1-uhaqsjz1/gen/chunk-04.json --scratch /tmp/scratch/i2-142-r1-uhaqsjz1/mut-04 --timeout 300 --paths tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines`. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-142-r1-uhaqsjz1/mut-04
+REF e2a7919 = e2a791912154e02ab273808c94eafe588acda18a
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == e2a791912154:pyproject.toml
+FILE scripts/check_pipeline.py sha256 defc5957a485c51dc515748bfa7b721a939b9677448b9db38e1c1f8268981c31 == e2a791912154:scripts/check_pipeline.py
+FILE tests/conftest.py sha256 c33c7fbfa49902d88bf357fec2dcef67b575fe7072a957b6e8b0ec5d95ceaa63 == e2a791912154:tests/conftest.py
+FILE tests/test_md_comments.py sha256 4e86b7517004e4ef2419eccda48beca644ed7f31af30b49a3aaaeca31a607dc3 == e2a791912154:tests/test_md_comments.py
+FILE tests/test_pipeline_check.py sha256 39968d51af9ebfa1deac4bc0d3a2ed0292e848636e299f3c8ea10ff101414c0a == e2a791912154:tests/test_pipeline_check.py
+CLEAN 0 lines
+SELECT tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines
+ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-04/tmphpm4v_u9/pyc-base-o1pl7tnp
+BASE exit 0 | 43 ids | e2a791912154 | 43 passed, 0 skipped
+pe02 KILLED | 1 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-04/tmphpm4v_u9/pyc-0-5hsfowo2
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F5]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+pe03 KILLED | 6 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-04/tmphpm4v_u9/pyc-1-i5omni2o
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F20]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F23]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F28]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F2]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F38]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F4]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+pe04 KILLED | 1 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-04/tmphpm4v_u9/pyc-2-67w64hdl
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F14]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+pe05 KILLED | 1 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-04/tmphpm4v_u9/pyc-3-7q9phcqk
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F17]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 43 ids at e2a791912154
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | 04 killer (in the failed set) | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|---|
+| _para_end/opnd@+3.1:drop | pe02 | drop `not line.strip(...)` | KILLED 1 of 43 | F5: yes | test_md_lines_comment_rules[F5] |
+| _para_end/not@+3.1:drop | pe03 | `not line.strip(...)` -> `line.strip(...)` | KILLED 6 of 43 | F2: yes | 6 ids, first test_md_lines_comment_rules[F20], test_md_lines_comment_rules[F23] (whole list in the fence) |
+| _para_end/opnd@+3.2:drop | pe04 | drop `_fence_open(line)` | KILLED 1 of 43 | F14: yes | test_md_lines_comment_rules[F14] |
+| _para_end/opnd@+3.3:drop | pe05 | drop `BLOCK_OPEN.match(line)` | KILLED 1 of 43 | F17: yes | test_md_lines_comment_rules[F17] |
+
+Run 05, call A (09:36:53 to 09:37:13 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-142-r1-uhaqsjz1/pyc-wt2sxnk_ python3 scripts/mutants.py --ref e2a7919 --rows /tmp/scratch/i2-142-r1-uhaqsjz1/gen/chunk-05.json --scratch /tmp/scratch/i2-142-r1-uhaqsjz1/mut-05 --timeout 300 --paths tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines`. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-142-r1-uhaqsjz1/mut-05
+REF e2a7919 = e2a791912154e02ab273808c94eafe588acda18a
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == e2a791912154:pyproject.toml
+FILE scripts/check_pipeline.py sha256 defc5957a485c51dc515748bfa7b721a939b9677448b9db38e1c1f8268981c31 == e2a791912154:scripts/check_pipeline.py
+FILE tests/conftest.py sha256 c33c7fbfa49902d88bf357fec2dcef67b575fe7072a957b6e8b0ec5d95ceaa63 == e2a791912154:tests/conftest.py
+FILE tests/test_md_comments.py sha256 4e86b7517004e4ef2419eccda48beca644ed7f31af30b49a3aaaeca31a607dc3 == e2a791912154:tests/test_md_comments.py
+FILE tests/test_pipeline_check.py sha256 39968d51af9ebfa1deac4bc0d3a2ed0292e848636e299f3c8ea10ff101414c0a == e2a791912154:tests/test_pipeline_check.py
+CLEAN 0 lines
+SELECT tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines
+ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-05/tmpnkfhbc0x/pyc-base-2i_75hhx
+BASE exit 0 | 43 ids | e2a791912154 | 43 passed, 0 skipped
+pe06 KILLED | 1 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-05/tmpnkfhbc0x/pyc-0-e2qw7e7q
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F17]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+pe07 KILLED | 1 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-05/tmpnkfhbc0x/pyc-1-96u49tgb
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F20]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+pe08 KILLED | 3 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-05/tmpnkfhbc0x/pyc-2-xw8fcv3v
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F13]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F21]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F22]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+pe09 KILLED | 2 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-05/tmpnkfhbc0x/pyc-3-34la4gcl
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F13]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F22]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 43 ids at e2a791912154
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | 04 killer (in the failed set) | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|---|
+| _para_end/call@+3.1:to-fullmatch | pe06 | `BLOCK_OPEN.match` -> `.fullmatch` | KILLED 1 of 43 | F17: yes | test_md_lines_comment_rules[F17] |
+| _para_end/call@+3.1:to-search | pe07 | `BLOCK_OPEN.match` -> `.search` | KILLED 1 of 43 | F20: yes | test_md_lines_comment_rules[F20] |
+| _para_end/opnd@+3.4:drop | pe08 | drop `ATX.match(line)` | KILLED 3 of 43 | F13: yes | test_md_lines_comment_rules[F13], test_md_lines_comment_rules[F21], test_md_lines_comment_rules[F22] |
+| _para_end/call@+3.2:to-fullmatch | pe09 | `ATX.match` -> `.fullmatch` | KILLED 2 of 43 | F13: yes | test_md_lines_comment_rules[F13], test_md_lines_comment_rules[F22] |
+
+Run 06, call A (09:37:14 to 09:37:36 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-142-r1-uhaqsjz1/pyc-wt2sxnk_ python3 scripts/mutants.py --ref e2a7919 --rows /tmp/scratch/i2-142-r1-uhaqsjz1/gen/chunk-06.json --scratch /tmp/scratch/i2-142-r1-uhaqsjz1/mut-06 --timeout 300 --paths tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines`. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-142-r1-uhaqsjz1/mut-06
+REF e2a7919 = e2a791912154e02ab273808c94eafe588acda18a
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == e2a791912154:pyproject.toml
+FILE scripts/check_pipeline.py sha256 defc5957a485c51dc515748bfa7b721a939b9677448b9db38e1c1f8268981c31 == e2a791912154:scripts/check_pipeline.py
+FILE tests/conftest.py sha256 c33c7fbfa49902d88bf357fec2dcef67b575fe7072a957b6e8b0ec5d95ceaa63 == e2a791912154:tests/conftest.py
+FILE tests/test_md_comments.py sha256 4e86b7517004e4ef2419eccda48beca644ed7f31af30b49a3aaaeca31a607dc3 == e2a791912154:tests/test_md_comments.py
+FILE tests/test_pipeline_check.py sha256 39968d51af9ebfa1deac4bc0d3a2ed0292e848636e299f3c8ea10ff101414c0a == e2a791912154:tests/test_pipeline_check.py
+CLEAN 0 lines
+SELECT tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines
+ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-06/tmp8owvpix1/pyc-base-uq7bwvh3
+BASE exit 0 | 43 ids | e2a791912154 | 43 passed, 0 skipped
+pe10 KILLED | 2 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-06/tmp8owvpix1/pyc-0-xr33veip
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F20]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F23]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+pe11 KILLED | 1 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-06/tmp8owvpix1/pyc-1-n6qtt7c_
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F18]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+pe12 KILLED | 1 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-06/tmp8owvpix1/pyc-2-igt8uhgw
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F23]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+mi01 KILLED | 6 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-06/tmp8owvpix1/pyc-3-e9bcdb6_
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F1 reconstructed (138/06 L190)]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F10]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F31]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F32]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F3]
+    FAILED tests.test_pipeline_check::test_md_lines_readers_on_f1_f11
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 43 ids at e2a791912154
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | 04 killer (in the failed set) | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|---|
+| _para_end/call@+3.2:to-search | pe10 | `ATX.match` -> `.search` | KILLED 2 of 43 | F20: yes | test_md_lines_comment_rules[F20], test_md_lines_comment_rules[F23] |
+| _para_end/np@BLOCK_OPEN.1:hand | pe11 | BLOCK_OPEN ` {0,3}` -> ` {0,2}` | KILLED 1 of 43 | F18: yes | test_md_lines_comment_rules[F18] |
+| _para_end/np@ATX.1:hand | pe12 | ATX ` {0,3}` -> ` {0,4}` | KILLED 1 of 43 | F23: yes | test_md_lines_comment_rules[F23] |
+| _md_inline/call@+11.1:to-fullmatch | mi01 | `TICKS.search` -> `.fullmatch` | KILLED 6 of 43 | F1: yes | 6 ids, first test_md_lines_comment_rules[F1 reconstructed (138/06 L190)], test_md_lines_comment_rules[F10] (whole list in the fence) |
+
+Run 07, call A (09:37:36 to 09:38:23 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-142-r1-uhaqsjz1/pyc-wt2sxnk_ python3 scripts/mutants.py --ref e2a7919 --rows /tmp/scratch/i2-142-r1-uhaqsjz1/gen/chunk-07.json --scratch /tmp/scratch/i2-142-r1-uhaqsjz1/mut-07 --timeout 300 --paths tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines`. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-142-r1-uhaqsjz1/mut-07
+REF e2a7919 = e2a791912154e02ab273808c94eafe588acda18a
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == e2a791912154:pyproject.toml
+FILE scripts/check_pipeline.py sha256 defc5957a485c51dc515748bfa7b721a939b9677448b9db38e1c1f8268981c31 == e2a791912154:scripts/check_pipeline.py
+FILE tests/conftest.py sha256 c33c7fbfa49902d88bf357fec2dcef67b575fe7072a957b6e8b0ec5d95ceaa63 == e2a791912154:tests/conftest.py
+FILE tests/test_md_comments.py sha256 4e86b7517004e4ef2419eccda48beca644ed7f31af30b49a3aaaeca31a607dc3 == e2a791912154:tests/test_md_comments.py
+FILE tests/test_pipeline_check.py sha256 39968d51af9ebfa1deac4bc0d3a2ed0292e848636e299f3c8ea10ff101414c0a == e2a791912154:tests/test_pipeline_check.py
+CLEAN 0 lines
+SELECT tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines
+ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-07/tmp6s3yf8wx/pyc-base-5u7gd_3a
+BASE exit 0 | 43 ids | e2a791912154 | 43 passed, 0 skipped
+mi02 KILLED | 2 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-07/tmp6s3yf8wx/pyc-0-1i86vppm
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F1 reconstructed (138/06 L190)]
+    FAILED tests.test_pipeline_check::test_md_lines_readers_on_f1_f11
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+mi03 KILLED | 37 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-07/tmp6s3yf8wx/pyc-1-w9i6kzx8
+    FAILED tests.test_md_comments::test_md_lines_agrees_with_comment_scan
+    FAILED tests.test_md_comments::test_md_lines_keeps_line_numbers
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F1 reconstructed (138/06 L190)]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F10]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F11]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F12]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F13]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F14]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F15]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F16]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F17]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F19]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F20]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F21]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F22]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F23]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F24]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F25]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F26]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F27]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F28]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F2]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F31]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F32]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F33]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F34]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F37]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F38]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F39]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F3]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F40]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F4]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F5]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F6]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F7]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F8]
+    FAILED tests.test_pipeline_check::test_md_lines_readers_on_f1_f11
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+mi04 KILLED | 37 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-07/tmp6s3yf8wx/pyc-2-xxe93sv4
+    FAILED tests.test_md_comments::test_md_lines_agrees_with_comment_scan
+    FAILED tests.test_md_comments::test_md_lines_keeps_line_numbers
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F1 reconstructed (138/06 L190)]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F10]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F11]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F12]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F13]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F14]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F15]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F16]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F17]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F19]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F20]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F21]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F22]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F23]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F24]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F25]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F26]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F27]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F28]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F2]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F31]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F32]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F33]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F34]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F37]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F38]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F39]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F3]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F40]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F4]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F5]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F6]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F7]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F8]
+    FAILED tests.test_pipeline_check::test_md_lines_readers_on_f1_f11
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+mi05 KILLED | 35 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-07/tmp6s3yf8wx/pyc-3-xbjy7wna
+    FAILED tests.test_md_comments::test_md_lines_agrees_with_comment_scan
+    FAILED tests.test_md_comments::test_md_lines_keeps_line_numbers
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F1 reconstructed (138/06 L190)]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F10]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F11]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F12]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F13]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F14]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F15]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F16]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F17]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F19]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F20]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F21]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F22]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F23]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F24]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F25]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F26]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F27]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F28]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F2]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F31]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F32]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F33]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F37]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F38]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F39]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F3]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F40]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F4]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F5]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F6]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F8]
+    FAILED tests.test_pipeline_check::test_md_lines_readers_on_f1_f11
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 43 ids at e2a791912154
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | 04 killer (in the failed set) | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|---|
+| _md_inline/call@+11.1:to-match | mi02 | `TICKS.search` -> `.match` | KILLED 2 of 43 | F1: yes | test_md_lines_comment_rules[F1 reconstructed (138/06 L190)], test_md_lines_readers_on_f1_f11 |
+| _md_inline/and@+12.1:swap | mi03 | `and` -> `or` (crash) | KILLED 37 of 43 | F1: yes | 37 ids, first test_md_lines_agrees_with_comment_scan, test_md_lines_keeps_line_numbers (whole list in the fence) |
+| _md_inline/opnd@+12.1:drop | mi04 | drop `t is not None` (crash) | KILLED 37 of 43 | F1: yes | 37 ids, first test_md_lines_agrees_with_comment_scan, test_md_lines_keeps_line_numbers (whole list in the fence) |
+| _md_inline/cmp@+12.1:is | mi05 | `is not` -> `is` (crash) | KILLED 35 of 43 | F1: yes | 35 ids, first test_md_lines_agrees_with_comment_scan, test_md_lines_keeps_line_numbers (whole list in the fence) |
+
+Run 08, call A (09:38:24 to 09:38:43 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-142-r1-uhaqsjz1/pyc-wt2sxnk_ python3 scripts/mutants.py --ref e2a7919 --rows /tmp/scratch/i2-142-r1-uhaqsjz1/gen/chunk-08.json --scratch /tmp/scratch/i2-142-r1-uhaqsjz1/mut-08 --timeout 300 --paths tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines`. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-142-r1-uhaqsjz1/mut-08
+REF e2a7919 = e2a791912154e02ab273808c94eafe588acda18a
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == e2a791912154:pyproject.toml
+FILE scripts/check_pipeline.py sha256 defc5957a485c51dc515748bfa7b721a939b9677448b9db38e1c1f8268981c31 == e2a791912154:scripts/check_pipeline.py
+FILE tests/conftest.py sha256 c33c7fbfa49902d88bf357fec2dcef67b575fe7072a957b6e8b0ec5d95ceaa63 == e2a791912154:tests/conftest.py
+FILE tests/test_md_comments.py sha256 4e86b7517004e4ef2419eccda48beca644ed7f31af30b49a3aaaeca31a607dc3 == e2a791912154:tests/test_md_comments.py
+FILE tests/test_pipeline_check.py sha256 39968d51af9ebfa1deac4bc0d3a2ed0292e848636e299f3c8ea10ff101414c0a == e2a791912154:tests/test_pipeline_check.py
+CLEAN 0 lines
+SELECT tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines
+ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-08/tmpwgdierl7/pyc-base-obu6iic2
+BASE exit 0 | 43 ids | e2a791912154 | 43 passed, 0 skipped
+mi06 KILLED | 1 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-08/tmpwgdierl7/pyc-0-4utsoe94
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F16]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+mi07 KILLED | 6 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-08/tmpwgdierl7/pyc-1-afmwuo1w
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F1 reconstructed (138/06 L190)]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F10]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F31]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F32]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F3]
+    FAILED tests.test_pipeline_check::test_md_lines_readers_on_f1_f11
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+mi08 KILLED | 1 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-08/tmpwgdierl7/pyc-2-ozbfx7k9
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F16]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+mi09 KILLED | 1 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-08/tmpwgdierl7/pyc-3-jo5mbvns
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F16]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 43 ids at e2a791912154
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | 04 killer (in the failed set) | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|---|
+| _md_inline/opnd@+12.2:drop | mi06 | drop `(k == -1 or ...)` | KILLED 1 of 43 | F16: yes | test_md_lines_comment_rules[F16] |
+| _md_inline/or@+12.1:swap | mi07 | `or` -> `and` | KILLED 6 of 43 | F1: yes | 6 ids, first test_md_lines_comment_rules[F1 reconstructed (138/06 L190)], test_md_lines_comment_rules[F10] (whole list in the fence) |
+| _md_inline/cmp@+12.2:ne | mi08 | `==` -> `!=` | KILLED 1 of 43 | F16: yes | test_md_lines_comment_rules[F16] |
+| _md_inline/cmp@+12.2:ge | mi09 | `==` -> `>=` | KILLED 1 of 43 | F16: yes | test_md_lines_comment_rules[F16] |
+
+Run 09, call A (09:38:43 to 09:39:05 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-142-r1-uhaqsjz1/pyc-wt2sxnk_ python3 scripts/mutants.py --ref e2a7919 --rows /tmp/scratch/i2-142-r1-uhaqsjz1/gen/chunk-09.json --scratch /tmp/scratch/i2-142-r1-uhaqsjz1/mut-09 --timeout 300 --paths tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines`. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-142-r1-uhaqsjz1/mut-09
+REF e2a7919 = e2a791912154e02ab273808c94eafe588acda18a
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == e2a791912154:pyproject.toml
+FILE scripts/check_pipeline.py sha256 defc5957a485c51dc515748bfa7b721a939b9677448b9db38e1c1f8268981c31 == e2a791912154:scripts/check_pipeline.py
+FILE tests/conftest.py sha256 c33c7fbfa49902d88bf357fec2dcef67b575fe7072a957b6e8b0ec5d95ceaa63 == e2a791912154:tests/conftest.py
+FILE tests/test_md_comments.py sha256 4e86b7517004e4ef2419eccda48beca644ed7f31af30b49a3aaaeca31a607dc3 == e2a791912154:tests/test_md_comments.py
+FILE tests/test_pipeline_check.py sha256 39968d51af9ebfa1deac4bc0d3a2ed0292e848636e299f3c8ea10ff101414c0a == e2a791912154:tests/test_pipeline_check.py
+CLEAN 0 lines
+SELECT tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines
+ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-09/tmpn06b03_p/pyc-base-c901sllc
+BASE exit 0 | 43 ids | e2a791912154 | 43 passed, 0 skipped
+mi10 KILLED | 6 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-09/tmpn06b03_p/pyc-0-mn3u_knc
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F1 reconstructed (138/06 L190)]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F10]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F31]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F32]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F3]
+    FAILED tests.test_pipeline_check::test_md_lines_readers_on_f1_f11
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+mi11 KILLED | 7 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-09/tmpn06b03_p/pyc-1-957ezl6m
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F1 reconstructed (138/06 L190)]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F10]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F16]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F31]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F32]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F3]
+    FAILED tests.test_pipeline_check::test_md_lines_readers_on_f1_f11
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+mi12 KILLED | 6 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-09/tmpn06b03_p/pyc-2-sdgwdimm
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F1 reconstructed (138/06 L190)]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F10]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F31]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F32]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F3]
+    FAILED tests.test_pipeline_check::test_md_lines_readers_on_f1_f11
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+mi13 KILLED | 1 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-09/tmpn06b03_p/pyc-3-93zhgnry
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F31]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 43 ids at e2a791912154
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | 04 killer (in the failed set) | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|---|
+| _md_inline/opnd@+12.4:drop | mi10 | drop `t.start() < k` | KILLED 6 of 43 | F1: yes | 6 ids, first test_md_lines_comment_rules[F1 reconstructed (138/06 L190)], test_md_lines_comment_rules[F10] (whole list in the fence) |
+| _md_inline/cmp@+12.3:ge | mi11 | `<` -> `>=` | KILLED 7 of 43 | F1: yes | 7 ids, first test_md_lines_comment_rules[F1 reconstructed (138/06 L190)], test_md_lines_comment_rules[F10] (whole list in the fence) |
+| _md_inline/cmp@+13.1:ne | mi12 | `==` -> `!=` | KILLED 6 of 43 | F3: yes | 6 ids, first test_md_lines_comment_rules[F1 reconstructed (138/06 L190)], test_md_lines_comment_rules[F10] (whole list in the fence) |
+| _md_inline/cmp@+13.1:le | mi13 | `==` -> `<=` | KILLED 1 of 43 | F31: yes | test_md_lines_comment_rules[F31] |
+
+Run 10, call A (09:39:05 to 09:39:35 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-142-r1-uhaqsjz1/pyc-wt2sxnk_ python3 scripts/mutants.py --ref e2a7919 --rows /tmp/scratch/i2-142-r1-uhaqsjz1/gen/chunk-10.json --scratch /tmp/scratch/i2-142-r1-uhaqsjz1/mut-10 --timeout 300 --paths tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines`. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-142-r1-uhaqsjz1/mut-10
+REF e2a7919 = e2a791912154e02ab273808c94eafe588acda18a
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == e2a791912154:pyproject.toml
+FILE scripts/check_pipeline.py sha256 defc5957a485c51dc515748bfa7b721a939b9677448b9db38e1c1f8268981c31 == e2a791912154:scripts/check_pipeline.py
+FILE tests/conftest.py sha256 c33c7fbfa49902d88bf357fec2dcef67b575fe7072a957b6e8b0ec5d95ceaa63 == e2a791912154:tests/conftest.py
+FILE tests/test_md_comments.py sha256 4e86b7517004e4ef2419eccda48beca644ed7f31af30b49a3aaaeca31a607dc3 == e2a791912154:tests/test_md_comments.py
+FILE tests/test_pipeline_check.py sha256 39968d51af9ebfa1deac4bc0d3a2ed0292e848636e299f3c8ea10ff101414c0a == e2a791912154:tests/test_pipeline_check.py
+CLEAN 0 lines
+SELECT tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines
+ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-10/tmp6v3tburx/pyc-base-2f3xt7s0
+BASE exit 0 | 43 ids | e2a791912154 | 43 passed, 0 skipped
+mi14 KILLED | 1 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-10/tmp6v3tburx/pyc-0-6_p7nyu9
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F32]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+mi15 KILLED | 15 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-10/tmp6v3tburx/pyc-1-ly0p9b6m
+    FAILED tests.test_md_comments::test_md_lines_agrees_with_comment_scan
+    FAILED tests.test_md_comments::test_md_lines_keeps_line_numbers
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F1 reconstructed (138/06 L190)]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F10]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F16]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F24]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F2]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F31]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F32]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F34]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F3]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F4]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F7]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F8]
+    FAILED tests.test_pipeline_check::test_md_lines_readers_on_f1_f11
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+mi16 KILLED | 36 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-10/tmp6v3tburx/pyc-2-sbf7ukwk
+    FAILED tests.test_md_comments::test_md_lines_agrees_with_comment_scan
+    FAILED tests.test_md_comments::test_md_lines_keeps_line_numbers
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F1 reconstructed (138/06 L190)]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F10]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F11]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F12]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F13]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F15]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F16]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F17]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F19]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F20]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F21]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F22]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F23]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F24]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F25]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F26]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F27]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F28]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F2]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F31]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F32]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F33]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F34]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F37]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F38]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F39]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F3]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F40]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F4]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F5]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F6]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F7]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F8]
+    FAILED tests.test_pipeline_check::test_md_lines_readers_on_f1_f11
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+mi17 KILLED | 10 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-10/tmp6v3tburx/pyc-3-7a9fpa_q
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F10]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F15]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F16]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F20]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F23]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F27]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F28]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F2]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F38]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F4]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 43 ids at e2a791912154
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | 04 killer (in the failed set) | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|---|
+| _md_inline/cmp@+13.1:ge | mi14 | `==` -> `>=` | KILLED 1 of 43 | F32: yes | test_md_lines_comment_rules[F32] |
+| _md_inline/cmp@+14.1:is-not | mi15 | `is None` -> `is not None` | KILLED 15 of 43 | F1: yes | 15 ids, first test_md_lines_agrees_with_comment_scan, test_md_lines_keeps_line_numbers (whole list in the fence) |
+| _md_inline/cmp@+16.1:ne | mi16 | `==` -> `!=` (RuntimeError) | KILLED 36 of 43 | F1: yes | 36 ids, first test_md_lines_agrees_with_comment_scan, test_md_lines_keeps_line_numbers (whole list in the fence) |
+| _md_inline/cmp@+16.1:ge | mi17 | `==` -> `>=` | KILLED 10 of 43 | F10: yes | 10 ids, first test_md_lines_comment_rules[F10], test_md_lines_comment_rules[F15] (whole list in the fence) |
+
+Run 11, call A (09:39:35 to 09:40:00 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-142-r1-uhaqsjz1/pyc-wt2sxnk_ python3 scripts/mutants.py --ref e2a7919 --rows /tmp/scratch/i2-142-r1-uhaqsjz1/gen/chunk-11.json --scratch /tmp/scratch/i2-142-r1-uhaqsjz1/mut-11 --timeout 300 --paths tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines`. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-142-r1-uhaqsjz1/mut-11
+REF e2a7919 = e2a791912154e02ab273808c94eafe588acda18a
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == e2a791912154:pyproject.toml
+FILE scripts/check_pipeline.py sha256 defc5957a485c51dc515748bfa7b721a939b9677448b9db38e1c1f8268981c31 == e2a791912154:scripts/check_pipeline.py
+FILE tests/conftest.py sha256 c33c7fbfa49902d88bf357fec2dcef67b575fe7072a957b6e8b0ec5d95ceaa63 == e2a791912154:tests/conftest.py
+FILE tests/test_md_comments.py sha256 4e86b7517004e4ef2419eccda48beca644ed7f31af30b49a3aaaeca31a607dc3 == e2a791912154:tests/test_md_comments.py
+FILE tests/test_pipeline_check.py sha256 39968d51af9ebfa1deac4bc0d3a2ed0292e848636e299f3c8ea10ff101414c0a == e2a791912154:tests/test_pipeline_check.py
+CLEAN 0 lines
+SELECT tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines
+ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-11/tmppsclu0yw/pyc-base-2ozrg3jx
+BASE exit 0 | 43 ids | e2a791912154 | 43 passed, 0 skipped
+mi18 KILLED | 21 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-11/tmppsclu0yw/pyc-0-5shuq8ih
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F10]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F13]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F14]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F15]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F16]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F17]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F19]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F20]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F21]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F22]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F23]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F26]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F27]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F28]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F2]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F33]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F37]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F38]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F40]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F4]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F5]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+mi19 KILLED | 4 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-11/tmppsclu0yw/pyc-1-bsy72xzm
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F10]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F15]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F16]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F27]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+mi20 KILLED | 1 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-11/tmppsclu0yw/pyc-2-cje4kwpl
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F26]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+mi21 KILLED | 1 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-11/tmppsclu0yw/pyc-3-72spyjtu
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F28]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 43 ids at e2a791912154
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | 04 killer (in the failed set) | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|---|
+| _md_inline/cmp@+18.1:eq | mi18 | `!=` -> `==` | KILLED 21 of 43 | F10: yes | 21 ids, first test_md_lines_comment_rules[F10], test_md_lines_comment_rules[F13] (whole list in the fence) |
+| _md_inline/cmp@+18.1:lt | mi19 | `!=` -> `<` | KILLED 4 of 43 | F10: yes | 4 ids, first test_md_lines_comment_rules[F10], test_md_lines_comment_rules[F15] (whole list in the fence) |
+| _md_inline/call@+21.1:to-fullmatch | mi20 | `ATX.match(s)` -> `.fullmatch` | KILLED 1 of 43 | F26: yes | test_md_lines_comment_rules[F26] |
+| _md_inline/call@+21.1:to-search | mi21 | `ATX.match(s)` -> `.search` | KILLED 1 of 43 | F28: yes | test_md_lines_comment_rules[F28] |
+
+Run 12, call A (09:40:00 to 09:40:25 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-142-r1-uhaqsjz1/pyc-wt2sxnk_ python3 scripts/mutants.py --ref e2a7919 --rows /tmp/scratch/i2-142-r1-uhaqsjz1/gen/chunk-12.json --scratch /tmp/scratch/i2-142-r1-uhaqsjz1/mut-12 --timeout 300 --paths tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines`. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-142-r1-uhaqsjz1/mut-12
+REF e2a7919 = e2a791912154e02ab273808c94eafe588acda18a
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == e2a791912154:pyproject.toml
+FILE scripts/check_pipeline.py sha256 defc5957a485c51dc515748bfa7b721a939b9677448b9db38e1c1f8268981c31 == e2a791912154:scripts/check_pipeline.py
+FILE tests/conftest.py sha256 c33c7fbfa49902d88bf357fec2dcef67b575fe7072a957b6e8b0ec5d95ceaa63 == e2a791912154:tests/conftest.py
+FILE tests/test_md_comments.py sha256 4e86b7517004e4ef2419eccda48beca644ed7f31af30b49a3aaaeca31a607dc3 == e2a791912154:tests/test_md_comments.py
+FILE tests/test_pipeline_check.py sha256 39968d51af9ebfa1deac4bc0d3a2ed0292e848636e299f3c8ea10ff101414c0a == e2a791912154:tests/test_pipeline_check.py
+CLEAN 0 lines
+SELECT tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines
+ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-12/tmphh17mkvh/pyc-base-vopszxhw
+BASE exit 0 | 43 ids | e2a791912154 | 43 passed, 0 skipped
+mi22 KILLED | 6 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-12/tmphh17mkvh/pyc-0-fhs4srzm
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F20]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F23]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F28]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F2]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F38]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F4]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+mi23 KILLED | 5 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-12/tmphh17mkvh/pyc-1-hk_o5blt
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F13]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F14]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F21]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F22]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F5]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+mi24 KILLED | 6 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-12/tmphh17mkvh/pyc-2-29x2fk_q
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F20]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F23]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F28]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F2]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F38]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F4]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+mi25 KILLED | 9 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-12/tmphh17mkvh/pyc-3-0wzlkcpd
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F20]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F23]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F28]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F2]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F33]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F37]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F38]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F40]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F4]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 43 ids at e2a791912154
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | 04 killer (in the failed set) | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|---|
+| _md_inline/or@+22.1:swap | mi22 | `or` -> `and` | KILLED 6 of 43 | F2: yes | 6 ids, first test_md_lines_comment_rules[F20], test_md_lines_comment_rules[F23] (whole list in the fence) |
+| _md_inline/opnd@+22.1:drop | mi23 | drop `_para_end(lines[x])` | KILLED 5 of 43 | F5: yes | 5 ids, first test_md_lines_comment_rules[F13], test_md_lines_comment_rules[F14] (whole list in the fence) |
+| _md_inline/opnd@+22.2:drop | mi24 | drop `MD_CLOSE in lines[x]` | KILLED 6 of 43 | F2: yes | 6 ids, first test_md_lines_comment_rules[F20], test_md_lines_comment_rules[F23] (whole list in the fence) |
+| _md_inline/cmp@+22.1:not-in | mi25 | `in` -> `not in` | KILLED 9 of 43 | F2: yes | 9 ids, first test_md_lines_comment_rules[F20], test_md_lines_comment_rules[F23] (whole list in the fence) |
+
+Run 13, call A (09:40:25 to 09:40:53 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-142-r1-uhaqsjz1/pyc-wt2sxnk_ python3 scripts/mutants.py --ref e2a7919 --rows /tmp/scratch/i2-142-r1-uhaqsjz1/gen/chunk-13.json --scratch /tmp/scratch/i2-142-r1-uhaqsjz1/mut-13 --timeout 300 --paths tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines`. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-142-r1-uhaqsjz1/mut-13
+REF e2a7919 = e2a791912154e02ab273808c94eafe588acda18a
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == e2a791912154:pyproject.toml
+FILE scripts/check_pipeline.py sha256 defc5957a485c51dc515748bfa7b721a939b9677448b9db38e1c1f8268981c31 == e2a791912154:scripts/check_pipeline.py
+FILE tests/conftest.py sha256 c33c7fbfa49902d88bf357fec2dcef67b575fe7072a957b6e8b0ec5d95ceaa63 == e2a791912154:tests/conftest.py
+FILE tests/test_md_comments.py sha256 4e86b7517004e4ef2419eccda48beca644ed7f31af30b49a3aaaeca31a607dc3 == e2a791912154:tests/test_md_comments.py
+FILE tests/test_pipeline_check.py sha256 39968d51af9ebfa1deac4bc0d3a2ed0292e848636e299f3c8ea10ff101414c0a == e2a791912154:tests/test_pipeline_check.py
+CLEAN 0 lines
+SELECT tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines
+ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-13/tmpmm27s9x2/pyc-base-6jbw857o
+BASE exit 0 | 43 ids | e2a791912154 | 43 passed, 0 skipped
+mi26 KILLED | 11 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-13/tmpmm27s9x2/pyc-0-fv26p8rv
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F13]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F14]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F17]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F19]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F21]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F22]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F26]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F33]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F37]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F40]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F5]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+mi27 KILLED | 4 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-13/tmpmm27s9x2/pyc-1-46mho106
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F26]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F33]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F37]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F40]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+mi28 KILLED | 10 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-13/tmpmm27s9x2/pyc-2-o6v5315t
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F20]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F23]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F26]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F28]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F2]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F33]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F37]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F38]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F40]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F4]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+mi29 KILLED | 7 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-13/tmpmm27s9x2/pyc-3-6di6pqbw
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F13]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F14]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F17]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F19]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F21]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F22]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F5]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 43 ids at e2a791912154
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | 04 killer (in the failed set) | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|---|
+| _md_inline/and@+23.1:swap | mi26 | `and` -> `or` | KILLED 11 of 43 | F5: yes | 11 ids, first test_md_lines_comment_rules[F13], test_md_lines_comment_rules[F14] (whole list in the fence) |
+| _md_inline/opnd@+23.1:drop | mi27 | drop `x is not None` (crash) | KILLED 4 of 43 | F33: yes | 4 ids, first test_md_lines_comment_rules[F26], test_md_lines_comment_rules[F33] (whole list in the fence) |
+| _md_inline/cmp@+23.1:is | mi28 | `is not` -> `is` | KILLED 10 of 43 | F2: yes | 10 ids, first test_md_lines_comment_rules[F20], test_md_lines_comment_rules[F23] (whole list in the fence) |
+| _md_inline/opnd@+23.2:drop | mi29 | drop `not _para_end(lines[x])` | KILLED 7 of 43 | F5: yes | 7 ids, first test_md_lines_comment_rules[F13], test_md_lines_comment_rules[F14] (whole list in the fence) |
+
+Run 14, call A (09:40:53 to 09:41:41 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-142-r1-uhaqsjz1/pyc-wt2sxnk_ python3 scripts/mutants.py --ref e2a7919 --rows /tmp/scratch/i2-142-r1-uhaqsjz1/gen/chunk-14.json --scratch /tmp/scratch/i2-142-r1-uhaqsjz1/mut-14 --timeout 300 --paths tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines`. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-142-r1-uhaqsjz1/mut-14
+REF e2a7919 = e2a791912154e02ab273808c94eafe588acda18a
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == e2a791912154:pyproject.toml
+FILE scripts/check_pipeline.py sha256 defc5957a485c51dc515748bfa7b721a939b9677448b9db38e1c1f8268981c31 == e2a791912154:scripts/check_pipeline.py
+FILE tests/conftest.py sha256 c33c7fbfa49902d88bf357fec2dcef67b575fe7072a957b6e8b0ec5d95ceaa63 == e2a791912154:tests/conftest.py
+FILE tests/test_md_comments.py sha256 4e86b7517004e4ef2419eccda48beca644ed7f31af30b49a3aaaeca31a607dc3 == e2a791912154:tests/test_md_comments.py
+FILE tests/test_pipeline_check.py sha256 39968d51af9ebfa1deac4bc0d3a2ed0292e848636e299f3c8ea10ff101414c0a == e2a791912154:tests/test_pipeline_check.py
+CLEAN 0 lines
+SELECT tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines
+ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-14/tmprce__x6k/pyc-base-b_bee7zf
+BASE exit 0 | 43 ids | e2a791912154 | 43 passed, 0 skipped
+mi30 KILLED | 13 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-14/tmprce__x6k/pyc-0-m923o6z0
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F13]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F14]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F17]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F19]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F20]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F21]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F22]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F23]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F28]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F2]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F38]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F4]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F5]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+mi31 KILLED | 37 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-14/tmprce__x6k/pyc-1-z4u577qc
+    FAILED tests.test_md_comments::test_md_lines_agrees_with_comment_scan
+    FAILED tests.test_md_comments::test_md_lines_keeps_line_numbers
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F1 reconstructed (138/06 L190)]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F10]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F11]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F12]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F13]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F14]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F15]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F16]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F17]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F19]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F20]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F21]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F22]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F23]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F24]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F25]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F26]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F27]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F28]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F2]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F31]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F32]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F33]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F34]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F37]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F38]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F39]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F3]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F40]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F4]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F5]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F6]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F7]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F8]
+    FAILED tests.test_pipeline_check::test_md_lines_readers_on_f1_f11
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+mi32 KILLED | 37 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-14/tmprce__x6k/pyc-2-4nqf0fq2
+    FAILED tests.test_md_comments::test_md_lines_agrees_with_comment_scan
+    FAILED tests.test_md_comments::test_md_lines_keeps_line_numbers
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F1 reconstructed (138/06 L190)]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F10]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F11]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F12]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F13]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F14]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F15]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F16]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F17]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F19]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F20]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F21]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F22]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F23]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F24]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F25]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F26]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F27]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F28]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F2]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F31]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F32]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F33]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F34]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F37]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F38]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F39]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F3]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F40]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F4]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F5]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F6]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F7]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F8]
+    FAILED tests.test_pipeline_check::test_md_lines_readers_on_f1_f11
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+mi33 KILLED | 37 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-14/tmprce__x6k/pyc-3-jt_mgwcs
+    FAILED tests.test_md_comments::test_md_lines_agrees_with_comment_scan
+    FAILED tests.test_md_comments::test_md_lines_keeps_line_numbers
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F1 reconstructed (138/06 L190)]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F10]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F11]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F12]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F13]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F14]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F15]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F16]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F17]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F19]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F20]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F21]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F22]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F23]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F24]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F25]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F26]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F27]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F28]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F2]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F31]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F32]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F33]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F34]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F37]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F38]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F39]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F3]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F40]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F4]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F5]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F6]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F7]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F8]
+    FAILED tests.test_pipeline_check::test_md_lines_readers_on_f1_f11
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 43 ids at e2a791912154
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | 04 killer (in the failed set) | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|---|
+| _md_inline/not@+23.1:drop | mi30 | `not _para_end(...)` -> `_para_end(...)` | KILLED 13 of 43 | F2: yes | 13 ids, first test_md_lines_comment_rules[F13], test_md_lines_comment_rules[F14] (whole list in the fence) |
+| _md_inline/re@TICKS.1:drop | mi31 | TICKS `` `+ `` -> empty (RuntimeError) | KILLED 37 of 43 | F1: yes | 37 ids, first test_md_lines_agrees_with_comment_scan, test_md_lines_keeps_line_numbers (whole list in the fence) |
+| _md_inline/re@TICKS.1:star | mi32 | TICKS `` `+ `` -> `` `* `` (RuntimeError) | KILLED 37 of 43 | F1: yes | 37 ids, first test_md_lines_agrees_with_comment_scan, test_md_lines_keeps_line_numbers (whole list in the fence) |
+| _md_inline/re@TICKS.1:opt | mi33 | TICKS `` `+ `` -> `` `? `` (RuntimeError) | KILLED 37 of 43 | F1: yes | 37 ids, first test_md_lines_agrees_with_comment_scan, test_md_lines_keeps_line_numbers (whole list in the fence) |
+
+Run 15, call A (09:41:41 to 09:42:23 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-142-r1-uhaqsjz1/pyc-wt2sxnk_ python3 scripts/mutants.py --ref e2a7919 --rows /tmp/scratch/i2-142-r1-uhaqsjz1/gen/chunk-15.json --scratch /tmp/scratch/i2-142-r1-uhaqsjz1/mut-15 --timeout 300 --paths tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines`. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-142-r1-uhaqsjz1/mut-15
+REF e2a7919 = e2a791912154e02ab273808c94eafe588acda18a
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == e2a791912154:pyproject.toml
+FILE scripts/check_pipeline.py sha256 defc5957a485c51dc515748bfa7b721a939b9677448b9db38e1c1f8268981c31 == e2a791912154:scripts/check_pipeline.py
+FILE tests/conftest.py sha256 c33c7fbfa49902d88bf357fec2dcef67b575fe7072a957b6e8b0ec5d95ceaa63 == e2a791912154:tests/conftest.py
+FILE tests/test_md_comments.py sha256 4e86b7517004e4ef2419eccda48beca644ed7f31af30b49a3aaaeca31a607dc3 == e2a791912154:tests/test_md_comments.py
+FILE tests/test_pipeline_check.py sha256 39968d51af9ebfa1deac4bc0d3a2ed0292e848636e299f3c8ea10ff101414c0a == e2a791912154:tests/test_pipeline_check.py
+CLEAN 0 lines
+SELECT tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines
+ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-15/tmpf_iu48sp/pyc-base-jsi9v25c
+BASE exit 0 | 43 ids | e2a791912154 | 43 passed, 0 skipped
+mi34 KILLED | 1 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-15/tmpf_iu48sp/pyc-0-uittab9k
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F23]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+ml01 KILLED | 39 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-15/tmpf_iu48sp/pyc-1-fc7j6ob2
+    FAILED tests.test_md_comments::test_md_lines_agrees_with_comment_scan
+    FAILED tests.test_md_comments::test_md_lines_keeps_line_numbers
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F1 reconstructed (138/06 L190)]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F10]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F11]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F12]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F13]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F14]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F15]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F16]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F17]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F19]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F20]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F21]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F22]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F23]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F24]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F25]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F26]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F27]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F28]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F29]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F2]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F30]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F31]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F32]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F33]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F35]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F37]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F38]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F39]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F3]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F40]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F4]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F5]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F6]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F7]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F8]
+    FAILED tests.test_pipeline_check::test_md_lines_readers_on_f1_f11
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+ml02 KILLED | 43 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-15/tmpf_iu48sp/pyc-2-ic6gxg0p
+    FAILED tests.test_md_comments::test_md_lines_agrees_with_comment_scan
+    FAILED tests.test_md_comments::test_md_lines_keeps_line_numbers
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F1 reconstructed (138/06 L190)]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F10]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F11]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F12]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F13]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F14]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F15]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F16]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F17]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F18]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F19]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F20]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F21]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F22]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F23]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F24]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F25]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F26]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F27]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F28]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F29]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F2]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F30]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F31]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F32]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F33]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F34]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F35]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F36]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F37]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F38]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F39]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F3]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F40]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F4]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F5]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F6]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F7]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F8]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F9]
+    FAILED tests.test_pipeline_check::test_md_lines_readers_on_f1_f11
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+ml03 KILLED | 43 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-15/tmpf_iu48sp/pyc-3-ikf542gy
+    FAILED tests.test_md_comments::test_md_lines_agrees_with_comment_scan
+    FAILED tests.test_md_comments::test_md_lines_keeps_line_numbers
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F1 reconstructed (138/06 L190)]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F10]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F11]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F12]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F13]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F14]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F15]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F16]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F17]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F18]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F19]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F20]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F21]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F22]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F23]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F24]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F25]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F26]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F27]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F28]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F29]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F2]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F30]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F31]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F32]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F33]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F34]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F35]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F36]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F37]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F38]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F39]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F3]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F40]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F4]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F5]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F6]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F7]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F8]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F9]
+    FAILED tests.test_pipeline_check::test_md_lines_readers_on_f1_f11
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 43 ids at e2a791912154
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | 04 killer (in the failed set) | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|---|
+| _md_inline/np@ATX.1:hand | mi34 | ATX ` {0,3}` -> ` {0,4}` | KILLED 1 of 43 | F23: yes | test_md_lines_comment_rules[F23] |
+| _md_lines/cmp@+42.1:le | ml01 | `<` -> `<=` (IndexError) | KILLED 39 of 43 | F1: yes | 39 ids, first test_md_lines_agrees_with_comment_scan, test_md_lines_keeps_line_numbers (whole list in the fence) |
+| _md_lines/cmp@+42.1:ge | ml02 | `<` -> `>=` (no rows) | KILLED 43 of 43 | F1: yes | 43 ids, first test_md_lines_agrees_with_comment_scan, test_md_lines_keeps_line_numbers (whole list in the fence) |
+| _md_lines/cmp@+44.1:is | ml03 | `is not` -> `is` (crash) | KILLED 43 of 43 | F1: yes | 43 ids, first test_md_lines_agrees_with_comment_scan, test_md_lines_keeps_line_numbers (whole list in the fence) |
+
+Run 16, call A (09:42:23 to 09:42:42 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-142-r1-uhaqsjz1/pyc-wt2sxnk_ python3 scripts/mutants.py --ref e2a7919 --rows /tmp/scratch/i2-142-r1-uhaqsjz1/gen/chunk-16.json --scratch /tmp/scratch/i2-142-r1-uhaqsjz1/mut-16 --timeout 300 --paths tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines`. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-142-r1-uhaqsjz1/mut-16
+REF e2a7919 = e2a791912154e02ab273808c94eafe588acda18a
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == e2a791912154:pyproject.toml
+FILE scripts/check_pipeline.py sha256 defc5957a485c51dc515748bfa7b721a939b9677448b9db38e1c1f8268981c31 == e2a791912154:scripts/check_pipeline.py
+FILE tests/conftest.py sha256 c33c7fbfa49902d88bf357fec2dcef67b575fe7072a957b6e8b0ec5d95ceaa63 == e2a791912154:tests/conftest.py
+FILE tests/test_md_comments.py sha256 4e86b7517004e4ef2419eccda48beca644ed7f31af30b49a3aaaeca31a607dc3 == e2a791912154:tests/test_md_comments.py
+FILE tests/test_pipeline_check.py sha256 39968d51af9ebfa1deac4bc0d3a2ed0292e848636e299f3c8ea10ff101414c0a == e2a791912154:tests/test_pipeline_check.py
+CLEAN 0 lines
+SELECT tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines
+ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-16/tmport3tc2y/pyc-base-9bkce9b1
+BASE exit 0 | 43 ids | e2a791912154 | 43 passed, 0 skipped
+ml04 KILLED | 1 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-16/tmport3tc2y/pyc-0-g4_0_1e2
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F29]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+ml05 KILLED | 1 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-16/tmport3tc2y/pyc-1-fip_7obl
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F29]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+ml06 KILLED | 1 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-16/tmport3tc2y/pyc-2-j8xnh8gd
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F30]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+ml07 KILLED | 6 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-16/tmport3tc2y/pyc-3-s2v97poe
+    FAILED tests.test_md_comments::test_md_lines_agrees_with_comment_scan
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F12]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F18]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F34]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F36]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F9]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 43 ids at e2a791912154
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | 04 killer (in the failed set) | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|---|
+| _md_lines/call@+45.1:to-match | ml04 | `re.fullmatch` -> `re.match` | KILLED 1 of 43 | F29: yes | test_md_lines_comment_rules[F29] |
+| _md_lines/call@+45.1:to-search | ml05 | `re.fullmatch` -> `re.search` | KILLED 1 of 43 | F29: yes | test_md_lines_comment_rules[F29] |
+| _md_lines/np@+45.1:hand | ml06 | closer `{{{n},}}` -> `{{3,}}` | KILLED 1 of 43 | F30: yes | test_md_lines_comment_rules[F30] |
+| _md_lines/call@+52.1:to-fullmatch | ml07 | `BLOCK_OPEN.match` -> `.fullmatch` | KILLED 6 of 43 | F9: yes | 6 ids, first test_md_lines_agrees_with_comment_scan, test_md_lines_comment_rules[F12] (whole list in the fence) |
+
+Run 17, call A (09:42:42 to 09:43:23 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-142-r1-uhaqsjz1/pyc-wt2sxnk_ python3 scripts/mutants.py --ref e2a7919 --rows /tmp/scratch/i2-142-r1-uhaqsjz1/gen/chunk-17.json --scratch /tmp/scratch/i2-142-r1-uhaqsjz1/mut-17 --timeout 300 --paths tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines`. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-142-r1-uhaqsjz1/mut-17
+REF e2a7919 = e2a791912154e02ab273808c94eafe588acda18a
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == e2a791912154:pyproject.toml
+FILE scripts/check_pipeline.py sha256 defc5957a485c51dc515748bfa7b721a939b9677448b9db38e1c1f8268981c31 == e2a791912154:scripts/check_pipeline.py
+FILE tests/conftest.py sha256 c33c7fbfa49902d88bf357fec2dcef67b575fe7072a957b6e8b0ec5d95ceaa63 == e2a791912154:tests/conftest.py
+FILE tests/test_md_comments.py sha256 4e86b7517004e4ef2419eccda48beca644ed7f31af30b49a3aaaeca31a607dc3 == e2a791912154:tests/test_md_comments.py
+FILE tests/test_pipeline_check.py sha256 39968d51af9ebfa1deac4bc0d3a2ed0292e848636e299f3c8ea10ff101414c0a == e2a791912154:tests/test_pipeline_check.py
+CLEAN 0 lines
+SELECT tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines
+ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-17/tmp2br89_ql/pyc-base-weoqytnm
+BASE exit 0 | 43 ids | e2a791912154 | 43 passed, 0 skipped
+ml08 KILLED | 18 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-17/tmp2br89_ql/pyc-0-mqatuqcz
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F1 reconstructed (138/06 L190)]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F10]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F13]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F14]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F17]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F19]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F21]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F22]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F26]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F27]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F31]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F32]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F33]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F37]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F3]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F40]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F5]
+    FAILED tests.test_pipeline_check::test_md_lines_readers_on_f1_f11
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+ml09 KILLED | 1 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-17/tmp2br89_ql/pyc-1-dijlqb_9
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F18]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+ml10 KILLED | 43 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-17/tmp2br89_ql/pyc-2-ic5951do
+    FAILED tests.test_md_comments::test_md_lines_agrees_with_comment_scan
+    FAILED tests.test_md_comments::test_md_lines_keeps_line_numbers
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F1 reconstructed (138/06 L190)]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F10]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F11]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F12]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F13]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F14]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F15]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F16]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F17]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F18]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F19]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F20]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F21]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F22]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F23]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F24]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F25]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F26]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F27]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F28]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F29]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F2]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F30]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F31]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F32]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F33]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F34]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F35]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F36]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F37]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F38]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F39]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F3]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F40]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F4]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F5]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F6]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F7]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F8]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F9]
+    FAILED tests.test_pipeline_check::test_md_lines_readers_on_f1_f11
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+ml11 KILLED | 40 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-17/tmp2br89_ql/pyc-3-qx48fso4
+    FAILED tests.test_md_comments::test_md_lines_agrees_with_comment_scan
+    FAILED tests.test_md_comments::test_md_lines_keeps_line_numbers
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F1 reconstructed (138/06 L190)]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F10]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F11]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F12]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F13]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F14]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F15]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F16]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F17]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F18]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F19]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F20]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F21]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F22]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F23]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F24]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F25]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F26]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F27]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F28]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F2]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F31]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F32]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F33]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F34]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F36]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F37]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F38]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F39]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F3]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F40]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F4]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F5]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F6]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F7]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F8]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F9]
+    FAILED tests.test_pipeline_check::test_md_lines_readers_on_f1_f11
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 43 ids at e2a791912154
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | 04 killer (in the failed set) | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|---|
+| _md_lines/call@+52.1:to-search | ml08 | `BLOCK_OPEN.match` -> `.search` | KILLED 18 of 43 | F13: yes | 18 ids, first test_md_lines_comment_rules[F1 reconstructed (138/06 L190)], test_md_lines_comment_rules[F10] (whole list in the fence) |
+| _md_lines/np@BLOCK_OPEN.1:hand | ml09 | BLOCK_OPEN ` {0,3}` -> ` {0,2}` | KILLED 1 of 43 | F18: yes | test_md_lines_comment_rules[F18] |
+| _md_lines/cmp@+53.1:is | ml10 | `is not` -> `is` (crash) | KILLED 43 of 43 | F1: yes | 43 ids, first test_md_lines_agrees_with_comment_scan, test_md_lines_keeps_line_numbers (whole list in the fence) |
+| _md_lines/cmp@+58.1:is-not | ml11 | `is` -> `is not` (crash) | KILLED 40 of 43 | F1: yes | 40 ids, first test_md_lines_agrees_with_comment_scan, test_md_lines_keeps_line_numbers (whole list in the fence) |
+
+Run 18, call A (09:43:23 to 09:43:47 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-142-r1-uhaqsjz1/pyc-wt2sxnk_ python3 scripts/mutants.py --ref e2a7919 --rows /tmp/scratch/i2-142-r1-uhaqsjz1/gen/chunk-18.json --scratch /tmp/scratch/i2-142-r1-uhaqsjz1/mut-18 --timeout 300 --paths tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines`. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-142-r1-uhaqsjz1/mut-18
+REF e2a7919 = e2a791912154e02ab273808c94eafe588acda18a
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == e2a791912154:pyproject.toml
+FILE scripts/check_pipeline.py sha256 defc5957a485c51dc515748bfa7b721a939b9677448b9db38e1c1f8268981c31 == e2a791912154:scripts/check_pipeline.py
+FILE tests/conftest.py sha256 c33c7fbfa49902d88bf357fec2dcef67b575fe7072a957b6e8b0ec5d95ceaa63 == e2a791912154:tests/conftest.py
+FILE tests/test_md_comments.py sha256 4e86b7517004e4ef2419eccda48beca644ed7f31af30b49a3aaaeca31a607dc3 == e2a791912154:tests/test_md_comments.py
+FILE tests/test_pipeline_check.py sha256 39968d51af9ebfa1deac4bc0d3a2ed0292e848636e299f3c8ea10ff101414c0a == e2a791912154:tests/test_pipeline_check.py
+CLEAN 0 lines
+SELECT tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines
+ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-18/tmp2iqjoleo/pyc-base-tt8jb5b4
+BASE exit 0 | 43 ids | e2a791912154 | 43 passed, 0 skipped
+ml12 KILLED | 10 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-18/tmp2iqjoleo/pyc-0-0qb2m98e
+    FAILED tests.test_md_comments::test_md_lines_agrees_with_comment_scan
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F11]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F12]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F17]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F18]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F34]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F36]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F7]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F8]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F9]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+ml13 KILLED | 2 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-18/tmp2iqjoleo/pyc-1-3ih1__df
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F12]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F17]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+ml14 KILLED | 6 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-18/tmp2iqjoleo/pyc-2-8fekx96n
+    FAILED tests.test_md_comments::test_md_lines_agrees_with_comment_scan
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F11]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F18]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F7]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F8]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F9]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+ml15 KILLED | 8 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-18/tmp2iqjoleo/pyc-3-rk850cg6
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F11]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F18]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F34]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F36]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F7]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F8]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F9]
+    FAILED tests.test_pipeline_check::test_md_lines_readers_on_f1_f11
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 43 ids at e2a791912154
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | 04 killer (in the failed set) | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|---|
+| _md_lines/cmp@+63.1:eq | ml12 | `!=` -> `==` | KILLED 10 of 43 | F12: yes | 10 ids, first test_md_lines_agrees_with_comment_scan, test_md_lines_comment_rules[F11] (whole list in the fence) |
+| _md_lines/cmp@+63.1:lt | ml13 | `!=` -> `<` | KILLED 2 of 43 | F12: yes | test_md_lines_comment_rules[F12], test_md_lines_comment_rules[F17] |
+| _md_lines/cmp@+66.1:not-in | ml14 | `in` -> `not in` | KILLED 6 of 43 | F11: yes | 6 ids, first test_md_lines_agrees_with_comment_scan, test_md_lines_comment_rules[F11] (whole list in the fence) |
+| _md_lines/cmp@+67.1:is-not | ml15 | `is` -> `is not` | KILLED 8 of 43 | F11: yes | 8 ids, first test_md_lines_comment_rules[F11], test_md_lines_comment_rules[F18] (whole list in the fence) |
+
+Run 19, call A (09:43:47 to 09:44:20 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-142-r1-uhaqsjz1/pyc-wt2sxnk_ python3 scripts/mutants.py --ref e2a7919 --rows /tmp/scratch/i2-142-r1-uhaqsjz1/gen/chunk-19.json --scratch /tmp/scratch/i2-142-r1-uhaqsjz1/mut-19 --timeout 300 --paths tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines`. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-142-r1-uhaqsjz1/mut-19
+REF e2a7919 = e2a791912154e02ab273808c94eafe588acda18a
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == e2a791912154:pyproject.toml
+FILE scripts/check_pipeline.py sha256 defc5957a485c51dc515748bfa7b721a939b9677448b9db38e1c1f8268981c31 == e2a791912154:scripts/check_pipeline.py
+FILE tests/conftest.py sha256 c33c7fbfa49902d88bf357fec2dcef67b575fe7072a957b6e8b0ec5d95ceaa63 == e2a791912154:tests/conftest.py
+FILE tests/test_md_comments.py sha256 4e86b7517004e4ef2419eccda48beca644ed7f31af30b49a3aaaeca31a607dc3 == e2a791912154:tests/test_md_comments.py
+FILE tests/test_pipeline_check.py sha256 39968d51af9ebfa1deac4bc0d3a2ed0292e848636e299f3c8ea10ff101414c0a == e2a791912154:tests/test_pipeline_check.py
+CLEAN 0 lines
+SELECT tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines
+ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-19/tmpgeimf172/pyc-base-_xisjhxh
+BASE exit 0 | 43 ids | e2a791912154 | 43 passed, 0 skipped
+ml16 KILLED | 37 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-19/tmpgeimf172/pyc-0-iff3o27v
+    FAILED tests.test_md_comments::test_md_lines_agrees_with_comment_scan
+    FAILED tests.test_md_comments::test_md_lines_keeps_line_numbers
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F1 reconstructed (138/06 L190)]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F10]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F11]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F12]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F13]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F14]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F15]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F16]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F17]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F19]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F20]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F21]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F22]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F23]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F24]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F25]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F26]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F27]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F28]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F2]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F31]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F32]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F33]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F34]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F37]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F38]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F39]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F3]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F40]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F4]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F5]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F6]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F7]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F8]
+    FAILED tests.test_pipeline_check::test_md_lines_readers_on_f1_f11
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+ml17 KILLED | 40 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-19/tmpgeimf172/pyc-1-n3bmha_b
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F1 reconstructed (138/06 L190)]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F10]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F11]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F12]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F13]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F14]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F15]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F16]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F17]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F18]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F19]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F20]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F21]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F22]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F23]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F24]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F25]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F26]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F27]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F28]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F29]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F2]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F30]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F31]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F32]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F33]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F34]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F35]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F36]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F37]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F38]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F39]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F3]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F40]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F4]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F5]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F6]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F7]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F8]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F9]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+H1 KILLED | 1 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-19/tmpgeimf172/pyc-2-pt2yfyxv
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F12]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+H2 KILLED | 2 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-19/tmpgeimf172/pyc-3-_w7kj52u
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F27]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F37]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 43 ids at e2a791912154
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | 04 killer (in the failed set) | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|---|
+| _md_lines/cmp@+71.1:is | ml16 | `is not` -> `is` | KILLED 37 of 43 | F2: yes | 37 ids, first test_md_lines_agrees_with_comment_scan, test_md_lines_keeps_line_numbers (whole list in the fence) |
+| _md_lines/cmp@+77.1:is | ml17 | `is not` -> `is` (open flag) | KILLED 40 of 43 | F1: yes | 40 ids, first test_md_lines_comment_rules[F1 reconstructed (138/06 L190)], test_md_lines_comment_rules[F10] (whole list in the fence) |
+| H1 | H1 | `p + 2` -> `p + 4` | KILLED 1 of 43 | F12: yes | test_md_lines_comment_rules[F12] |
+| H2 | H2 | `s.find(MD_CLOSE, k + 4)` -> `k + 2` | KILLED 2 of 43 | F27: yes | test_md_lines_comment_rules[F27], test_md_lines_comment_rules[F37] |
+
+Run 20, call A (09:44:20 to 09:44:42 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-142-r1-uhaqsjz1/pyc-wt2sxnk_ python3 scripts/mutants.py --ref e2a7919 --rows /tmp/scratch/i2-142-r1-uhaqsjz1/gen/chunk-20.json --scratch /tmp/scratch/i2-142-r1-uhaqsjz1/mut-20 --timeout 300 --paths tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines`. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-142-r1-uhaqsjz1/mut-20
+REF e2a7919 = e2a791912154e02ab273808c94eafe588acda18a
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == e2a791912154:pyproject.toml
+FILE scripts/check_pipeline.py sha256 defc5957a485c51dc515748bfa7b721a939b9677448b9db38e1c1f8268981c31 == e2a791912154:scripts/check_pipeline.py
+FILE tests/conftest.py sha256 c33c7fbfa49902d88bf357fec2dcef67b575fe7072a957b6e8b0ec5d95ceaa63 == e2a791912154:tests/conftest.py
+FILE tests/test_md_comments.py sha256 4e86b7517004e4ef2419eccda48beca644ed7f31af30b49a3aaaeca31a607dc3 == e2a791912154:tests/test_md_comments.py
+FILE tests/test_pipeline_check.py sha256 39968d51af9ebfa1deac4bc0d3a2ed0292e848636e299f3c8ea10ff101414c0a == e2a791912154:tests/test_pipeline_check.py
+CLEAN 0 lines
+SELECT tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines
+ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-20/tmpund33qc9/pyc-base-uq50ali_
+BASE exit 0 | 43 ids | e2a791912154 | 43 passed, 0 skipped
+H3a KILLED | 2 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-20/tmpund33qc9/pyc-0-6idovk3h
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F12]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F17]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+H3b KILLED | 9 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-20/tmpund33qc9/pyc-1-5ps7ckjl
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F11]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F20]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F23]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F28]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F2]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F38]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F4]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F7]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F8]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+H4 KILLED | 9 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-20/tmpund33qc9/pyc-2-ihzghxaj
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F11]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F12]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F17]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F18]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F34]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F36]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F7]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F8]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F9]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+H5 KILLED | 4 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-20/tmpund33qc9/pyc-3-ctu2fusl
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F10]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F15]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F16]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F27]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 43 ids at e2a791912154
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | 04 killer (in the failed set) | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|---|
+| H3a | H3a | block call `c + 3` -> `c + 2` | KILLED 2 of 43 | F12: yes | test_md_lines_comment_rules[F12], test_md_lines_comment_rules[F17] |
+| H3b | H3b | `end[1] + 3` -> `end[1] + 2` | KILLED 9 of 43 | F7: yes | 9 ids, first test_md_lines_comment_rules[F11], test_md_lines_comment_rules[F20] (whole list in the fence) |
+| H4 | H4 | `m.end() - 4` -> `m.end() - 3` | KILLED 9 of 43 | F18: yes | 9 ids, first test_md_lines_comment_rules[F11], test_md_lines_comment_rules[F12] (whole list in the fence) |
+| H5 | H5 | `_md_inline` `c + 3` -> `c + 2` | KILLED 4 of 43 | F10: yes | 4 ids, first test_md_lines_comment_rules[F10], test_md_lines_comment_rules[F15] (whole list in the fence) |
+
+Run 21, call A (09:44:42 to 09:45:02 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-142-r1-uhaqsjz1/pyc-wt2sxnk_ python3 scripts/mutants.py --ref e2a7919 --rows /tmp/scratch/i2-142-r1-uhaqsjz1/gen/chunk-21.json --scratch /tmp/scratch/i2-142-r1-uhaqsjz1/mut-21 --timeout 300 --paths tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines`. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-142-r1-uhaqsjz1/mut-21
+REF e2a7919 = e2a791912154e02ab273808c94eafe588acda18a
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == e2a791912154:pyproject.toml
+FILE scripts/check_pipeline.py sha256 defc5957a485c51dc515748bfa7b721a939b9677448b9db38e1c1f8268981c31 == e2a791912154:scripts/check_pipeline.py
+FILE tests/conftest.py sha256 c33c7fbfa49902d88bf357fec2dcef67b575fe7072a957b6e8b0ec5d95ceaa63 == e2a791912154:tests/conftest.py
+FILE tests/test_md_comments.py sha256 4e86b7517004e4ef2419eccda48beca644ed7f31af30b49a3aaaeca31a607dc3 == e2a791912154:tests/test_md_comments.py
+FILE tests/test_pipeline_check.py sha256 39968d51af9ebfa1deac4bc0d3a2ed0292e848636e299f3c8ea10ff101414c0a == e2a791912154:tests/test_pipeline_check.py
+CLEAN 0 lines
+SELECT tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines
+ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-21/tmphxg1hxw7/pyc-base-m8s_th88
+BASE exit 0 | 43 ids | e2a791912154 | 43 passed, 0 skipped
+H6 KILLED | 4 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-21/tmphxg1hxw7/pyc-0-w4o_j9qc
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F18]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F34]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F36]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F9]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+H7 KILLED | 11 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-21/tmphxg1hxw7/pyc-1-8jr8nu1f
+    FAILED tests.test_md_comments::test_md_lines_keeps_line_numbers
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F11]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F20]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F23]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F28]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F2]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F38]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F4]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F7]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F8]
+    FAILED tests.test_pipeline_check::test_md_lines_readers_on_f1_f11
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+H8 KILLED | 1 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-21/tmphxg1hxw7/pyc-2-37s8jbxr
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F8]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+H9 KILLED | 9 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-21/tmphxg1hxw7/pyc-3-wuxfjc62
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F13]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F14]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F17]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F20]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F21]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F22]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F28]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F38]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F5]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 43 ids at e2a791912154
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | 04 killer (in the failed set) | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|---|
+| H6 | H6 | `len(lines) - j - 1` -> `len(lines) - j` | KILLED 4 of 43 | F9: yes | 4 ids, first test_md_lines_comment_rules[F18], test_md_lines_comment_rules[F34] (whole list in the fence) |
+| H7 | H7 | `end[0] - j - 1` -> `end[0] - j` | KILLED 11 of 43 | F11: yes | 11 ids, first test_md_lines_keeps_line_numbers, test_md_lines_comment_rules[F11] (whole list in the fence) |
+| H8 | H8 | `_md_lines` `range(j + 1,` -> `range(j + 2,` | KILLED 1 of 43 | F8: yes | test_md_lines_comment_rules[F8] |
+| H9 | H9 | `_md_inline` `range(j + 1,` -> `range(j + 2,` | KILLED 9 of 43 | F20: yes | 9 ids, first test_md_lines_comment_rules[F13], test_md_lines_comment_rules[F14] (whole list in the fence) |
+
+Run 22, call A (09:45:02 to 09:45:25 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-142-r1-uhaqsjz1/pyc-wt2sxnk_ python3 scripts/mutants.py --ref e2a7919 --rows /tmp/scratch/i2-142-r1-uhaqsjz1/gen/chunk-22.json --scratch /tmp/scratch/i2-142-r1-uhaqsjz1/mut-22 --timeout 300 --paths tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines`. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-142-r1-uhaqsjz1/mut-22
+REF e2a7919 = e2a791912154e02ab273808c94eafe588acda18a
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == e2a791912154:pyproject.toml
+FILE scripts/check_pipeline.py sha256 defc5957a485c51dc515748bfa7b721a939b9677448b9db38e1c1f8268981c31 == e2a791912154:scripts/check_pipeline.py
+FILE tests/conftest.py sha256 c33c7fbfa49902d88bf357fec2dcef67b575fe7072a957b6e8b0ec5d95ceaa63 == e2a791912154:tests/conftest.py
+FILE tests/test_md_comments.py sha256 4e86b7517004e4ef2419eccda48beca644ed7f31af30b49a3aaaeca31a607dc3 == e2a791912154:tests/test_md_comments.py
+FILE tests/test_pipeline_check.py sha256 39968d51af9ebfa1deac4bc0d3a2ed0292e848636e299f3c8ea10ff101414c0a == e2a791912154:tests/test_pipeline_check.py
+CLEAN 0 lines
+SELECT tests/test_pipeline_check.py tests/test_md_comments.py -k md_lines
+ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-22/tmp1ip64zki/pyc-base-equvhjk7
+BASE exit 0 | 43 ids | e2a791912154 | 43 passed, 0 skipped
+H10 KILLED | 3 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-22/tmp1ip64zki/pyc-0-wgabo3q7
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F25]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F35]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F6]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+H11 KILLED | 2 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-22/tmp1ip64zki/pyc-1-0hbwkw6r
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F7]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F8]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+H12 KILLED | 3 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-22/tmp1ip64zki/pyc-2-n9nmpogk
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F10]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F2]
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F4]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+H13 KILLED | 1 failed of 43 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-22/tmp1ip64zki/pyc-3-hqhr3zt2
+    FAILED tests.test_pipeline_check::test_md_lines_comment_rules[F10]
+RESTORED scripts/check_pipeline.py sha256 defc5957a485
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 43 ids at e2a791912154
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | 04 killer (in the failed set) | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|---|
+| H10 | H10 | `if char is not None:` -> `... and not BLOCK_OPEN.match(line):` | KILLED 3 of 43 | F6: yes | test_md_lines_comment_rules[F25], test_md_lines_comment_rules[F35], test_md_lines_comment_rules[F6] |
+| H11 | H11 | block closer search skips lines with a backtick | KILLED 2 of 43 | F8: yes | test_md_lines_comment_rules[F7], test_md_lines_comment_rules[F8] |
+| H12 | H12 | span branch -> `return kept + s[i:], None` | KILLED 3 of 43 | F10: yes | test_md_lines_comment_rules[F10], test_md_lines_comment_rules[F2], test_md_lines_comment_rules[F4] |
+| H13 | H13 | same-line close -> `return kept + s[i:k], None` | KILLED 1 of 43 | F10: yes | test_md_lines_comment_rules[F10] |
+
+Run 23, call B (09:45:25 to 09:45:42 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-142-r1-uhaqsjz1/pyc-wt2sxnk_ python3 scripts/mutants.py --ref e2a7919 --rows /tmp/scratch/i2-142-r1-uhaqsjz1/gen/chunk-23.json --scratch /tmp/scratch/i2-142-r1-uhaqsjz1/mut-23 --timeout 300 --paths tests/test_md_comments.py`. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-142-r1-uhaqsjz1/mut-23
+REF e2a7919 = e2a791912154e02ab273808c94eafe588acda18a
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == e2a791912154:pyproject.toml
+FILE tests/conftest.py sha256 c33c7fbfa49902d88bf357fec2dcef67b575fe7072a957b6e8b0ec5d95ceaa63 == e2a791912154:tests/conftest.py
+FILE tests/test_md_comments.py sha256 4e86b7517004e4ef2419eccda48beca644ed7f31af30b49a3aaaeca31a607dc3 == e2a791912154:tests/test_md_comments.py
+CLEAN 0 lines
+SELECT tests/test_md_comments.py
+ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-23/tmpe9v_8j52/pyc-base-z2rjcsa0
+BASE exit 0 | 57 ids | e2a791912154 | 57 passed, 0 skipped
+sf01 KILLED | 10 failed of 57 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-23/tmpe9v_8j52/pyc-0-150fixs5
+    FAILED tests.test_md_comments::test_md_lines_agrees_with_comment_scan
+    FAILED tests.test_md_comments::test_md_lines_keeps_line_numbers
+    FAILED tests.test_md_comments::test_missing_inputs[empty_audit]
+    FAILED tests.test_md_comments::test_missing_inputs[empty_dir]
+    FAILED tests.test_md_comments::test_missing_inputs[empty_work]
+    FAILED tests.test_md_comments::test_missing_inputs[missing_dir]
+    FAILED tests.test_md_comments::test_missing_inputs[no_ri_file]
+    FAILED tests.test_md_comments::test_repo_markdown_comments_closed
+    FAILED tests.test_md_comments::test_scope_ignores_worktrees
+    FAILED tests.test_md_comments::test_scope_pins
+RESTORED tests/test_md_comments.py sha256 4e86b7517004
+sf02 KILLED | 10 failed of 57 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-23/tmpe9v_8j52/pyc-1-hrweannm
+    FAILED tests.test_md_comments::test_md_lines_agrees_with_comment_scan
+    FAILED tests.test_md_comments::test_md_lines_keeps_line_numbers
+    FAILED tests.test_md_comments::test_missing_inputs[empty_audit]
+    FAILED tests.test_md_comments::test_missing_inputs[empty_dir]
+    FAILED tests.test_md_comments::test_missing_inputs[empty_work]
+    FAILED tests.test_md_comments::test_missing_inputs[missing_dir]
+    FAILED tests.test_md_comments::test_missing_inputs[no_ri_file]
+    FAILED tests.test_md_comments::test_repo_markdown_comments_closed
+    FAILED tests.test_md_comments::test_scope_ignores_worktrees
+    FAILED tests.test_md_comments::test_scope_pins
+RESTORED tests/test_md_comments.py sha256 4e86b7517004
+M15 KILLED | 4 failed of 57 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-23/tmpe9v_8j52/pyc-2-jrgebtpl
+    FAILED tests.test_md_comments::test_missing_inputs[empty_work]
+    FAILED tests.test_md_comments::test_repo_markdown_comments_closed
+    FAILED tests.test_md_comments::test_scope_ignores_worktrees
+    FAILED tests.test_md_comments::test_scope_pins
+RESTORED tests/test_md_comments.py sha256 4e86b7517004
+M15b KILLED | 9 failed of 57 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-23/tmpe9v_8j52/pyc-3-e_rlltf3
+    FAILED tests.test_md_comments::test_md_lines_agrees_with_comment_scan
+    FAILED tests.test_md_comments::test_md_lines_keeps_line_numbers
+    FAILED tests.test_md_comments::test_missing_inputs[empty_audit]
+    FAILED tests.test_md_comments::test_missing_inputs[empty_dir]
+    FAILED tests.test_md_comments::test_missing_inputs[missing_dir]
+    FAILED tests.test_md_comments::test_missing_inputs[no_ri_file]
+    FAILED tests.test_md_comments::test_repo_markdown_comments_closed
+    FAILED tests.test_md_comments::test_scope_ignores_worktrees
+    FAILED tests.test_md_comments::test_scope_pins
+RESTORED tests/test_md_comments.py sha256 4e86b7517004
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 57 ids at e2a791912154
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | 04 killer (in the failed set) | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|---|
+| scope_files/test@+4.1:negate | sf01 | `if ri.is_file():` -> `if not ri.is_file():` | KILLED 10 of 57 | R NR: yes | 10 ids, first test_md_lines_agrees_with_comment_scan, test_md_lines_keeps_line_numbers (whole list in the fence) |
+| scope_files/not@+10.1:drop | sf02 | `if not found:` -> `if found:` | KILLED 10 of 57 | R: yes | 10 ids, first test_md_lines_agrees_with_comment_scan, test_md_lines_keeps_line_numbers (whole list in the fence) |
+| M15 | M15 | drop `("work", "*/*.md")` | KILLED 4 of 57 | SP: yes | 4 ids, first test_missing_inputs[empty_work], test_repo_markdown_comments_closed (whole list in the fence) |
+| M15b | M15b | `"*/*.md"` -> `"*.md"` | KILLED 9 of 57 | R: yes | 9 ids, first test_md_lines_agrees_with_comment_scan, test_md_lines_keeps_line_numbers (whole list in the fence) |
+
+Run 24, call B (09:45:46 to 09:45:59 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-142-r1-uhaqsjz1/pyc-wt2sxnk_ python3 scripts/mutants.py --ref e2a7919 --rows /tmp/scratch/i2-142-r1-uhaqsjz1/gen/chunk-24.json --scratch /tmp/scratch/i2-142-r1-uhaqsjz1/mut-24 --timeout 300 --paths tests/test_md_comments.py`. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-142-r1-uhaqsjz1/mut-24
+REF e2a7919 = e2a791912154e02ab273808c94eafe588acda18a
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == e2a791912154:pyproject.toml
+FILE tests/conftest.py sha256 c33c7fbfa49902d88bf357fec2dcef67b575fe7072a957b6e8b0ec5d95ceaa63 == e2a791912154:tests/conftest.py
+FILE tests/test_md_comments.py sha256 4e86b7517004e4ef2419eccda48beca644ed7f31af30b49a3aaaeca31a607dc3 == e2a791912154:tests/test_md_comments.py
+CLEAN 0 lines
+SELECT tests/test_md_comments.py
+ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-24/tmpfu4aqcqo/pyc-base-a0vut_ao
+BASE exit 0 | 57 ids | e2a791912154 | 57 passed, 0 skipped
+M16 KILLED | 3 failed of 57 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-24/tmpfu4aqcqo/pyc-0-kapeluvl
+    FAILED tests.test_md_comments::test_missing_inputs[empty_audit]
+    FAILED tests.test_md_comments::test_scope_ignores_worktrees
+    FAILED tests.test_md_comments::test_scope_pins
+RESTORED tests/test_md_comments.py sha256 4e86b7517004
+M17 KILLED | 1 failed of 57 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-24/tmpfu4aqcqo/pyc-1-9fqb_bx9
+    FAILED tests.test_md_comments::test_scan_paths_names_relative_path
+RESTORED tests/test_md_comments.py sha256 4e86b7517004
+M18 KILLED | 1 failed of 57 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-24/tmpfu4aqcqo/pyc-2-xw9ih3ya
+    FAILED tests.test_md_comments::test_reopen_counts_two_openers
+RESTORED tests/test_md_comments.py sha256 4e86b7517004
+M19 KILLED | 1 failed of 57 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-24/tmpfu4aqcqo/pyc-3-v4odn5wo
+    FAILED tests.test_md_comments::test_scan_fixture[reopen_short]
+RESTORED tests/test_md_comments.py sha256 4e86b7517004
+ROWS 4
+mutants exit 0
+```
+
+Mutant base: 57 ids at e2a791912154
+Mutant rows: 4
+
+| Key or id | Runner id | Mutation | Outcome | 04 killer (in the failed set) | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|---|
+| M16 | M16 | drop `("logs/audit", "*.md")` | KILLED 3 of 57 | SP: yes | test_missing_inputs[empty_audit], test_scope_ignores_worktrees, test_scope_pins |
+| M17 | M17 | `p.relative_to(root).as_posix()` -> `p.name` | KILLED 1 of 57 | RP: yes | test_scan_paths_names_relative_path |
+| M18 | M18 | reopen `openers + 1` -> `openers` | KILLED 1 of 57 | RC: yes | test_reopen_counts_two_openers |
+| M19 | M19 | reopen `k + 2` -> `k + 4` | KILLED 1 of 57 | RS: yes | test_scan_fixture[reopen_short] |
+
+Run 25, call B (09:45:59 to 09:46:04 UTC): `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-142-r1-uhaqsjz1/pyc-wt2sxnk_ python3 scripts/mutants.py --ref e2a7919 --rows /tmp/scratch/i2-142-r1-uhaqsjz1/gen/chunk-25.json --scratch /tmp/scratch/i2-142-r1-uhaqsjz1/mut-25 --timeout 300 --paths tests/test_md_comments.py`. Whole runner output:
+```
+SCRATCH created /tmp/scratch/i2-142-r1-uhaqsjz1/mut-25
+REF e2a7919 = e2a791912154e02ab273808c94eafe588acda18a
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == e2a791912154:pyproject.toml
+FILE tests/conftest.py sha256 c33c7fbfa49902d88bf357fec2dcef67b575fe7072a957b6e8b0ec5d95ceaa63 == e2a791912154:tests/conftest.py
+FILE tests/test_md_comments.py sha256 4e86b7517004e4ef2419eccda48beca644ed7f31af30b49a3aaaeca31a607dc3 == e2a791912154:tests/test_md_comments.py
+CLEAN 0 lines
+SELECT tests/test_md_comments.py
+ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-25/tmpeu9z9isb/pyc-base-jn44l4lu
+BASE exit 0 | 57 ids | e2a791912154 | 57 passed, 0 skipped
+M20 KILLED | 1 failed of 57 ids | ENV True /tmp/scratch/i2-142-r1-uhaqsjz1/mut-25/tmpeu9z9isb/pyc-0-c2ynzurs
+    FAILED tests.test_md_comments::test_missing_inputs[missing_dir]
+RESTORED tests/test_md_comments.py sha256 4e86b7517004
+ROWS 1
+mutants exit 0
+```
+
+Mutant base: 57 ids at e2a791912154
+Mutant rows: 1
+
+| Key or id | Runner id | Mutation | Outcome | 04 killer (in the failed set) | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|---|
+| M20 | M20 | `if not found:` -> `if not found and (root / d).is_dir():` | KILLED 1 of 57 | MD: yes | test_missing_inputs[missing_dir] |
+
+Compound checks, `--check` of this 05 (run after the tables above were written):
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-142-r1-uhaqsjz1/pyc-wt2sxnk_ python3 scripts/conjuncts.py scripts/check_pipeline.py _fence_open --check work/142/05-build-report.md; echo "exit $?"
+_fence_open/call@+3.1:to-match FENCE_OPEN.fullmatch(line)
+_fence_open/call@+3.1:to-search FENCE_OPEN.fullmatch(line)
+_fence_open/and@+4.1:swap m and not (m[1][0] == "`" and "`" in m[2])
+_fence_open/opnd@+4.1:drop m
+_fence_open/opnd@+4.2:drop not (m[1][0] == "`" and "`" in m[2])
+_fence_open/not@+4.1:drop not (m[1][0] == "`" and "`" in m[2])
+_fence_open/and@+4.2:swap m[1][0] == "`" and "`" in m[2]
+_fence_open/opnd@+4.3:drop m[1][0] == "`"
+_fence_open/cmp@+4.1:ne m[1][0] == "`"
+_fence_open/opnd@+4.4:drop "`" in m[2]
+_fence_open/cmp@+4.2:not-in "`" in m[2]
+_fence_open/np@FENCE_OPEN.1:hand  {0,3}(`{3,}|~{3,})(.*) ({ at 1)
+NOT LISTED other-call 1
+NOT LISTED subscript 6
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 6
+CONJUNCTS 12
+CHECK 12 of 12 listed covered, 0 missing, 0 unknown
+exit 0
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-142-r1-uhaqsjz1/pyc-wt2sxnk_ python3 scripts/conjuncts.py scripts/check_pipeline.py _para_end --check work/142/05-build-report.md; echo "exit $?"
+_para_end/or@+3.1:swap not line.strip(" \t") or _fence_open(line) or BLOCK_OPEN.match(line) or ATX.match(line)
+_para_end/opnd@+3.1:drop not line.strip(" \t")
+_para_end/not@+3.1:drop not line.strip(" \t")
+_para_end/opnd@+3.2:drop _fence_open(line)
+_para_end/opnd@+3.3:drop BLOCK_OPEN.match(line)
+_para_end/call@+3.1:to-fullmatch BLOCK_OPEN.match(line)
+_para_end/call@+3.1:to-search BLOCK_OPEN.match(line)
+_para_end/opnd@+3.4:drop ATX.match(line)
+_para_end/call@+3.2:to-fullmatch ATX.match(line)
+_para_end/call@+3.2:to-search ATX.match(line)
+_para_end/np@BLOCK_OPEN.1:hand  {0,3}\x3c!-- ({ at 1)
+_para_end/np@ATX.1:hand  {0,3}#{1,6}(?:[ \t]|$) ({ at 1)
+NOT LISTED other-call 3
+NOT LISTED subscript 0
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 0
+CONJUNCTS 12
+CHECK 12 of 12 listed covered, 0 missing, 0 unknown
+exit 0
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-142-r1-uhaqsjz1/pyc-wt2sxnk_ python3 scripts/conjuncts.py scripts/check_pipeline.py _md_inline --check work/142/05-build-report.md; echo "exit $?"
+_md_inline/call@+11.1:to-fullmatch TICKS.search(s, i)
+_md_inline/call@+11.1:to-match TICKS.search(s, i)
+_md_inline/and@+12.1:swap t is not None and (k == -1 or t.start() < k)
+_md_inline/opnd@+12.1:drop t is not None
+_md_inline/cmp@+12.1:is t is not None
+_md_inline/opnd@+12.2:drop k == -1 or t.start() < k
+_md_inline/or@+12.1:swap k == -1 or t.start() < k
+_md_inline/opnd@+12.3:drop k == -1
+_md_inline/cmp@+12.2:ne k == -1
+_md_inline/cmp@+12.2:le k == -1
+_md_inline/cmp@+12.2:ge k == -1
+_md_inline/opnd@+12.4:drop t.start() < k
+_md_inline/cmp@+12.3:le t.start() < k
+_md_inline/cmp@+12.3:ge t.start() < k
+_md_inline/cmp@+13.1:ne len(u[0]) == len(t[0])
+_md_inline/cmp@+13.1:le len(u[0]) == len(t[0])
+_md_inline/cmp@+13.1:ge len(u[0]) == len(t[0])
+_md_inline/cmp@+14.1:is-not close is None
+_md_inline/cmp@+16.1:ne k == -1
+_md_inline/cmp@+16.1:le k == -1
+_md_inline/cmp@+16.1:ge k == -1
+_md_inline/cmp@+18.1:eq (c := s.find(MD_CLOSE, k + 4)) != -1
+_md_inline/cmp@+18.1:lt (c := s.find(MD_CLOSE, k + 4)) != -1
+_md_inline/cmp@+18.1:gt (c := s.find(MD_CLOSE, k + 4)) != -1
+_md_inline/call@+21.1:to-fullmatch ATX.match(s)
+_md_inline/call@+21.1:to-search ATX.match(s)
+_md_inline/or@+22.1:swap _para_end(lines[x]) or MD_CLOSE in lines[x]
+_md_inline/opnd@+22.1:drop _para_end(lines[x])
+_md_inline/opnd@+22.2:drop MD_CLOSE in lines[x]
+_md_inline/cmp@+22.1:not-in MD_CLOSE in lines[x]
+_md_inline/and@+23.1:swap x is not None and not _para_end(lines[x])
+_md_inline/opnd@+23.1:drop x is not None
+_md_inline/cmp@+23.1:is x is not None
+_md_inline/opnd@+23.2:drop not _para_end(lines[x])
+_md_inline/not@+23.1:drop not _para_end(lines[x])
+_md_inline/re@TICKS.1:drop `+
+_md_inline/re@TICKS.1:star `+
+_md_inline/re@TICKS.1:opt `+
+_md_inline/np@ATX.1:hand  {0,3}#{1,6}(?:[ \t]|$) ({ at 1)
+NOT LISTED other-call 19
+NOT LISTED subscript 12
+NOT LISTED binop 12
+NOT LISTED augassign 0
+NOT LISTED int-constant 12
+CONJUNCTS 39
+CHECK 39 of 39 listed covered, 0 missing, 0 unknown
+exit 0
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-142-r1-uhaqsjz1/pyc-wt2sxnk_ python3 scripts/conjuncts.py scripts/check_pipeline.py _md_lines --check work/142/05-build-report.md; echo "exit $?"
+_md_lines/cmp@+42.1:le j < len(lines)
+_md_lines/cmp@+42.1:ge j < len(lines)
+_md_lines/cmp@+44.1:is char is not None
+_md_lines/call@+45.1:to-match re.fullmatch(rf" {{0,3}}{re.escape(char)}{{{n},}}[ \t]*", line)
+_md_lines/call@+45.1:to-search re.fullmatch(rf" {{0,3}}{re.escape(char)}{{{n},}}[ \t]*", line)
+_md_lines/call@+52.1:to-fullmatch BLOCK_OPEN.match(line)
+_md_lines/call@+52.1:to-search BLOCK_OPEN.match(line)
+_md_lines/cmp@+53.1:is fence is not None
+_md_lines/cmp@+58.1:is-not m is None
+_md_lines/cmp@+63.1:eq c != -1
+_md_lines/cmp@+63.1:lt c != -1
+_md_lines/cmp@+63.1:gt c != -1
+_md_lines/cmp@+66.1:not-in MD_CLOSE in lines[x]
+_md_lines/cmp@+67.1:is-not x is None
+_md_lines/cmp@+71.1:is end is not None
+_md_lines/cmp@+77.1:is char is not None
+_md_lines/np@+45.1:hand re.fullmatch argument is not a str literal
+_md_lines/np@BLOCK_OPEN.1:hand  {0,3}\x3c!-- ({ at 1)
+NOT LISTED other-call 18
+NOT LISTED subscript 9
+NOT LISTED binop 13
+NOT LISTED augassign 5
+NOT LISTED int-constant 17
+CONJUNCTS 18
+CHECK 18 of 18 listed covered, 0 missing, 0 unknown
+exit 0
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-142-r1-uhaqsjz1/pyc-wt2sxnk_ python3 scripts/conjuncts.py tests/test_md_comments.py scope_files --check work/142/05-build-report.md; echo "exit $?"
+scope_files/test@+4.1:negate ri.is_file()
+scope_files/not@+10.1:drop not found
+NOT LISTED other-call 6
+NOT LISTED subscript 0
+NOT LISTED binop 2
+NOT LISTED augassign 1
+NOT LISTED int-constant 0
+CONJUNCTS 2
+CHECK 2 of 2 listed covered, 0 missing, 0 unknown
+exit 0
+```
+
 
 ## Real-data effect (diff_reports output, pasted)
 not required (`git diff --stat d89968e` lists only scripts/check_pipeline.py, tests/test_md_comments.py, tests/test_pipeline_check.py and work/142/05-build-report.md; no ccbot/realtest.py, TRIGGER file or data/real/ change)
@@ -505,6 +2656,7 @@ not required (`git diff --stat d89968e` lists only scripts/check_pipeline.py, te
 1. T3b exclusion list: 10 files, where 03/04 say "at most the 9 files" (Grep 2026-12-09). The 10th is `work/142/04-build-plan.md` itself: its Files 4 text quotes the splitlines-only string with a literal U+2028 and U+2029, and it was written after R3's Grep. The other 9 are exactly 03's list (096/03, 104/01, 104/03, 106/01, 106/03, 111/01, 117/05, 126/02, 126/06). The test asserts the reason for each and prints the list, so nothing is left out silently; the bound in 03/04 text is now 10. Per 04 Info rows a measured count that differs from 03's text goes back to R3: for R3, the count to record is 10 files (the 9 plus 142/04), cause named above; no code or test change follows from it.
 2. `_md_lines` docstring: 04 Files 1 asks for 03 Decision 2's words; I copied R-a to R-g and G1-G7 from 03 and added each clause's fixture ids in brackets, R-e2 (C1) and G8 (C5) in 04's words, and, at the end, 04's "row n is line n" sentence. Where 03 says "(finding 6)" / "(finding 8)" / "as today's regex" I wrote the fixture ids instead, because those finding numbers point into 01 and "today" stops being true after this build. I3 can compare the docstring with 03 L77-82.
 3. Plan items with no change from me: the code in 04 Files 1 is used byte for byte (I changed none of it), the 40 fixtures and their expected rows are 04 T1's exactly, and the red/green split is 04's 27/13.
+4. `scope_files` NOT LISTED kinds (other-call 6, binop 2, augassign 1): 04's NOT LISTED words cover only the four check_pipeline functions. I wrote a measured reason for these in the Compound checks part (M15/M15b/M16 mutate the glob list; the two paths and `files += found` are pinned by `test_scope_pins`'s per-dir floors); they are not run as rows. I3 can probe them.
 
 ## Recurring issues checked
 Read logs/recurring-issues.md first (200 lines). Open or ESCALATED entries checked against this build:
