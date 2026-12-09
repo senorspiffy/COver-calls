@@ -249,3 +249,139 @@ Sources (round 2):
 - work/148/04-build-plan.md round 2 (the form) and 146 R2-C3 (the every-input bar for equivalents)
 
 Log fields: FIT WITH CHANGES | 3 files planned
+
+## Round 3 (2026-12-09, I1, after I3 FAIL round 2)
+Input: work/140/06-verification.md round 2 (Verdict FAIL r2, sent back to I1 and I2: Problems 6-7 for I1, Problem 8 for I2). I re-read these at the checkout: scripts/mutants.py (docstring `--mem-cap` paragraph L31-L34, `_cap_problem` L196-L208); scripts/_mutants_rec.py L1-L38; tests/test_mutants.py (`_fake_getrlimit` L502-L512, `test_o_setup_refusals` L515-L609, `test_cap_hard_limit_runs` L925-L938, `test_plugin_record_path_fixed_at_configure` L1011-L1031); scripts/conjuncts.py (rules c and h, T1 L92-L93; `swap` turns `and` into `or`); work/140/05 round 2 (`_cap_problem` rows L4241-L4242 and L4347-L4591, the `_cap_problem` NOT LISTED reason L5803, the `equivalent:` lines L5794-L5797); and logs/recurring-issues.md. No shell. Scratch dir (made by the orchestrator with mkdtemp, 2026-12-09 03:46 UTC): /tmp/scratch/i1-140-r3-mk959883. I did not use it and wrote no files there. This is round 3, the last round allowed without a person-dated `Loop limit:` line (item 130). So the section fixes only Problems 6 and 7 and keeps everything that I3 verified in round 2.
+
+Fit verdict (round 3): FIT WITH CHANGES. The scope is the same. Round 3 changes two files:
+- scripts/mutants.py: one code line in `_cap_problem`, with one comment line added above it (R3-C1), and one clause in the `--mem-cap` docstring paragraph.
+- tests/test_mutants.py: a new leg `[neg2]`, a new setup case `cap_hard_zero` (R3-C1), and a new unit test F10 (R3-C2).
+
+scripts/_mutants_rec.py does not change. Nothing under ccbot/ or config/ changes. The import block that item 141 owns is not touched. Every conjunct key outside `_cap_problem` keeps its body-relative loc, because locs count from each function's own `def` line. No rule the person follows (001: slack, tolerance, cap) changes, so no rule text needs an update. Base: the HEAD of daily-fixes/2026-12-08, 8c9e25d or later, which holds round 2's build bf3e3bf, 05 and I3's round 2 06.
+
+### Extra research (round 3)
+9. **Why Python 3.11 reads -2.** CPython issue gh-137044 reports this exact input: a hard limit set to 18446744073709551614 (2^64-2) is read back by `resource.getrlimit` as -2. The report also notes that RLIM_INFINITY is typically the same as -1, so a check for -1 alone misses the other negative values (https://github.com/python/cpython/issues/137044, read 2026-12-09 through a mirror at https://dr.molodetz.nl/_proxy/https/github.com/python/cpython/issues/137044). The report names no fixed version. I3 measured the 3.11 and 3.13.18 behaviour on this host (06 round 2, Problem 6). The Linux `rlim_t` is unsigned, so a negative Python value can come only from RLIM_INFINITY or from a limit of 2^63 bytes or more read through a signed conversion. Both are above every cap a person can give here. The default cap is 3,072,000,000, and a `--mem-cap` of 2^63 or more is 8 EiB, which is not a real input. This plan makes no claim for such a cap (see R3-C1, last bullet).
+10. **`hard >= 0` does not depend on the value of RLIM_INFINITY.** If a later Python reads RLIM_INFINITY as 2^64-1 instead of -1, then `hard < cap` is False for it, and the run still goes on. The old test `hard != resource.RLIM_INFINITY` was correct only for the single value -1.
+
+### R3-C1: a negative hard limit counts as unlimited (06 Problem 6, option (a))
+- **Code.** In `_cap_problem`, replace the line `    if hard != resource.RLIM_INFINITY and hard < cap:` with these two lines:
+  ```
+      # A negative hard limit is above any cap: RLIM_INFINITY is -1, and python3.11 reads 2**64-2 as -2 (140/06 r2).
+      if hard >= 0 and hard < cap:
+  ```
+  The refusal text line below them does not change. No other line in the function changes. The `if` moves from +10 to +11.
+- **Docstring.** In the `--mem-cap` paragraph, "not above the inherited hard limit (equal is allowed)" becomes "not above the inherited hard limit (equal is allowed; a negative hard limit, which is RLIM_INFINITY or a limit of 2**63 or more read by Python 3.11, counts as unlimited)". I2 reflows the paragraph, which may grow by one line. New docstring clause c12, pinned by `[infinity]`, `[neg2]` and cap_hard_zero.
+- **Tests** (tests/test_mutants.py; expected texts derived by hand from L199-L208 at the new sha):
+  - `test_cap_hard_limit_runs` gains a third leg, `[neg2]`, with `h = -2`. The params become `["equal", "infinity", "neg2"]`. Expected: the same lines and exit 0 as the other legs, plus `asked == [resource.RLIMIT_AS]`. At round 2's code this leg fails: -2 != -1 and -2 < cap, so the run stops with `SETUP: --mem-cap 3072000000 is above the inherited hard limit -2`. That is the bug, and I2 shows it in check 2.
+  - `test_o_setup_refusals` gains the case `cap_hard_zero`: `asked = _fake_getrlimit(monkeypatch, 0)`, and `want = "SETUP: --mem-cap 3072000000 is above the inherited hard limit 0"`. The `asked` check at the end becomes `if case in ("cap_hard_below", "cap_hard_zero"):`. Reason: 0 is a real hard limit (it is below any cap), and only this case tells `hard >= 0` from `hard > 0`.
+- **Expected `_cap_problem` keys at the new sha.** These are derived by hand from conjuncts.py rule c and T1 (`>=` gives gt and lt, `<` gives le and ge). I2 pastes the real output. If it differs, every printed key still gets a row, and the difference is a Deviation.
+  ```
+  _cap_problem/cmp@+3.1:lt cap <= 0
+  _cap_problem/cmp@+3.1:gt cap <= 0
+  _cap_problem/and@+11.1:swap hard >= 0 and hard < cap
+  _cap_problem/opnd@+11.1:drop hard >= 0
+  _cap_problem/cmp@+11.1:gt hard >= 0
+  _cap_problem/cmp@+11.1:lt hard >= 0
+  _cap_problem/opnd@+11.2:drop hard < cap
+  _cap_problem/cmp@+11.2:le hard < cap
+  _cap_problem/cmp@+11.2:ge hard < cap
+  NOT LISTED other-call 2
+  NOT LISTED subscript 0
+  NOT LISTED binop 0
+  NOT LISTED augassign 0
+  NOT LISTED int-constant 2
+  CONJUNCTS 9
+  ```
+- **Expected killer for each key.** Traced by hand. "Inherited" means that in step 8 the inner runner reads the real hard limit 3,072,000,000 set by the outer child (Extra research 4).
+
+| Key or hand row | Mutation | Expected killer |
+|---|---|---|
+| `_cap_problem/cmp@+3.1:lt`, `cmp@+3.1:gt` | as round 2 (V1, cp02) | as round 2: memcap0; most runner tests |
+| `_cap_problem/and@+11.1:swap` | `and` -> `or` | `[infinity]` and `[neg2]` (-1 and -2 are below the cap, so the run is refused); every runner test (the inherited 3,072,000,000 is >= 0, so the run is refused) |
+| `_cap_problem/opnd@+11.1:drop` | `if hard < cap:` | `[infinity]`, `[neg2]` |
+| `_cap_problem/cmp@+11.1:gt` | `hard > 0` | cap_hard_zero (the run is not refused and prints more than 1 line) |
+| `_cap_problem/cmp@+11.1:lt` | `hard < 0` | cap_hard_below (not refused), `[infinity]` and `[neg2]` (refused) |
+| `_cap_problem/opnd@+11.2:drop` | `if hard >= 0:` | `[equal]`; every runner test (inherited) |
+| `_cap_problem/cmp@+11.2:le` | `hard <= cap` | `[equal]`; every runner test (inherited) |
+| `_cap_problem/cmp@+11.2:ge` | `hard >= cap` | cap_hard_below; every runner test (inherited) |
+| Z1 (int-constant, new hand row) | `hard >= 0` -> `hard >= -1` | `[infinity]` |
+| Z2 (int-constant, new hand row) | `hard >= 0` -> `hard >= 1` | cap_hard_zero |
+| cc1 (unchanged line) | `getrlimit(resource.RLIMIT_AS)` -> `RLIMIT_DATA` | F7 `asked` asserts, now also in `[neg2]` and cap_hard_zero |
+
+- **cp07 is retired.** Its key, `_cap_problem/cmp@+10.1:gt`, and its anchor no longer exist. The line `equivalent: _cap_problem/cmp@+10.1:gt ...` must **not** appear in the round 3 run section, because conjuncts.py would count it as UNKNOWN and exit 1. The input that broke it (hard -2) is now pinned by `[neg2]`. No `_cap_problem` key gets an `equivalent:` line. If one of the rows above survives, that is a finding: I2 stops and writes it back.
+- **The `_cap_problem` NOT LISTED reason in 05 round 3:** other-call 2: cc1 (KILLED) and `type(e).__name__` (exact texts of cap_unsupported and cap_getrlimit_raises), as round 2. int-constant 2: the new `0` gets rows Z1 and Z2. The `0` of `cap <= 0` keeps round 2's reason.
+- **Not claimed:** a `--mem-cap` of 2^63 or more is not a real input (research 9). With such a cap, the launcher's `setrlimit` decides, and no docstring clause or test speaks to it. This is the same as round 2.
+
+### R3-C2: pin the missing-variable claim (06 Problem 7)
+- **F10**, a new unit test with no git: `test_plugin_configure_without_record_env_raises(tmp_path, monkeypatch)`.
+  - Build: exec the plugin source as F9 does (`exec(compile(...), ns)`, with `ns = {"__name__": "_mutants_rec_t"}`), then `monkeypatch.delenv("MUTANTS_RECORD", raising=False)` (the autouse fixture already removed it; the line is there so the test reads on its own), then `monkeypatch.chdir(tmp_path)`.
+  - Expected: `with pytest.raises(KeyError): ns["pytest_configure"](None)`; then `ns["_PATH"] is None`; then `list(tmp_path.iterdir()) == []`.
+  - It kills X1 (`_PATH = os.environ["MUTANTS_RECORD"]` -> `_PATH = os.environ.get("MUTANTS_RECORD", os.devnull)`), because nothing is raised. A default that is a relative file name would also fail the `iterdir` assert, since cwd is tmp_path.
+- **The claim, reworded.** The R2-C2 step 2 sentence "A missing variable at configure is still a KeyError, which is a crash, so the row is ERROR (fail closed, C2). F9 pins this." is replaced by: "A missing variable at configure raises KeyError and writes nothing (F10). The runner always assigns the variable (C3; E1 KILLED), so this path is reached only when the plugin is loaded outside the runner. No runner verdict is claimed for it." The round 2 text above stays as history, and this sentence supersedes it. In 05 round 3, I2's RI-002 line and clause table use the new wording: clause c11 is pinned by F9, and the new clause c13, "a missing MUTANTS_RECORD at configure raises KeyError and writes nothing", is pinned by F10.
+- X1 becomes a hand row in round 3.
+
+### Tests and checks (round 3; I2 runs each with the item-107 env line, RI-015)
+1. Paste `git diff bf3e3bf <r3 build sha> -- scripts/mutants.py scripts/_mutants_rec.py`. It must show only the docstring paragraph and the two `_cap_problem` lines. scripts/_mutants_rec.py has no diff.
+2. The bug is shown caught:
+   - (a) In a scratch worktree of the r3 sha, replace scripts/mutants.py with `git show bf3e3bf:scripts/mutants.py` and run `tests/test_mutants.py::test_cap_hard_limit_runs[neg2]`. Expected: 1 failed, with the `hard limit -2` refusal in the output.
+   - (b) Repeat I3's real-limit probe at the r3 sha, with `prlimit --as=18446744073709551614:18446744073709551614`, on python3.11 and python3. Expected: `_cap_problem(3072000000)` gives `None` on both, and the hard limit reads `-2` and `18446744073709551614`.
+   - Paste both whole.
+3. Run `python3.11 -m py_compile scripts/mutants.py scripts/_mutants_rec.py tests/test_mutants.py`, which exits 0. Then `find scripts tests -name '*.pyc' -newer <stamp>` prints nothing.
+4. Run `python3 -m pytest -q -p no:cacheprovider tests/test_mutants.py tests/test_safety.py`: all pass. Expected tests/test_mutants.py ids: round 2's 109, plus `[neg2]`, cap_hard_zero and F10, which is 112. I2 copies the real figure.
+5. Mutants: re-run the whole row set at the round 3 sha through scripts/mutants.py, as in round 2 check 4: `--paths tests/test_mutants.py`, default cap, no outer `ulimit`, chunks of at most 4 rows. A row carried over from bf3e3bf would be a result from other files (RI-016), so none is carried.
+   - Rows: round 2's rows unchanged, except that the `_cap_problem` +10 rows (cp03-cp08, L3, cp10) get new anchors and keys on the new line per R3-C1. cp07 is dropped. V1 and cp02 are unchanged.
+   - New hand rows: Z1, Z2 and X1.
+   - Each anchor must occur once at the new sha. Every run needs BASE exit 0 and the same ids on every row.
+   - Expected: every row is KILLED, except S3, rv19, rv25 and rv29, which survive as recorded equivalents. A row that prints ERROR is not a kill.
+6. Compound checks: paste, whole and fenced, `conjuncts.py` for the six functions, each also with `--check work/140/05-build-report.md`. The 05 round 3 section is `## Test output (round 3, pasted)` with `### Round 3 build` under it. It holds the full key table for all six functions and exactly three `equivalent:` lines: the `_row_verdict` +24.1/+26.1/+28.1 `ge` lines, copied from round 2. All six checks must exit 0.
+7. Full suite: `python3 -m pytest -q -p no:cacheprovider`. Expected: 1746 + 3 = 1749 passed and 1 skipped. The only failure is the known `test_repo_pipeline_has_no_skipped_items` (122 lines plus 140's own pending round). Paste the pytest line as printed.
+8. 6a/6b/numpy are not re-run. The cap value and the launcher do not change. Only the refusal test for an inherited limit changes, and real runs here inherit RLIM_INFINITY or 3,072,000,000, which both rounds accept.
+9. `python3 scripts/check_pipeline.py`: paste the line for 140.
+
+### Rule trace (round 3 additions)
+| 03 rule or 06 finding | Plan line, or DROPPED: <reason> |
+|---|---|
+| Decision 5: an inherited hard limit below the cap is refused, an equal or unlimited one runs (06 r2 P6: a 3.11 read of 2^64-2 as -2 was refused) | R3-C1 code line; `[neg2]` runs, cap_hard_zero and cap_hard_below are refused, `[equal]` and `[infinity]` run; docstring c12 |
+| R2-C4 `equivalent: _cap_problem/cmp@+10.1:gt` (06 r2 P6) | DROPPED: the key no longer exists after R3-C1, and its input is pinned by `[neg2]` |
+| R2-C2 step 2 claim: a missing MUTANTS_RECORD at configure fails closed (06 r2 P7, X1) | R3-C2 F10; claim reworded to what F10 pins (c13); X1 hand row |
+| 06 r2 P8: re-run cp07's replacement keys and X1, full key table in the last run section | Tests and checks 5-6 |
+| Missing input: inherited hard limit read as negative (unlimited, or 2^63 or more) | `[neg2]`, `[infinity]` |
+| Missing input: MUTANTS_RECORD absent at configure | F10 |
+| Rule the person follows (001) | none changed; no rule text update |
+
+### Guardrail tests (round 3; adds to round 2's block)
+- Feasibility: round 3 adds no filter or limit rule. The default cap and its dated counts are unchanged.
+- Missing inputs: a negative hard limit → `[neg2]`; a zero hard limit → cap_hard_zero; MUTANTS_RECORD absent at configure → F10.
+- Compound checks: as round 2, with the `_cap_problem` keys from R3-C1 and three `equivalent:` lines.
+- Info rows: none. Guard flags: none.
+- Mutant ids: round 2's list with cp07 removed, plus Z1, Z2 and X1. I2/I3 copy the count from the runner's ROWS lines (item 122).
+
+### Expected result (round 3)
+- `_cap_problem` refuses only a non-negative hard limit below the cap. On Python 3.11 under `prlimit --as=2^64-2`, `_cap_problem(3072000000)` is None.
+- tests/test_mutants.py gains `[neg2]`, cap_hard_zero and F10. `[neg2]` fails on round 2's mutants.py.
+- Every `_cap_problem` key row, Z1, Z2, X1 and cc1 is KILLED at the round 3 sha. The rest of the row set is as round 2. `conjuncts.py --check` on 05 exits 0 for all six functions, with three `equivalent:` lines.
+- Full suite: 1749 passed and 1 skipped. The only failure is the known one.
+- No file under ccbot/ or config/ changes. scripts/_mutants_rec.py does not change.
+
+### Recurring issues checked (round 3)
+I re-read logs/recurring-issues.md on 2026-12-09 and checked this section against each OPEN or ESCALATED entry:
+- RI-001 (ESCALATED): no new filter or window rule. The one "always" claim in round 2, "a real getrlimit returns -1 or a non-negative int", is withdrawn. The new check does not depend on it, and its edge inputs (-2, -1, 0, cap-1, cap) are each a fixture.
+- RI-014 (OPEN): the new legs use the existing fixture repo, and F10 is a unit test. No command depends on clone depth.
+- RI-016 (OPEN): every row is re-run at the round 3 sha, and none is carried. The one non-holding equivalent (cp07) is gone, and the one unpinned fail-closed claim (X1) is pinned.
+- RI-017 (OPEN): this section adds no HTML comment.
+
+Also checked (GUARDED):
+- RI-002: a negative hard limit is not missing data that gets turned into a value. Each value has one meaning: RLIM_INFINITY, or a real limit of 2^63 or more (research 9). An unreadable limit is still `memory cap not supported`. The X1 shape (a defaulted record path) is now killed by F10.
+- RI-006: ROWS and BASE are copied, never typed.
+- RI-007: nothing is committed by I1.
+- RI-008: the bug is 3.11-only. Check 2(b) runs on python3.11, and py_compile runs on 3.11.
+- RI-012: no text matching is added.
+- RI-015: the env line goes on every run.
+- RI-018: the only full-suite failure is the known 122 line.
+
+Sources (round 3):
+- https://github.com/python/cpython/issues/137044 (getrlimit reads 18446744073709551614 as -2; RLIM_INFINITY is typically -1), read 2026-12-09 through the mirror https://dr.molodetz.nl/_proxy/https/github.com/python/cpython/issues/137044
+- work/140/06-verification.md round 2, Problems 6-8 (I3's prlimit measurement on 3.11 and 3.13.18, and the X1 probe)
+- scripts/conjuncts.py rule c and T1 (the expected keys)
+
+Log fields: FIT WITH CHANGES | 2 files planned
