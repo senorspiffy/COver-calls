@@ -516,7 +516,8 @@ def _fake_getrlimit(monkeypatch, hard):
 @pytest.mark.parametrize("case", [
     "git", "ref", "scratch_in", "scratch_root", "scratch_file", "scratch_noparent", "scratch_in_missing",
     "scratch_badref",
-    "memcap0", "memcap_neg", "cap_unsupported", "cap_getrlimit_raises", "cap_hard_below", "plugin_missing",
+    "memcap0", "memcap_neg", "cap_unsupported", "cap_getrlimit_raises", "cap_hard_below", "cap_hard_zero",
+    "plugin_missing",
     "unreadable", "notlist", "noanchor", "dup", "badid", "notincommit", "dotdot", "abs", "pathempty", "pathdot",
     "nopaths", "notobject",
 ])
@@ -564,6 +565,9 @@ def test_o_setup_refusals(tmp_path, capsys, monkeypatch, case):
     elif case == "cap_hard_below":
         asked = _fake_getrlimit(monkeypatch, 3071999999)
         want = "SETUP: --mem-cap 3072000000 is above the inherited hard limit 3071999999"
+    elif case == "cap_hard_zero":
+        asked = _fake_getrlimit(monkeypatch, 0)                # round 3: 0 is a real limit, below any cap
+        want = "SETUP: --mem-cap 3072000000 is above the inherited hard limit 0"
     elif case == "plugin_missing":
         monkeypatch.setattr(mutants, "PLUGIN", tmp_path / "nosuch" / "_mutants_rec.py")
         want = f"SETUP: run record plugin {tmp_path / 'nosuch' / '_mutants_rec.py'} not found"
@@ -604,7 +608,7 @@ def test_o_setup_refusals(tmp_path, capsys, monkeypatch, case):
     assert _worktrees(root) == 1
     if absent is not None:
         assert not absent.exists(), absent
-    if case == "cap_hard_below":
+    if case in ("cap_hard_below", "cap_hard_zero"):
         import resource
         assert asked == [resource.RLIMIT_AS], asked
 
@@ -923,11 +927,12 @@ def test_cap_in_child(tmp_path, capsys, monkeypatch, cap):
 
 
 @NO_GIT
-@pytest.mark.parametrize("hard", ["equal", "infinity"])
+@pytest.mark.parametrize("hard", ["equal", "infinity", "neg2"])
 def test_cap_hard_limit_runs(tmp_path, capsys, monkeypatch, hard):
-    """Decision 5: an inherited hard limit equal to the cap, or unlimited, runs (139/146 `ulimit -v 3000000`)."""
+    """Decision 5: an inherited hard limit equal to the cap, or unlimited, runs (139/146 `ulimit -v 3000000`).
+    Round 3 `neg2`: python3.11 reads a hard limit of 2**64-2 as -2 (140/06 r2); a negative limit is unlimited."""
     import resource
-    h = 3072000000 if hard == "equal" else resource.RLIM_INFINITY
+    h = {"equal": 3072000000, "infinity": resource.RLIM_INFINITY, "neg2": -2}[hard]
     asked = _fake_getrlimit(monkeypatch, h)
     root = _fixture(tmp_path)
     code, lines = _main(root, tmp_path, capsys, [_row("k1", "return 1", "return 2")])
@@ -1029,6 +1034,20 @@ def test_plugin_record_path_fixed_at_configure(tmp_path, monkeypatch):
     assert a.read_text(encoding="utf-8").splitlines() == [
         '{"start": true}', '{"collected": ["t.py::a"]}', '{"memory": "t.py::a", "when": "teardown"}']
     assert not b.exists()
+
+
+def test_plugin_configure_without_record_env_raises(tmp_path, monkeypatch):
+    """Round 3 F10 (R3-C2, X1): a missing MUTANTS_RECORD at pytest_configure raises KeyError and writes nothing.
+    The runner always assigns the variable (C3), so this is reached only when the plugin is loaded outside it."""
+    src_path = REPO / "scripts" / "_mutants_rec.py"
+    ns = {"__name__": "_mutants_rec_t"}
+    exec(compile(src_path.read_text(encoding="utf-8"), str(src_path), "exec"), ns)
+    monkeypatch.delenv("MUTANTS_RECORD", raising=False)
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(KeyError):
+        ns["pytest_configure"](None)
+    assert ns["_PATH"] is None
+    assert list(tmp_path.iterdir()) == []
 
 
 _T3 = "def test_1():\n    assert True\n\n\ndef test_2({a}):\n    assert True\n\n\ndef test_3():\n    assert True\n"

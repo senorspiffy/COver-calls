@@ -1,6 +1,7 @@
 # 05 Build report - 140
 Scratch dir: /tmp/scratch/i2-140-r1-_6f5tkuq
 Scratch dir: /tmp/scratch/i2-140-r2-44ankbbm
+Scratch dir: /tmp/scratch/i2-140-r3-4d4wunxw
 
 Round 1 (I2, 2026-12-08/09 UTC). Built from work/140/04-build-plan.md (FIT WITH CHANGES, C1-C7). Base: dac02f1 (branch daily-fixes/2026-12-08). Nothing under ccbot/ or config/ changes; the import block of scripts/mutants.py (L39-43, owned by 141) is untouched.
 
@@ -5968,7 +5969,9 @@ Full suite (04 round 2 check 6), from the repo root at the build commit bf3e3bf 
 FAILED tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items
 1 failed, 1746 passed, 1 skipped in 288.62s (0:04:48)
 ```
+```
 Suite: 1 failed, 1746 passed, 1 skipped in 288.62s (0:04:48)
+```
 
 The one failure is `test_repo_pipeline_has_no_skipped_items` (item 071, RI-018). Its failing lines are `I3 FAIL: 122, 140` (122 parked by the person; 140 is this item, sent back by I3 round 1 and waiting for round 2's 06), `LOOP LIMIT: 122` (another item) and `INCOMPLETE: 140 (05 has no 'Suite:' line (item 082))` (this 05 at the build commit had round 1's `Suite:` line moved into a fence and this round's not yet written; the line above adds it). None is a defect of this build. 1746 passed = round 1's 1735 + 11, as 04 expects.
 
@@ -5994,6 +5997,94 @@ STASH: none
 exit 1
 ```
 (Lines for 140 and the summary lines that name it, plus UNTRACKED CHANGE / UNCOMMITTED STEP / STASH, grepped from the whole output.) `I3 FAIL: 140` stays until I3 writes a PASS round (item 071). The INCOMPLETE entry is the round 2 `Suite:` line waiting for this round's I2 log line, written next by `--log`; it clears then.
+
+## Test output (round 3, pasted)
+
+### Round 3 build
+Send-back: work/140/06-verification.md round 2 (I3 FAIL, bad1e0a), Problems 6-8; plan: work/140/04-build-plan.md `## Round 3 (2026-12-09, I1, after I3 FAIL round 2)` (I1, FIT WITH CHANGES, faad586). Branch daily-fixes/2026-12-08, HEAD at round 3 start `faad586f32bdf36bb48b0d554fee36eabb2920d4` (holds round 2's build bf3e3bf, its 05, I3's round 2 06 and I1's round 3 plan). Scratch dir (mkdtemp, prefix `i2-140-r3-`): `/tmp/scratch/i2-140-r3-4d4wunxw`. Nothing under ccbot/ or config/ changes; scripts/_mutants_rec.py does not change; the import block of scripts/mutants.py (141's lines) is untouched.
+
+Changes (exactly 04 round 3; expected texts are 04's, none adjusted):
+- `scripts/mutants.py` (R3-C1): in `_cap_problem`, `    if hard != resource.RLIM_INFINITY and hard < cap:` is replaced by the comment line and `    if hard >= 0 and hard < cap:` as 04 gives them (the `if` moves from +10 to +11). Docstring `--mem-cap` paragraph: "(equal is allowed)" becomes "(equal is allowed; a negative hard limit, which is RLIM_INFINITY or a limit of 2**63 or more read by Python 3.11, counts as unlimited)", reflowed; the paragraph grows from 4 to 5 lines (new clause c12).
+- `tests/test_mutants.py`:
+  - R3-C1: `test_cap_hard_limit_runs` gains leg `[neg2]` (`h = -2`; params `["equal", "infinity", "neg2"]`, same expected lines, exit 0, `asked == [resource.RLIMIT_AS]`); `test_o_setup_refusals` gains case `cap_hard_zero` (`_fake_getrlimit(monkeypatch, 0)`, want `SETUP: --mem-cap 3072000000 is above the inherited hard limit 0`), and the `asked` check reads `if case in ("cap_hard_below", "cap_hard_zero"):`.
+  - R3-C2: F10 `test_plugin_configure_without_record_env_raises(tmp_path, monkeypatch)` as 04 writes it (exec of the plugin source, `delenv(..., raising=False)`, `chdir(tmp_path)`, `pytest.raises(KeyError)`, `_PATH is None`, `tmp_path` empty).
+
+File listing (items 123/128), from the repo root before the build commit:
+```
+$ env -u GIT_LITERAL_PATHSPECS git status --porcelain --no-renames -uall -- ':/' ':!/work' ':!/logs'; echo "git exit $?"
+ M scripts/mutants.py
+ M tests/test_mutants.py
+git exit 0
+$ env -u GIT_LITERAL_PATHSPECS git status --porcelain --no-renames -uall -- ':/' ':!/work' ':!/logs' | grep -c .
+2
+$ git diff --stat
+ scripts/mutants.py    | 10 ++++++----
+ tests/test_mutants.py | 29 ++++++++++++++++++++++++-----
+ 2 files changed, 30 insertions(+), 9 deletions(-)
+```
+Both listed paths are this round's; no listed path from another item. Log field: `2 files changed`.
+
+Environment (RI-015, item 107). The pyc dir was made with the mkdtemp command (prefix `pyc-`) inside this round's scratch dir and `/tmp/scratch/i2-140-r3-4d4wunxw/stamp` touched (03:53:25 UTC) before any edit or test. The two edit commands (`python3 -` heredocs using only pathlib, the mutants.py and test_mutants.py edits) ran without the variables; they import no repo module, and `find` below shows no new pyc. Every python3/pytest/mutants/conjuncts command on repo code carried both variables:
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-e826d5i2 python3 -c 'import sys; print(sys.dont_write_bytecode, sys.pycache_prefix)'
+True /tmp/scratch/i2-140-r3-4d4wunxw/pyc-e826d5i2
+```
+
+Check 1 (04 round 3 check 1), before the build commit, against the checkout (re-run at the build sha below):
+```
+$ git diff bf3e3bf -- scripts/mutants.py scripts/_mutants_rec.py
+diff --git a/scripts/mutants.py b/scripts/mutants.py
+index 3f681bc..b9051e6 100644
+--- a/scripts/mutants.py
++++ b/scripts/mutants.py
+@@ -29,9 +29,10 @@ collection record)` for BASE and `ERROR (no run record)` for a row, never "all c
+ MemoryError".
+ 
+ --mem-cap: RLIMIT_AS address space in bytes (not RAM) per pytest child, default 3072000000 (= `ulimit -v
+-3000000`), > 0, not above the inherited hard limit (equal is allowed). Each pytest child starts through an
+-exec launcher that sets the limit and then execs pytest. There is no "no cap" value; an unreadable limit is
+-`SETUP: memory cap not supported (<Error>)`.
++3000000`), > 0, not above the inherited hard limit (equal is allowed; a negative hard limit, which is
++RLIM_INFINITY or a limit of 2**63 or more read by Python 3.11, counts as unlimited). Each pytest child
++starts through an exec launcher that sets the limit and then execs pytest. There is no "no cap" value; an
++unreadable limit is `SETUP: memory cap not supported (<Error>)`.
+ 
+ --scratch is created if missing (last component only, its parent must exist), never inside the repo, and
+ only after every SETUP check passes; the run then prints `SCRATCH created <path>` first.
+@@ -203,7 +204,8 @@ def _cap_problem(cap):
+         _soft, hard = resource.getrlimit(resource.RLIMIT_AS)
+     except (ImportError, OSError) as e:
+         return f"memory cap not supported ({type(e).__name__})"
+-    if hard != resource.RLIM_INFINITY and hard < cap:
++    # A negative hard limit is above any cap: RLIM_INFINITY is -1, and python3.11 reads 2**64-2 as -2 (140/06 r2).
++    if hard >= 0 and hard < cap:
+         return f"--mem-cap {cap} is above the inherited hard limit {hard}"
+     return None
+ 
+```
+Only the docstring paragraph and the two `_cap_problem` lines; `scripts/_mutants_rec.py` has no diff.
+
+Check 3 (RI-008, RI-015):
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-e826d5i2 python3.11 -m py_compile scripts/mutants.py scripts/_mutants_rec.py tests/test_mutants.py; echo "exit $?"
+exit 0
+$ find scripts tests -name '*.pyc' -newer /tmp/scratch/i2-140-r3-4d4wunxw/stamp; echo "find exit $?"
+find exit 0
+```
+(`find` printed no path.)
+
+Check 4 (04 round 3 check 4; 04 expects 112 ids in tests/test_mutants.py):
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-e826d5i2 python3 -m pytest -q -p no:cacheprovider tests/test_mutants.py tests/test_safety.py
+........................................................................ [ 59%]
+.................................................                        [100%]
+121 passed in 91.30s (0:01:31)
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratch/i2-140-r3-4d4wunxw/pyc-e826d5i2 python3 -m pytest -q -p no:cacheprovider --collect-only tests/test_mutants.py | tail -1
+112 tests collected in 0.09s
+```
+tests/test_mutants.py 109 -> 112 (`[neg2]`, `cap_hard_zero`, F10), as 04 expects; tests/test_safety.py 9.
+
+Connectivity (round 3): no new function; `cap_hard_zero` and `[neg2]` are parametrize legs of existing tests, F10 is collected (112). Every branch of `_cap_problem` still ends in a SETUP text or None: `cap <= 0`, import/getrlimit failure, a non-negative hard limit below the cap (refused), a negative or equal-or-above hard limit (runs). Missing-data grep: `grep -rnE "<pattern>" ccbot/ | wc -l` printed `38`, `git diff --stat HEAD -- ccbot/ config/` printed nothing (0 new or changed hits under ccbot/); the same pattern plus `: (float|int) = [0-9]|TODO|FIXME` on the added lines of scripts/ and tests/ (`git diff -U0 HEAD -- scripts tests | grep '^+' | grep -nE ...`) printed nothing (exit 1). New compare `hard >= 0 and hard < cap`: both sides are ints from `resource.getrlimit` (never NaN, never None); an unreadable limit is still `memory cap not supported`. No dataclass field.
 
 ## Real-data effect (diff_reports output, pasted)
 not required (`git diff --stat dac02f1 7a8f58d` lists scripts/_mutants_rec.py, scripts/mutants.py, tests/test_mutants.py, work/140/05-build-report.md; no TRIGGER file).

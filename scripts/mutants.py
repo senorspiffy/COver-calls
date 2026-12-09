@@ -29,9 +29,10 @@ collection record)` for BASE and `ERROR (no run record)` for a row, never "all c
 MemoryError".
 
 --mem-cap: RLIMIT_AS address space in bytes (not RAM) per pytest child, default 3072000000 (= `ulimit -v
-3000000`), > 0, not above the inherited hard limit (equal is allowed). Each pytest child starts through an
-exec launcher that sets the limit and then execs pytest. There is no "no cap" value; an unreadable limit is
-`SETUP: memory cap not supported (<Error>)`.
+3000000`), > 0, not above the inherited hard limit (equal is allowed; a negative hard limit, which is
+RLIM_INFINITY or a limit of 2**63 or more read by Python 3.11, counts as unlimited). Each pytest child
+starts through an exec launcher that sets the limit and then execs pytest. There is no "no cap" value; an
+unreadable limit is `SETUP: memory cap not supported (<Error>)`.
 
 --scratch is created if missing (last component only, its parent must exist), never inside the repo, and
 only after every SETUP check passes; the run then prints `SCRATCH created <path>` first.
@@ -203,7 +204,8 @@ def _cap_problem(cap):
         _soft, hard = resource.getrlimit(resource.RLIMIT_AS)
     except (ImportError, OSError) as e:
         return f"memory cap not supported ({type(e).__name__})"
-    if hard != resource.RLIM_INFINITY and hard < cap:
+    # A negative hard limit is above any cap: RLIM_INFINITY is -1, and python3.11 reads 2**64-2 as -2 (140/06 r2).
+    if hard >= 0 and hard < cap:
         return f"--mem-cap {cap} is above the inherited hard limit {hard}"
     return None
 
