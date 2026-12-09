@@ -11,3 +11,4 @@ Things to look at:
 7. **RI-017 status.** Its "near miss -> 142" note is closed by this build when merged; GUARDED still also needs 139's condition on main. Decide the status line on merge.
 8. **Suite on the branch:** `1 failed, 1884 passed, 1 skipped`; the only failure is test_repo_pipeline_has_no_skipped_items (122 I3 FAIL / LOOP LIMIT, 143-145 STUCK), same as the base run.
 9. **Not claimed:** the reader is not a full CommonMark parser (no list/quote containers, no indented code, G2/G3); it matches GitHub only for the shapes in F1-F40 and the probes.
+A1 result: PASS (2026-12-09, logs/audit/2026-12-09-142.md)
