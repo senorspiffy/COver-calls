@@ -205,3 +205,110 @@ Recurring issues checked (logs/recurring-issues.md read first; each open or ESCA
 - RI-003, RI-004, RI-005, RI-008, RI-009, RI-011, RI-013: not touched by this item (no calendar, worked example, threshold, Python-version, branch-diff, error-type or realtest change).
 
 Log fields: FIT WITH CHANGES | 5 files planned
+
+## Round 2 (I1, 2026-12-10; answers 06 r1 F-1)
+Fit verdict (round 2): FIT WITH CHANGES
+
+Input: work/143/06-verification.md round 1 (FAIL, sent back to I1 and I2), 04 round 1 above, 03 (unchanged, READY), and the files at the branch head as read on 2026-12-10 with Read/Grep. I1 has no shell (item 072). Scratch dir: /home/claude/scratch/i1-143-r2-k0hx9lw2 (given by the orchestrator; I1 wrote no file there). Nothing outside this file was edited.
+
+### F-1: what was wrong
+I3 is right. Round 1's C1 condition "or it prints `not checked` lines" matches the two standing notes that check_pipeline prints on every run of this repo:
+- `LOG TIME: none (not checked: 048: ...)`. It comes from scripts/check_pipeline.py L3059-L3061 (`LOG_TIME_EXCEPT`, L573).
+- `LOG BATCH: none (not checked: 083: ...)`. It comes from L3066-L3068 (`LOG_BATCH_EXCEPT`, L577-L578).
+
+These notes are about items 048 and 083, which are closed. They say nothing about whether the git comparison was computed. Because they appear in every output, the approved parent-commit clause (request.md L15) could never apply, so round 1's C1 removed that clause rather than narrowing it. RI-001 shape: I1 wrote a condition and never counted how many outputs meet it.
+
+### C1 round 2: the narrowed condition
+The condition now names only the cases where the parent run could not compare git history. Each case is identified by the exact text check_pipeline prints for it:
+- Shallow clone: `SHALLOW_TEXT` = "shallow clone; run git fetch --unshallow" (check_pipeline.py L2794). A shallow run with a resolvable HEAD always prints it on the LOG TIME line. `late_log_lines` returns False when `shallow` (L1823-L1824), and main then prints `LOG TIME: not checked (SHALLOW_TEXT)` (L3062-L3063). MAIN AHEAD prints the same text (L2816-L2817, L2990). So every shallow parent run carries the marker. A detached worktree shares the clone's shallow state, because check_pipeline reads `<git-common-dir>/shallow` (docstring L295).
+- Single-branch clone: `SINGLE_TEXT` starts "single-branch clone; run git remote set-branches" (L2797). It is printed as `OPEN BRANCHES: not checked (SINGLE_TEXT)` (L2996-L2997).
+- No git: `not checked (no git)` (L3065, L3072-L3076, L3080).
+These are run-item.md L12's two cases (unshallow; set-branches) plus the no-git case. They are also the cases 03's Missing inputs row 2 means ("a shallow clone (`not checked` lines)"). I3 also suggested `INCOMPLETE NOT CHECKED:` and the `shallow clone:` OPEN BRANCHES line. Both are printed only when `shallow` is true (L3045-L3052, L3017-L3019), and that same run's LOG TIME line already carries SHALLOW_TEXT. They need no separate entry.
+
+Counted figure (outputs that meet the condition / outputs measured):
+
+| Outputs measured | Old C1 (`not checked` lines) | New C1 (the three texts above) | Source |
+|---|---|---|---|
+| I3's runs at parent 4cbe362, build 2f41b19, head c9708f6, origin/main bf2b5e8 | 4 of 4 | 0 of 4 | 06 r1 L112-L115: `grep -c 'not checked'` = 2 at each commit, and both lines are the 048/083 notes. Every line that carries one of the three new texts also reads `not checked` (L2990, L2997, L3018, L3036, L3051, L3057, L3063, L3065, L3072-L3080), so a 2-line count made only of the two notes holds none of them. The note texts (L573, L577-L578) contain none of the three strings |
+| 05/06 files of items 130-148 that paste a check_pipeline output (Grep `LOG TIME: none \(not checked: 048`, 2026-12-10: 130/05, 131/06, 132/05, 133/05, 133/06, 134/05, 134/06, 136/05, 139/05, 139/06, 143/05, 143/06, 148/05) | 13 of 13 | 0 of 13 | Grep over work/13*,14*/05-06 for the three strings, 2026-12-10: 4 hits, none in a check_pipeline output. 135/05 L64 quotes a source line. 142/05 L137 is a mutant restore listing. 148/05 L18 and L42 are prose |
+| Real shallow-clone run (positive case) | 1 of 1 | 1 of 1 | 090/05 L172-L175: a depth-1 probe output with `MAIN AHEAD: not checked (shallow clone; run git fetch --unshallow)` and `LOG TIME: not checked (shallow clone; run git fetch --unshallow)` |
+
+On every full-clone output measured (17 of 17), the new condition no longer voids the approved clause. It still fires on the one real shallow output on record (1 of 1).
+
+New T143_I2. This replaces round 1's T143_I2. Only the parenthesis of the C1 sentence changes: "or it prints `not checked` lines" becomes the text from "or a line of it holds" through "git-less clone prints". Every other character is round 1's text.
+```text
+Item 143: the same holds for any other failing line identical at the parent commit, the build commit's first parent (`<build sha>^`): run `python3 scripts/check_pipeline.py` in a detached worktree of that commit and paste its whole output in 05; identical means the whole line, character for character, reason text included, so a new or changed line is not covered. If that output cannot be had (no build commit yet, `<build sha>^` does not resolve, the run exits 2 or is cut off, or a line of it holds `shallow clone; run git fetch --unshallow`, `single-branch clone; run git remote set-branches` or `not checked (no git)`, as a shallow, single-branch or git-less clone prints), 05 says `parent-commit clause not computed (<why>)` and no line is covered by it. Read the failing lines from the whole check_pipeline output, never from the test's first failed assert. A failing line that is not covered (e.g. this item's own `INCOMPLETE:` entry before its 05 and I2 log line exist) is named in 05 with the step that clears it, and I3's step 2 check_pipeline run shows whether it is gone.
+```
+Backticks: `<build sha>^` 2 + `python3 scripts/check_pipeline.py` 2 + `<build sha>^` 2 + the three texts 6 + `parent-commit clause not computed (<why>)` 2 + `INCOMPLETE:` 2 = 16, which is even (RI-017). It adds no `<!--` or `-->`. "a line of it holds" and "as a shallow, single-branch or git-less clone prints" each occur 0 times in .claude/, templates/, tests/ and scripts/ today (Grep 2026-12-10).
+
+### Substance judgment (the person's approved rule)
+This is **not a change in substance. It only narrows.** The person approved request.md L15, "exception covers any check_pipeline line identical at the parent commit", with no C1 in it. C1 was I1's own addition in round 1. Its round-2 form still voids the clause only in cases where the approved comparison cannot be computed (no parent output, or a parent output from a clone that cannot see the history). On a full clone the approved letter applies exactly as approved. Measured against the person's text, the new C1 covers no line that the approved text would not cover. It covers fewer lines than the approved text in the shallow, single-branch and no-git cases. Round 1's wording, by contrast, voided the approved clause everywhere (F-1). No fresh OK is needed. As in round 1, it is listed so the person sees it in PR review (RULE_PATHS).
+
+Residual, information only (not rule text): with C1 narrowed, a failing line that itself reads `not checked (...)` for a reason other than clone depth is compared like any other line. An example is `LOOP LIMIT: not checked (<file> unreadable; item 130)`. If it is identical at the parent, it is covered by the approved "any". This is the existing 03 Limit ("'any' excuses a pre-existing defect while it stays identical") applied to one more kind of line. 05 names any such line when it classes it (b). It joins follow-up (i) for the person.
+
+### Files to create/change (round 2)
+Two files outside work/ and logs/, plus work/143/05-build-report.md (I2, round-2 section).
+1. `.claude/agents/i2-builder.md` L20: in the T143_I2 text built in round 1, replace "or it prints `not checked` lines" with "or a line of it holds `shallow clone; run git fetch --unshallow`, `single-branch clone; run git remote set-branches` or `not checked (no git)`, as a shallow, single-branch or git-less clone prints". The rest of L20 stays unchanged, including the 071 sentence and everything else in T143_I2. After the edit, L20 = the unchanged 071 sentence + " " + the round-2 T143_I2 fence above.
+2. `tests/test_pipeline_check.py` L2464-L2475: set the `T143_I2` constant to the round-2 fence above, character for character, as double-quoted string pieces (the text holds apostrophes). Nothing else in the file changes: T143_RUN, T143_TPL, T143_122_PREFIX and the three test functions stay as built in round 1. Update the comment above the constants only if I2 needs to. None is required.
+run-item.md and both templates are not touched (06 r1: "T143_RUN, T143_TPL, placement, the tests ... need not change").
+
+### Steps for I2 (round 2)
+1. S0 at the branch head as found (sha pasted). Run the full suite with the item-107 guard, plus check_pipeline in a detached worktree of that commit inside I2's own new round-2 scratch dir, and paste the output whole. The stop rule is as in round 1.
+2. Edit Files 1-2 exactly as above.
+3. Run the full suite. Expected passed = S0's passed + 0, because no id is added or removed. The only failure allowed is `test_repo_pipeline_has_no_skipped_items`. `test_t143_i2_text` and `test_agent_texts_name_item_071[...i2-builder.md]` pass. tests/test_md_comments.py passes.
+4. Commit the build together with the round-2 part of 05 (item 053), with commit_step.
+5. Mutants: the full table from this round's own run (T143_TPL, which this item now ships). Use the same command and selection as round 1 step 5, at the sha that holds the round-2 build and 05, with this rows.json. Rows a1-a5 are round 1's rows unchanged. a5's anchor "and no line is covered by it" did not move and still occurs once in i2-builder.md. a6 is new and pins the narrowed condition:
+   ```json
+   [
+     {"id": "a1", "file": ".claude/agents/i2-builder.md", "anchor": "failing line identical at the parent commit", "replacement": "failing line present at the parent commit"},
+     {"id": "a2", "file": ".claude/commands/run-item.md", "anchor": "(items 071, 143)", "replacement": "(item 071)"},
+     {"id": "a3", "file": "templates/verification.md", "anchor": "never copied from an earlier round; ", "replacement": ""},
+     {"id": "a4", "file": "templates/build-report.md", "anchor": "never copied from an earlier round; ", "replacement": ""},
+     {"id": "a5", "file": ".claude/agents/i2-builder.md", "anchor": "and no line is covered by it", "replacement": "and only the item-071 clause applies"},
+     {"id": "a6", "file": ".claude/agents/i2-builder.md", "anchor": "a line of it holds `shallow clone; run git fetch --unshallow`, `single-branch clone; run git remote set-branches` or `not checked (no git)`, as a shallow, single-branch or git-less clone prints", "replacement": "it prints `not checked` lines"}
+   ]
+   ```
+   a6 restores round 1's wide wording. Each anchor occurs once in its file after the round-2 build. BASE exit 0, 6 ids (the same 6 as round 1). Copy `Mutant base:` and `Mutant rows:` from BASE and ROWS.
+6. Expected kills: a1, a5 and a6 by `test_t143_i2_text`. a2 by `test_t143_run_item_line`. a3 by `test_t143_template_line[templates/verification.md]`. a4 by `test_t143_template_line[templates/build-report.md]`. No .py file is mutated, so there is no IDS CHANGED.
+7. Live fixture, as in round 1 step 7 (C3, C4, C5). Run check_pipeline in detached worktrees of `<round-2 build sha>^` and `<round-2 build sha>` and paste both outputs whole. Then:
+   - First apply the round-2 C1 condition to the parent output. Write the computed result in 05: whether it holds any of the three texts, with the grep for each text and its count. Only if it holds none of them are the parent lines compared. The `LOG TIME:` / `LOG BATCH:` 048/083 notes do not void the parent output. Class each failing line (a), (b) or (c) under the round-2 wording (this is F-2's redo, I2's part).
+   - C4 applies: the round-2 parent holds round 1's commits 2f41b19 and c9708f6. Also run check_pipeline in a detached worktree of 4cbe362, the parent of this item's first build commit. List each (b) line that is absent there as "covered by the letter; first seen in this item's commit <sha>" (info for I3).
+   - 06 r1 observation: after the push, the parent run shows this item's own branch (`IN PR: 143`, `143: IN PR (...)`, `RULES BRANCH: origin/daily-fixes/2026-12-09 ...`). None of these is a line the repo test asserts on (tests L242-L260: UNTRACKED, exit/STASH, I3 FAIL, INCOMPLETE, LOOP LIMIT). So they are not failing lines and need no class. If one of them differs between the parent and the build, 05 lists it as information (Extra research 1: HEAD-relative lines can differ).
+8. 05: any reading of a rule that departs from its letter goes under "Deviations from plan" (F-2). Add the recurring-issues lines, the `RI-0xx:` status lines and the I2 `--log` line, as in round 1.
+
+### Rule trace (round 2 additions)
+| Rule / finding | Plan line, or DROPPED: <reason> |
+|---|---|
+| 06 r1 F-1: C1 condition voids the approved clause on every output | C1 round 2 (narrowed texts); counted figure table; Files 1-2; mutant a6 |
+| 06 r1 F-1: "update the test constant and mutant a5" | Files 2 (T143_I2 constant). a5 kept unchanged, because its anchor did not move and still occurs once. a6 added for the new condition |
+| 06 r1 F-1: "if a change in substance, get the person's OK first" | Substance judgment: narrows only; no OK needed |
+| 06 r1 F-2 (I2): rebuild and re-class under the new wording; deviations listed | Steps 3, 7 and 8 |
+| 06 r1 observation: own-branch lines in a post-push parent run | Step 7, third bullet (information, not a class) |
+| 03 Missing inputs row 2 (shallow clone, `not checked` lines) | Now traced to the round-2 C1 texts. It replaces round 1's row "C1 sentence in T143_I2 ('or it prints `not checked` lines')" |
+| T143_RUN, T143_TPL, placement, three tests, a1-a5 | Unchanged from round 1 (06 r1: hold) |
+| 1a: rule the person follows (001) | No 001 rule changed |
+
+### Guardrail tests (round 2)
+- Feasibility of the narrowed condition: 0 of 17 full-clone outputs and 1 of 1 shallow output (table above, dated 2026-12-10). It is pinned as text by `test_t143_i2_text` and mutant a6, and measured live in step 7.
+- Missing inputs: unchanged from round 1. The absent-parent case is still the C1 sentence, pinned by a5.
+- Compound checks: none. Guard flags: none.
+- Mutant ids: a1, a2, a3, a4, a5, a6. The count is copied from ROWS (item 122).
+
+### Expected result (round 2)
+- i2-builder.md L20 = the 071 sentence + " " + the round-2 T143_I2. The tests constant equals that fence. Suite passed = S0 + 0, and the only failure is the repo test.
+- a1-a6 are all KILLED as in step 6. BASE exit 0 with 6 ids.
+- In 05 step 7, the parent output's C1 check is computed. On this full clone it is expected not to void the clause: the 048/083 notes are present and none of the three texts is. `LOOP LIMIT: 122` and `I3 FAIL: 122, 143` (or whatever the run prints) are classed under the letter. Any (c) line is this item's own and is gone in I3's run.
+- No ccbot/, config/ or scripts/ change. Nothing touches a broker or orders.
+- Follow-ups to the person are unchanged: (i) and (ii) from round 1, plus the residual above under (i).
+
+### Recurring issues checked (round 2)
+logs/recurring-issues.md was re-read on 2026-12-10. I checked each open or ESCALATED entry, plus the GUARDED ones this round touches:
+- RI-001 (ESCALATED): this round fixes an RI-001 shape in I1's own round-1 text. The new condition has a dated, computed count: 0 of 17 full-clone outputs and 1 of 1 shallow output. The count is pinned by a6 and measured live in step 7. Whether round 1 counts as an occurrence or a near miss is A1's call (06 r1).
+- RI-014 (OPEN): the condition is now keyed to the clone-state texts that check_pipeline prints (SHALLOW_TEXT, SINGLE_TEXT, no git), which is RI-014's subject. No script change.
+- RI-017 (OPEN): T143_I2 has 16 backticks, which is even. No comment markers. tests/test_md_comments.py runs in step 3.
+- RI-002 (GUARDED): the clause still covers nothing when the parent comparison cannot be computed. No value is defaulted.
+- RI-006 / RI-016 / RI-015 (GUARDED): the mutant count comes from ROWS. `--ref` is the sha that holds the build and 05. BASE must exit 0. The item-107 env line is pasted.
+- RI-007 / RI-010 / RI-012 (GUARDED): code is committed with its 05. The parent-output field and the C1 check result go in 05. Every match is whole-line equality or a fixed-string grep, never a guessed substring of free text: the three texts are code constants (L2794, L2797, L3072).
+- RI-003, 004, 005, 008, 009, 011, 013, 018: not touched.
+
+Log fields: FIT WITH CHANGES | 2 files planned
