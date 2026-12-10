@@ -2459,6 +2459,65 @@ def test_agent_texts_name_item_071(path, must, must_not):
     assert all(m in text for m in must) and not any(m in text for m in must_not)
 
 
+# Item 143: the item-071 exception also covers failing lines identical at the parent commit (i2, run-item);
+# each round repeats the full mutant table from its own run (templates). Person OK: request.md L20.
+T143_I2 = (
+    "Item 143: the same holds for any other failing line identical at the parent commit, the build commit's "
+    "first parent (`<build sha>^`): run `python3 scripts/check_pipeline.py` in a detached worktree of that "
+    "commit and paste its whole output in 05; identical means the whole line, character for character, "
+    "reason text included, so a new or changed line is not covered. If that output cannot be had (no build "
+    "commit yet, `<build sha>^` does not resolve, the run exits 2 or is cut off, or it prints `not checked` "
+    "lines), 05 says `parent-commit clause not computed (<why>)` and no line is covered by it. Read the "
+    "failing lines from the whole check_pipeline output, never from the test's first failed assert. A "
+    "failing line that is not covered (e.g. this item's own `INCOMPLETE:` entry before its 05 and I2 log "
+    "line exist) is named in 05 with the step that clears it, and I3's step 2 check_pipeline run shows "
+    "whether it is gone."
+)
+T143_RUN = (
+    "Expected repo-state failures (items 071, 143): while another item's state makes `check_pipeline.py` "
+    "exit 1, `test_repo_pipeline_has_no_skipped_items` fails on every build of the branch. A failing line of "
+    "that test is expected, not a defect of the build, when it is an `I3 FAIL:` / `A1 FAIL:` line naming "
+    "items sent back or a line identical at the parent commit (the build commit's first parent; the whole "
+    "line, reason text included); i2-builder.md step 3 says how I2 shows it. A plan's S0 stop rule (S0: the "
+    "full suite I2 runs before building) counts every other failure: S0 runs on the commit the build starts "
+    "from, so that test's lines at S0 are pasted in 05 as the baseline, not a reason to stop; if another "
+    "commit lands before the build commit, I2 compares at the build commit's real parent."
+)
+T143_TPL = (
+    "When the item has a mutant table, each round's run section repeats the full mutant table and any "
+    "`equivalent:` lines, from that round's own `scripts/mutants.py` run with its own fenced `BASE` and "
+    "`ROWS` lines, never copied from an earlier round; `scripts/conjuncts.py --check` reads only the latest "
+    "run section (items 133, 143)."
+)
+T143_122_PREFIX = "One `Mutant rows:` marker per mutant table"
+
+
+def test_t143_i2_text():
+    """Item 143: the parent-commit sentences once in i2-builder.md, on the same line as and after the kept
+    item-071 sentence; a missing parent output covers no line (C1)."""
+    text = (REPO / ".claude/agents/i2-builder.md").read_text(encoding="utf-8")
+    assert text.count(T143_I2) == 1
+    line = [l for l in text.splitlines() if T143_I2 in l][0]
+    assert line.index("not a defect of this build (item 071).") < line.index(T143_I2)
+
+
+def test_t143_run_item_line():
+    """Item 143: the expected repo-state failures rule is one whole line of run-item.md."""
+    lines = (REPO / ".claude" / "commands" / "run-item.md").read_text(encoding="utf-8").splitlines()
+    assert lines.count(T143_RUN) == 1
+
+
+@pytest.mark.parametrize("f", ["templates/build-report.md", "templates/verification.md"])
+def test_t143_template_line(f):
+    """Item 143: the full-table line once, directly below the item-122 line; not a marker, heading or field."""
+    lines = (REPO / f).read_text(encoding="utf-8").splitlines()
+    assert lines.count(T143_TPL) == 1, f
+    assert lines[lines.index(T143_TPL) - 1].startswith(T143_122_PREFIX), f
+    assert _cp().STRAY_RUN_HEADING.match(T143_TPL) is None
+    assert not T143_TPL.startswith(("Mutant rows:", "Mutant base:", "Suite:", "Scratch dir:", "equivalent:"))
+    assert T143_TPL.count("`") % 2 == 0
+
+
 # Item 081 (RI-014): a failed git read is an error or "not checked", never none, 0 or [].
 GIT_LINES = ("LOG TIME:", "OPEN BRANCHES", "IN PR:", "RULES BRANCH:", "ID CLASH:", "MAIN AHEAD:",
              "UNTRACKED CHANGE:", "RESEARCH CODE:", "REAL-DATA FIELD:", "UNCOMMITTED STEP:", "INBOX:",
