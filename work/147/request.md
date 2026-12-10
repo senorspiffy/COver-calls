@@ -16,3 +16,6 @@ n/a
 none
 ## Done looks like
 Per ticker and pooled, 2020-2026, walk-forward like 061: CAGR, max drawdown, worst year, number of puts sold/assigned, wheel vs calls-only vs hold, with the same A1-A5 style pass/fail as 061. Plain verdict for the person: does the wheel add return or cut drawdown on these names after real bid/ask, yes/no. No live or paper behaviour changes in this item.
+
+## Added by person (2026-12-10)
+Person's words in thread "Plan real-money $30k covered calls": "don't just buy puts straight away. use a bit of discern ment to see if this is a pure bull run or if price is breaking down". So the test adds a put-entry trend filter arm: after a call-away, sell the put only when the trend is not breaking down (exact rule, e.g. close vs 50/200-day average or recent drawdown, chosen and dated in 04 before any result), else wait in cash and re-check each quote day. Compare filtered wheel vs unfiltered wheel vs calls-only vs hold. Paper/live unchanged in this item.
