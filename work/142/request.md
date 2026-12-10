@@ -14,3 +14,6 @@ Guardrail: `_md_lines` skips openers inside backtick spans (fixture from 138/06)
 RI-017 (same pattern).
 ## Done looks like
 138/06 fixture reads complete; md-comment test passes on all of work/ and logs/audit/.
+
+## Run asked (person, 2026-12-08)
+Person asked to run 140-145 (thread "Covered-call daily audit", 2026-12-08 02:42 UTC). Under the 2026-12-04 rule (max 3/day): 140, 141, 142 in the 2026-12-08 run (after 148); 143, 144, 145 in the 2026-12-09 run. 143 still needs the person's OK on its rule text before I2.

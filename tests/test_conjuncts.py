@@ -599,6 +599,17 @@ def test_a2_bare_namedexpr_constant_binop_tests(tmp_path, capsys):   # kills i3x
     assert _run(capsys, path, "g") == (0, want)
 
 
+A3_SRC = "def h(a, b):\n    if (\n        a\n        > b\n    ):\n        pass\n"
+
+
+@pytest.mark.parametrize("window, want", [
+    ("3-3", (0, ["h/cmp@+2.1:ge a > b", "h/cmp@+2.1:le a > b", *ZEROS, "CONJUNCTS 2"])),
+    ("4-4", (2, ["ERROR empty window: lines 4-4 in h"])),
+], ids=["3-3", "4-4"])
+def test_a3_window_on_multiline_compare(tmp_path, capsys, window, want):   # kills x4 (A1 133)
+    assert _run(capsys, _src(tmp_path, A3_SRC), "h", "--lines", window) == want
+
+
 GONE = P1_KEYS[5]                                   # fx/cmp@+1.2:gt
 LESS = [k for k in P1_KEYS if k != GONE]
 
@@ -625,6 +636,9 @@ B1 = {
     "vii": (O5 + _table(LESS) + f"| {GONE} | SURVIVED |\n", ALL_COVERED),
     "viii": (O5 + _table(P1_KEYS) + R5 + "No table this round.\n",
              (1, [*P1, *[f"MISSING {k}" for k in P1_KEYS], _check_line(45, 45, 0)])),
+    "ix-outputs": ("## Test output (x)\n" + _table(LESS) + "## Test outputs (notes)\n" + _table(P1_KEYS),
+                   MISS_GONE),   # kills x1
+    "x-key-first": (O5 + f"| {GONE} | KILLED |\n" + _table(LESS), ALL_COVERED),   # kills x2
 }
 
 

@@ -239,6 +239,7 @@ def test_repo_pipeline_has_no_skipped_items(tmp_path):
                            errors="replace")         # item 097: the HEAD worktree shares refs/stash
     assert stash.returncode == 0, stash.stderr
     code, out = _run_head(REPO, tmp_path, "check_pipeline.py")
+    assert "UNTRACKED CHANGE: none" in out.splitlines(), out   # item 148: before the exit-code branch (RI-018)
     if stash.stdout.strip():                           # a stash entry: exit 1 by the STASH line alone
         n = len([l for l in stash.stdout.splitlines() if l.strip()])
         assert code == 1, out
@@ -1160,6 +1161,8 @@ def test_cutoff_missing_in_full_repo_fails(tmp_path):
     code, line = _untracked(repo, "0" * 40)
     assert code == 1
     assert line.startswith("UNTRACKED CHANGE: cutoff 0000000 not in HEAD's history (squash/rebase or wrong SHA)")
+    code, _, adopt = _adopts(repo, "0" * 40)                   # item 148 G5 (c6): walk error -> not checked
+    assert adopt.startswith("ADOPTS: not checked (cutoff 0000000 not in HEAD's history"), adopt
     _git(repo, "checkout", "-q", "-b", "side")
     _item(repo, "151", ["01-research.md"], date="2026-11-11")
     side = _commit(repo, "side")
@@ -1525,7 +1528,7 @@ def test_failed_diff_tree_is_an_entry_not_none(tmp_path, monkeypatch):
     repo, cutoff = _history(tmp_path)
     monkeypatch.chdir(repo)
     walked = ([("ab" * 20, None)], None)
-    text, failed = cp.untracked_changes(cutoff, walked)
+    text, failed, _ = cp.untracked_changes(cutoff, walked)          # item 148: third element is ADOPTS
     assert text.startswith("abababa (git diff-tree failed) (item 053:")
     assert failed is True
     assert cp.research_code(cutoff, walked)[0] == "not checked (see UNTRACKED CHANGE)"   # item 079
@@ -1755,7 +1758,7 @@ def test_empty_shallow_file_is_today_path(tmp_path, monkeypatch):
     monkeypatch.chdir(repo)
     _patched_git(monkeypatch, cp, {("rev-parse", "--is-shallow-repository"): ("true\n", 0)})
     assert cp._shallow_boundaries() == []
-    assert cp.untracked_changes(c) == (f"none (cutoff {c[:7]} from --untracked-from)", False)
+    assert cp.untracked_changes(c)[:2] == (f"none (cutoff {c[:7]} from --untracked-from)", False)   # item 148
 
 
 @NO_GIT
@@ -1780,7 +1783,7 @@ def test_merge_base_failure_is_loud(tmp_path, monkeypatch):
     _patched_git(monkeypatch, cp, {("merge-base", "--is-ancestor", sha["b"], c): ("", 128)})
     want = f"cutoff {c[:7]}: git merge-base failed (cutoff {c[:7]} from --untracked-from)"
     assert cp._walk(c) == (None, (want, True), None)
-    assert cp.untracked_changes(c) == (want, True)
+    assert cp.untracked_changes(c)[:2] == (want, True)                # item 148: third element is ADOPTS
 
 
 @NO_GIT
@@ -2456,6 +2459,67 @@ def test_agent_texts_name_item_071(path, must, must_not):
     assert all(m in text for m in must) and not any(m in text for m in must_not)
 
 
+# Item 143: the item-071 exception also covers failing lines identical at the parent commit (i2, run-item);
+# each round repeats the full mutant table from its own run (templates). Person OK: request.md L20.
+T143_I2 = (
+    "Item 143: the same holds for any other failing line identical at the parent commit, the build "
+    "commit's first parent (`<build sha>^`): run `python3 scripts/check_pipeline.py` in a detached "
+    "worktree of that commit and paste its whole output in 05; identical means the whole line, character "
+    "for character, reason text included, so a new or changed line is not covered. If that output cannot "
+    "be had (no build commit yet, `<build sha>^` does not resolve, the run exits 2 or is cut off, or a "
+    "line of it holds `shallow clone; run git fetch --unshallow`, `single-branch clone; run git remote "
+    "set-branches` or `not checked (no git)`, as a shallow, single-branch or git-less clone prints), 05 "
+    "says `parent-commit clause not computed (<why>)` and no line is covered by it. Read the failing "
+    "lines from the whole check_pipeline output, never from the test's first failed assert. A failing "
+    "line that is not covered (e.g. this item's own `INCOMPLETE:` entry before its 05 and I2 log line "
+    "exist) is named in 05 with the step that clears it, and I3's step 2 check_pipeline run shows whether "
+    "it is gone."
+)
+T143_RUN = (
+    "Expected repo-state failures (items 071, 143): while another item's state makes `check_pipeline.py` "
+    "exit 1, `test_repo_pipeline_has_no_skipped_items` fails on every build of the branch. A failing line of "
+    "that test is expected, not a defect of the build, when it is an `I3 FAIL:` / `A1 FAIL:` line naming "
+    "items sent back or a line identical at the parent commit (the build commit's first parent; the whole "
+    "line, reason text included); i2-builder.md step 3 says how I2 shows it. A plan's S0 stop rule (S0: the "
+    "full suite I2 runs before building) counts every other failure: S0 runs on the commit the build starts "
+    "from, so that test's lines at S0 are pasted in 05 as the baseline, not a reason to stop; if another "
+    "commit lands before the build commit, I2 compares at the build commit's real parent."
+)
+T143_TPL = (
+    "When the item has a mutant table, each round's run section repeats the full mutant table and any "
+    "`equivalent:` lines, from that round's own `scripts/mutants.py` run with its own fenced `BASE` and "
+    "`ROWS` lines, never copied from an earlier round; `scripts/conjuncts.py --check` reads only the latest "
+    "run section (items 133, 143)."
+)
+T143_122_PREFIX = "One `Mutant rows:` marker per mutant table"
+
+
+def test_t143_i2_text():
+    """Item 143: the parent-commit sentences once in i2-builder.md, on the same line as and after the kept
+    item-071 sentence; a missing parent output covers no line (C1)."""
+    text = (REPO / ".claude/agents/i2-builder.md").read_text(encoding="utf-8")
+    assert text.count(T143_I2) == 1
+    line = [l for l in text.splitlines() if T143_I2 in l][0]
+    assert line.index("not a defect of this build (item 071).") < line.index(T143_I2)
+
+
+def test_t143_run_item_line():
+    """Item 143: the expected repo-state failures rule is one whole line of run-item.md."""
+    lines = (REPO / ".claude" / "commands" / "run-item.md").read_text(encoding="utf-8").splitlines()
+    assert lines.count(T143_RUN) == 1
+
+
+@pytest.mark.parametrize("f", ["templates/build-report.md", "templates/verification.md"])
+def test_t143_template_line(f):
+    """Item 143: the full-table line once, directly below the item-122 line; not a marker, heading or field."""
+    lines = (REPO / f).read_text(encoding="utf-8").splitlines()
+    assert lines.count(T143_TPL) == 1, f
+    assert lines[lines.index(T143_TPL) - 1].startswith(T143_122_PREFIX), f
+    assert _cp().STRAY_RUN_HEADING.match(T143_TPL) is None
+    assert not T143_TPL.startswith(("Mutant rows:", "Mutant base:", "Suite:", "Scratch dir:", "equivalent:"))
+    assert T143_TPL.count("`") % 2 == 0
+
+
 # Item 081 (RI-014): a failed git read is an error or "not checked", never none, 0 or [].
 GIT_LINES = ("LOG TIME:", "OPEN BRANCHES", "IN PR:", "RULES BRANCH:", "ID CLASH:", "MAIN AHEAD:",
              "UNTRACKED CHANGE:", "RESEARCH CODE:", "REAL-DATA FIELD:", "UNCOMMITTED STEP:", "INBOX:",
@@ -2479,6 +2543,11 @@ GIT_CENSUS = {
     ("_shallow_boundaries", "_git"): (2, "079: failure -> 'full' -> _walk loud (exit 1)"),
     ("_walk", "_git"): (7, "079: each failure is a not-checked or error tuple"),
     ("untracked_changes", "_git"): (1, "no-git probe"),
+    ("adopts", "_git"): (3, "148: grep exit 2+ or None -> not checked, exit 1 (exit 1 = no match); show of a "
+                             "request.md at HEAD failed -> not checked, exit 1; show of 07 failed -> not PASS "
+                             "(ADOPTED, exit 1)"),
+    ("_adopt_set", "_git"): (1, "148: show failure = empty set (file absent at that commit); fails closed to "
+                                 "ADDED_AFTER_CLOSE when no adding unit is found"),
     ("research_code", "_git"): (1, "no-git probe"),
     ("real_data_field", "_git"): (1, "no-git probe"),
     ("_item_triggers", "_git"): (1, "070: 'git log failed', exit 1"),
@@ -2536,7 +2605,7 @@ def test_git_call_census():
     walk(tree, None)
     assert dict(seen) == {k: v[0] for k, v in GIT_CENSUS.items()}
     assert all(reason.strip() for _, reason in GIT_CENSUS.values())
-    assert sum(seen.values()) == 56                    # 41 (081) + 5 (084) + 1 (081 r2) + 2 (094) + 1 (095) + 1 (097) + 5 (117)
+    assert sum(seen.values()) == 60                    # 41 (081) + 5 (084) + 1 (081 r2) + 2 (094) + 1 (095) + 1 (097) + 5 (117) + 4 (148)
 
 
 def test_all_git_fails_no_line_says_none(tmp_path, monkeypatch, capsys):
@@ -5820,6 +5889,26 @@ def test_bytecode_sentence_same_in_four_files():
         assert (REPO / f).read_text(encoding="utf-8").count(BYTECODE) == 1, f
 
 
+# Item 141 (RI-015): the -I/-E sentence, once in each of i2/i3/a1, right after BYTECODE; not in run-item.md.
+I_FLAG_RULE = ("Under `-I` or `-E` (item 141): Python then ignores `PYTHONDONTWRITEBYTECODE` and "
+               "`PYTHONPYCACHEPREFIX`, so every `python3 -I` or `python3 -E` command you run also carries `-B -X "
+               "pycache_prefix=<pyc dir>` (the absolute path the `pyc-` mkdtemp command printed), and you paste the "
+               "item-107 check line run under the same flags: `python3 -I -B -X pycache_prefix=<pyc dir> -c 'import "
+               "sys; print(sys.dont_write_bytecode, sys.pycache_prefix)'` (must be `True <pyc dir>`). `python3 -m "
+               "py_compile` writes a `.pyc` whatever `-B` says; check syntax with the builtin `compile()`, as "
+               "`tests/test_safety.py::test_every_py_compiles_on_oldest_python` does.")
+
+
+def test_i_flag_rule_in_three_agents():
+    """Item 141 Decision 2: I_FLAG_RULE once in i2/i3/a1 right after BYTECODE; run-item.md holds it 0 times."""
+    assert "-B -X pycache_prefix=<pyc dir>" in I_FLAG_RULE and "py_compile" in I_FLAG_RULE
+    for f in (".claude/agents/i2-builder.md", ".claude/agents/i3-verifier.md", ".claude/agents/a1-auditor.md"):
+        text = (REPO / f).read_text(encoding="utf-8")
+        assert text.count(I_FLAG_RULE) == 1, f
+        assert (BYTECODE + " " + I_FLAG_RULE) in text, f
+    assert (REPO / ".claude/commands/run-item.md").read_text(encoding="utf-8").count(I_FLAG_RULE) == 0
+
+
 # Item 097 step 2 (RI-009): the end-of-item check names STASH; text pins, each exactly once.
 STASH_CLAUSE = ("and `LOG BATCH:` must not name it (item 086) and `STASH:` must be `none`; only the person drops or "
                 "clears a stash entry, and an agent never drops one it did not make (item 097)")
@@ -7181,6 +7270,9 @@ D117 = ("Line-based: a call written over two or more lines is not seen, so a 0 f
 U117 = ("python3 scripts/check_pipeline.py --added '<regex>' -- <literal path or directory>...   (lines each open "
         "branch added since its merge base with HEAD; no globs or pathspec magic, items 117, 121)")
 A127 = "prints one `ADDED: ... not computed (...) (item 117 or 121)` line, exit 1"
+ADDED_GUARD_CLAUSES = ("a diff env variable set", "a pathspec env variable in _PATHSPEC_ENV set",
+                       "a path that starts with `:`", "the branch read", 'fetch_coverage not "full"',
+                       "a shallow clone", "a path git ls-tree fails on", "a path matching no file in HEAD")
 CALLS = r"^\s*\(\w+, \w+, \w+\) = f\("
 T117 = "(a, b, c) = f(x)"
 NEW117 = "(d, e, g) = f(y)"
@@ -7515,31 +7607,65 @@ def test_added_docstrings():
     """D-117 in added_hits' docstring, U-117 in the module docstring and A-127 in added_report's docstring
     (whitespace-normalised); every `(item N)` that added_report prints is 117 or 121, as A-127 says (item 127, C1);
     every `ADDED:` line it prints (9 today) ends in `(item 117)` or `(item 121)`, and 8 of them are `not computed`
-    guards, tagged or not (item 135)."""
+    guards, tagged or not (item 135). Each guard has its clause in ADDED_GUARD_CLAUSES, all in added_report's
+    docstring; every print is literal-first, `print(ADDED_USAGE, file=sys.stderr)` (1) or `{ref}`-first (2); any
+    other first argument fails with its line (item 144). Not read: a print through an alias, or sys.stdout.write
+    (135 R-3)."""
     cp = _cp()
+    assert cp.added_report.__doc__ is not None, "docstring missing (run without -OO)"
+    doc = " ".join(cp.added_report.__doc__.split())
     assert D117 in " ".join(cp.added_hits.__doc__.split())
     assert " ".join(U117.split()) in " ".join(cp.__doc__.split())
-    assert A127 in " ".join(cp.added_report.__doc__.split())
+    assert A127 in doc
+    for clause in ADDED_GUARD_CLAUSES:
+        assert clause in doc, f"guard clause missing from added_report's docstring: {clause!r}"
     tree = ast.parse((REPO / "scripts/check_pipeline.py").read_text(encoding="utf-8"))
     func = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "added_report"]
     assert len(func) == 1
+
+    def _shape(call):
+        arg = call.args[0] if call.args else None
+        first = arg.values[0] if isinstance(arg, ast.JoinedStr) and arg.values else None
+        if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
+            return "literal"
+        if isinstance(first, ast.Constant) and isinstance(first.value, str):
+            return "literal"
+        if (isinstance(arg, ast.Name) and arg.id == "ADDED_USAGE" and len(call.args) == 1
+                and [(k.arg, ast.unparse(k.value)) for k in call.keywords] == [("file", "sys.stderr")]):
+            return "usage"
+        if (isinstance(first, ast.FormattedValue) and isinstance(first.value, ast.Name)
+                and first.value.id == "ref"):
+            return "ref-first"
+        return "unknown"
+
     items = []
     texts = []
+    shapes = []
+    unknown = []
     for node in ast.walk(func[0]):
-        if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "print"
-                and node.args):
+        if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "print"):
+            continue
+        shape = _shape(node)
+        shapes.append(shape)
+        if shape == "unknown":
+            unknown.append(f"print at L{node.lineno}: unknown first-argument shape")
+        if shape != "literal":
             continue
         arg = node.args[0]
         parts = arg.values if isinstance(arg, ast.JoinedStr) else [arg]
         text = "".join(v.value for v in parts if isinstance(v, ast.Constant) and isinstance(v.value, str))
         texts.append(text)
         items += re.findall(r"\(item (\d+)\)$", text)
+    assert unknown == [], unknown
+    assert shapes.count("usage") == 1, shapes
+    assert shapes.count("ref-first") == 2, shapes
     assert len(items) >= 8, items
     assert set(items) == {"117", "121"}, items
     added = [t for t in texts if t.startswith("ADDED:")]
     guards = [t for t in added if "not computed" in t]
     assert len(added) == 9, added
     assert len(guards) == 8, guards
+    assert len(ADDED_GUARD_CLAUSES) == len(guards), (ADDED_GUARD_CLAUSES, guards)
     assert all(t.endswith(("(item 117)", "(item 121)")) for t in added), added
 
 
@@ -8252,3 +8378,692 @@ def test_loop_limit_on_repo_data():
     for e in entries:
         item = e.split(" ", 1)[0]
         assert any(k[(item, a)] >= 4 for a in ("R1", "R2", "R3", "I1", "I2", "I3")), e
+
+
+# Item 148 (RI-007): a work item adopts a merged untracked commit with an `Adopts: <sha>` line in its
+# request.md (check_pipeline docstring ADOPTS, c1-c6). Fixtures T0-T16 (04 Files 2).
+def _adopt_repo(tmp_path, untracked=True):
+    """_history plus, when `untracked`, one untracked commit U (config/x.json): (repo, cutoff, U or None)."""
+    repo, cutoff = _history(tmp_path)
+    if not untracked:
+        return repo, cutoff, None
+    _write(repo, "config/x.json", '{"a": 1}\n')
+    return repo, cutoff, _commit(repo, "U untracked")
+
+
+def _adopt_line(repo, item, *lines):
+    """Append `lines` to work/<item>/request.md (after _item's 3 lines, so the first is line 4)."""
+    f = repo / "work" / item / "request.md"
+    f.write_text(f.read_text(encoding="utf-8") + "".join(line + "\n" for line in lines), encoding="utf-8")
+
+
+def _drop_line(repo, item, line):
+    f = repo / "work" / item / "request.md"
+    f.write_text(f.read_text(encoding="utf-8").replace(line + "\n", ""), encoding="utf-8")
+
+
+def _adopts(repo, cutoff):
+    """(code, UNTRACKED CHANGE line, ADOPTS line) of a check_pipeline run on `repo`."""
+    code, out = _run(repo, "check_pipeline.py", "--today", "2026-11-11", "--untracked-from", cutoff)
+    pick = lambda p: [l for l in out.splitlines() if l.startswith(p)]
+    untracked, adopt = pick("UNTRACKED CHANGE:"), pick("ADOPTS:")
+    assert len(untracked) == 1 and len(adopt) == 1, out
+    return code, untracked[0], adopt[0]
+
+
+def _note148(cutoff):
+    return f" (cutoff {cutoff[:7]} from --untracked-from)"
+
+
+def _entry148(sha, cutoff, suffix=""):
+    return f"UNTRACKED CHANGE: {sha[:7]} config/x.json{suffix}{WHY_053}{_note148(cutoff)}"
+
+
+def _pass07(repo, item, text="x\nA1 result: PASS (test)\n"):
+    _write(repo, f"work/{item}/07-audit-task.md", text)
+    return _commit(repo, f"{item} A1")
+
+
+@NO_GIT
+def test_adopt_t0_no_line_is_none(tmp_path):
+    """T0 (c6): no Adopts line anywhere -> `ADOPTS: none`, the UNTRACKED CHANGE entry unchanged, exit 1."""
+    repo, cutoff, u = _adopt_repo(tmp_path)
+    code, untracked, adopt = _adopts(repo, cutoff)
+    assert untracked == _entry148(u, cutoff)
+    assert adopt == "ADOPTS: none"
+    assert code == 1
+
+
+@NO_GIT
+def test_adopt_t1_open_item_keeps_entry_and_exit_1(tmp_path):
+    """T1 (c4, c5): X open (no 07), the line comes with X's first commit -> ADOPTED (X), exit 1 (M7)."""
+    repo, cutoff, u = _adopt_repo(tmp_path)
+    _item(repo, "151", ["01-research.md"], date="2026-11-11")
+    _adopt_line(repo, "151", f"Adopts: {u}")
+    _commit(repo, "151 R1 adopts U")
+    code, untracked, adopt = _adopts(repo, cutoff)
+    assert untracked == _entry148(u, cutoff, " ADOPTED (151)")
+    assert adopt == f"ADOPTS: 151 {u[:7]} ADOPTED"
+    assert code == 1
+
+
+@NO_GIT
+def test_adopt_t2_t3_cleared_only_at_last_a1_pass(tmp_path):
+    """T2 (c5): last A1 PASS -> CLEARED, entry removed, exit 0. T3: PASS then FAIL -> ADOPTED again."""
+    repo, cutoff, u = _adopt_repo(tmp_path)
+    _item(repo, "151", ALL[:6], date="2026-11-11")
+    _adopt_line(repo, "151", f"Adopts: {u}")
+    _commit(repo, "151 R1-I3 adopts U")
+    _pass07(repo, "151")
+    code, untracked, adopt = _adopts(repo, cutoff)
+    assert untracked == f"UNTRACKED CHANGE: none{_note148(cutoff)}"
+    assert adopt == f"ADOPTS: 151 {u[:7]} CLEARED"
+    assert code == 0
+    _pass07(repo, "151", "x\nA1 result: PASS (test)\nA1 result: FAIL (round 2)\n")
+    code, untracked, adopt = _adopts(repo, cutoff)
+    assert untracked == _entry148(u, cutoff, " ADOPTED (151)")
+    assert adopt == f"ADOPTS: 151 {u[:7]} ADOPTED"
+    assert code == 1
+
+
+@NO_GIT
+def test_adopt_t3b_07_without_a1_line_is_adopted(tmp_path):
+    """T3b (c5): a 07 with no `A1 result:` line is never PASS -> ADOPTED, entry stays."""
+    repo, cutoff, u = _adopt_repo(tmp_path)
+    _item(repo, "151", ALL[:6], date="2026-11-11")
+    _adopt_line(repo, "151", f"Adopts: {u}")
+    _commit(repo, "151 adopts U")
+    _pass07(repo, "151", "x\n")
+    code, untracked, adopt = _adopts(repo, cutoff)
+    assert untracked == _entry148(u, cutoff, " ADOPTED (151)")
+    assert adopt == f"ADOPTS: 151 {u[:7]} ADOPTED"
+    assert code == 1
+
+
+@NO_GIT
+def test_adopt_t4_short_and_uppercase_sha_bad_line(tmp_path):
+    """T4 (c1, RI-012): a 7-hex and a 40 UPPERCASE hex SHA are BAD_LINE with their line numbers; exit 1, the
+    entry unchanged."""
+    repo, cutoff, u = _adopt_repo(tmp_path)
+    _item(repo, "151", ["01-research.md"], date="2026-11-11")
+    _adopt_line(repo, "151", f"Adopts: {u[:7]}", f"Adopts: {u.upper()}")
+    _commit(repo, "151 bad lines")
+    code, untracked, adopt = _adopts(repo, cutoff)
+    assert untracked == _entry148(u, cutoff)
+    assert adopt == "ADOPTS: 151 line 4 REFUSED BAD_LINE; 151 line 5 REFUSED BAD_LINE"
+    assert code == 1
+
+
+@NO_GIT
+def test_adopt_t5_unknown_sha_not_a_unit(tmp_path):
+    """T5 (c2): an unknown 40-hex SHA -> NOT_A_UNIT; no entry, so exit 1 comes from REFUSED alone (M11)."""
+    repo, cutoff, _ = _adopt_repo(tmp_path, untracked=False)
+    unknown = ("0123456789abcdef" * 3)[:40]
+    _item(repo, "151", ["01-research.md"], date="2026-11-11")
+    _adopt_line(repo, "151", f"Adopts: {unknown}")
+    _commit(repo, "151 unknown")
+    code, untracked, adopt = _adopts(repo, cutoff)
+    assert untracked == f"UNTRACKED CHANGE: none{_note148(cutoff)}"
+    assert adopt == "ADOPTS: 151 0123456 REFUSED NOT_A_UNIT"
+    assert code == 1
+
+
+@NO_GIT
+def test_adopt_t6_second_parent_commit_not_a_unit(tmp_path):
+    """T6 (c2): the PR-side commit of a --no-ff merge is not a first-parent unit -> NOT_A_UNIT; the merge's
+    entry stays."""
+    repo, cutoff, _ = _adopt_repo(tmp_path, untracked=False)
+    _git(repo, "checkout", "-q", "-b", "side")
+    _write(repo, "config/x.json", '{"a": 1}\n')
+    side = _commit(repo, "side")
+    _git(repo, "checkout", "-q", "main")
+    _git(repo, "merge", "-q", "--no-ff", "--no-edit", "side")
+    merge = _commit_sha(repo)
+    _item(repo, "151", ["01-research.md"], date="2026-11-11")
+    _adopt_line(repo, "151", f"Adopts: {side}")
+    _commit(repo, "151 adopts side")
+    code, untracked, adopt = _adopts(repo, cutoff)
+    assert untracked == _entry148(merge, cutoff)
+    assert adopt == f"ADOPTS: 151 {side[:7]} REFUSED NOT_A_UNIT"
+    assert code == 1
+
+
+@NO_GIT
+def test_adopt_t6b_cutoff_sha_not_a_unit(tmp_path):
+    """T6b (c2): the cutoff commit itself is outside cutoff..HEAD -> NOT_A_UNIT."""
+    repo, cutoff, _ = _adopt_repo(tmp_path, untracked=False)
+    _item(repo, "151", ["01-research.md"], date="2026-11-11")
+    _adopt_line(repo, "151", f"Adopts: {cutoff}")
+    _commit(repo, "151 adopts cutoff")
+    code, untracked, adopt = _adopts(repo, cutoff)
+    assert adopt == f"ADOPTS: 151 {cutoff[:7]} REFUSED NOT_A_UNIT"
+    assert code == 1
+
+
+@NO_GIT
+def test_adopt_t7_covered_unit_not_untracked(tmp_path):
+    """T7 (c3): a unit an open item's step file covers is no entry -> NOT_UNTRACKED."""
+    repo, cutoff, _ = _adopt_repo(tmp_path, untracked=False)
+    _item(repo, "151", ["01-research.md"], date="2026-11-11")
+    _write(repo, "config/x.json", '{"a": 1}\n')
+    covered = _commit(repo, "151 R1 + config")
+    _adopt_line(repo, "151", f"Adopts: {covered}")
+    _commit(repo, "151 adopts its own commit")
+    code, untracked, adopt = _adopts(repo, cutoff)
+    assert untracked == f"UNTRACKED CHANGE: none{_note148(cutoff)}"
+    assert adopt == f"ADOPTS: 151 {covered[:7]} REFUSED NOT_UNTRACKED"
+    assert code == 1
+
+
+@NO_GIT
+def test_adopt_t7b_failed_diff_tree_not_untracked(tmp_path, monkeypatch):
+    """T7b (c3): a unit whose diff-tree failed (files None) has no file list to judge -> NOT_UNTRACKED; its
+    `(git diff-tree failed)` entry stays."""
+    cp = _cp()
+    repo, cutoff, _ = _adopt_repo(tmp_path, untracked=False)
+    sha = "ab" * 20
+    _item(repo, "151", ["01-research.md"], date="2026-11-11")
+    _adopt_line(repo, "151", f"Adopts: {sha}")
+    _commit(repo, "151 adopts")
+    monkeypatch.chdir(repo)
+    text, failed, adopt = cp.untracked_changes(cutoff, walked=([(sha, None)], None, None))
+    assert text == f"abababa (git diff-tree failed){WHY_053}{_note148(cutoff)}"
+    assert failed is True
+    assert adopt == ("151 abababa REFUSED NOT_UNTRACKED", True)
+
+
+@NO_GIT
+def test_adopt_t8_non_code_unit_not_untracked(tmp_path):
+    """T8 (c3): a unit touching only README.md is no entry -> NOT_UNTRACKED."""
+    repo, cutoff, _ = _adopt_repo(tmp_path, untracked=False)
+    _write(repo, "README.md")
+    readme = _commit(repo, "readme")
+    _item(repo, "151", ["01-research.md"], date="2026-11-11")
+    _adopt_line(repo, "151", f"Adopts: {readme}")
+    _commit(repo, "151 adopts readme")
+    code, untracked, adopt = _adopts(repo, cutoff)
+    assert untracked == f"UNTRACKED CHANGE: none{_note148(cutoff)}"
+    assert adopt == f"ADOPTS: 151 {readme[:7]} REFUSED NOT_UNTRACKED"
+    assert code == 1
+
+
+@NO_GIT
+def test_adopt_t9_added_after_close(tmp_path):
+    """T9 (c4): leg 1, the line is added after X's A1 PASS -> ADDED_AFTER_CLOSE, entry stays. Leg 2, added
+    while open, removed, re-added after PASS -> ADDED_AFTER_CLOSE: the last adding unit decides (M9)."""
+    (tmp_path / "leg1").mkdir()
+    (tmp_path / "leg2").mkdir()
+    repo, cutoff, u = _adopt_repo(tmp_path / "leg1")
+    _item(repo, "151", ALL[:6], date="2026-11-11")
+    _commit(repo, "151 R1-I3")
+    _pass07(repo, "151")
+    _adopt_line(repo, "151", f"Adopts: {u}")
+    _commit(repo, "151 adopts after PASS")
+    code, untracked, adopt = _adopts(repo, cutoff)
+    assert untracked == _entry148(u, cutoff)
+    assert adopt == f"ADOPTS: 151 {u[:7]} REFUSED ADDED_AFTER_CLOSE"
+    assert code == 1
+    repo, cutoff, u = _adopt_repo(tmp_path / "leg2")
+    _item(repo, "151", ALL[:6], date="2026-11-11")
+    _adopt_line(repo, "151", f"Adopts: {u}")
+    _commit(repo, "151 adopts while open")
+    _drop_line(repo, "151", f"Adopts: {u}")
+    _commit(repo, "151 drops the line")
+    _pass07(repo, "151")
+    _adopt_line(repo, "151", f"Adopts: {u}")
+    _commit(repo, "151 re-adds after PASS")
+    code, untracked, adopt = _adopts(repo, cutoff)
+    assert untracked == _entry148(u, cutoff)
+    assert adopt == f"ADOPTS: 151 {u[:7]} REFUSED ADDED_AFTER_CLOSE"
+    assert code == 1
+
+
+@NO_GIT
+def test_adopt_t10_legacy_item_added_after_close(tmp_path):
+    """T10 (c4): a LEGACY item (005) is never open -> ADDED_AFTER_CLOSE, entry stays."""
+    repo, cutoff, u = _adopt_repo(tmp_path)
+    _item(repo, "005", [], date="2026-11-11")
+    _adopt_line(repo, "005", f"Adopts: {u}")
+    _commit(repo, "005 adopts")
+    code, untracked, adopt = _adopts(repo, cutoff)
+    assert untracked == _entry148(u, cutoff)
+    assert adopt == f"ADOPTS: 005 {u[:7]} REFUSED ADDED_AFTER_CLOSE"
+    assert code == 1
+
+
+@NO_GIT
+def test_adopt_t11_uncommitted_line_is_not_read(tmp_path):
+    """T11 (c1): HEAD only; a line in the working tree alone adopts nothing (M6)."""
+    repo, cutoff, u = _adopt_repo(tmp_path)
+    _item(repo, "151", ["01-research.md"], date="2026-11-11")
+    _commit(repo, "151 R1")
+    _adopt_line(repo, "151", f"Adopts: {u}")
+    code, untracked, adopt = _adopts(repo, cutoff)
+    assert untracked == _entry148(u, cutoff)
+    assert adopt == "ADOPTS: none"
+
+
+@NO_GIT
+def test_adopt_t12_fenced_indented_lowercase_ignored(tmp_path):
+    """T12 (c1, RI-012): fenced, commented, indented and lowercase lines are not Adopts lines (M13); trailing
+    text after the SHA is BAD_LINE."""
+    repo, cutoff, u = _adopt_repo(tmp_path)
+    _item(repo, "151", ["01-research.md"], date="2026-11-11")
+    _adopt_line(repo, "151", "```", f"Adopts: {u}", "```", f"<!-- Adopts: {u} -->", f" Adopts: {u}",
+                f"adopts: {u}")
+    _commit(repo, "151 ignored lines")
+    code, untracked, adopt = _adopts(repo, cutoff)
+    assert untracked == _entry148(u, cutoff)
+    assert adopt == "ADOPTS: none"
+    _adopt_line(repo, "151", f"Adopts: {u} extra")
+    _commit(repo, "151 trailing text")
+    code, untracked, adopt = _adopts(repo, cutoff)
+    assert untracked == _entry148(u, cutoff)
+    assert adopt == "ADOPTS: 151 line 10 REFUSED BAD_LINE"
+    assert code == 1
+
+
+@NO_GIT
+def test_adopt_t13_shallow_never_cleared(tmp_path, monkeypatch):
+    """T13 (c6, RI-014): a shallow boundary inside the walk -> ADOPTS not checked with UNTRACKED CHANGE's
+    reason, never CLEARED (M8); the full clone clears. Leg 2 (in-process): a boundary below the cutoff."""
+    repo, cutoff, u = _adopt_repo(tmp_path)
+    _item(repo, "151", ALL[:6], date="2026-11-11")
+    _adopt_line(repo, "151", f"Adopts: {u}")
+    open_sha = _commit(repo, "151 adopts U")
+    _git(repo, "checkout", "-q", "-b", "side", cutoff)          # 079 graph (a): the cutoff stays reachable via D
+    _write(repo, "notes/d.md")
+    _commit(repo, "D")
+    _git(repo, "checkout", "-q", "main")
+    _git(repo, "merge", "-q", "--no-ff", "--no-edit", "side")
+    _pass07(repo, "151")
+    _shallow(repo, open_sha)
+    code, untracked, adopt = _adopts(repo, cutoff)
+    assert untracked == _shallow_text(open_sha, cutoff)
+    assert adopt == (f"ADOPTS: not checked (shallow boundary {open_sha[:7]}; run git fetch --unshallow)"
+                     f"{_note148(cutoff)}")
+    assert code == 0
+    _unshallow(repo)                                            # control: the full clone clears
+    code, untracked, adopt = _adopts(repo, cutoff)
+    assert adopt == f"ADOPTS: 151 {u[:7]} CLEARED"
+    assert untracked == f"UNTRACKED CHANGE: none{_note148(cutoff)}"
+    cp = _cp()
+    monkeypatch.chdir(repo)
+    units, error, _ = cp._walk(cutoff)
+    assert error is None
+    below = "c" * 40
+    want = (f"not checked (shallow boundary ccccccc below the cutoff; 1 unconfirmed entries; run git fetch "
+            f"--unshallow){_note148(cutoff)}")
+    assert cp.untracked_changes(cutoff, walked=(units, None, below)) == (want, False, (want, False))
+
+
+def test_adopt_t13b_no_git(tmp_path):
+    """T13b (c6): outside git ADOPTS says not checked (no git), never none."""
+    _item(tmp_path, "151", ["01-research.md"], logged=False)
+    code, out = _run(tmp_path, "check_pipeline.py", "--today", "2026-11-11")
+    assert "ADOPTS: not checked (no git)" in out.splitlines(), out
+
+
+@NO_GIT
+def test_adopt_t14_fix_merged_as_merge_commit_self_covers(tmp_path):
+    """T14 (c4, S-A3): X's request (Adopts line), steps and 07 PASS on a fix branch merged --no-ff into main:
+    the merge unit adds the line with X absent at its first parent -> CLEARED, UNTRACKED CHANGE none."""
+    repo, cutoff, u = _adopt_repo(tmp_path)
+    _git(repo, "checkout", "-q", "-b", "fix")
+    _item(repo, "151", ALL[:6], date="2026-11-11")
+    _adopt_line(repo, "151", f"Adopts: {u}")
+    _commit(repo, "151 R1-I3 adopts U")
+    _pass07(repo, "151")
+    _git(repo, "checkout", "-q", "main")
+    _git(repo, "merge", "-q", "--no-ff", "--no-edit", "fix")
+    code, untracked, adopt = _adopts(repo, cutoff)
+    assert untracked == f"UNTRACKED CHANGE: none{_note148(cutoff)}"
+    assert adopt == f"ADOPTS: 151 {u[:7]} CLEARED"
+    assert code == 0
+
+
+@NO_GIT
+def test_adopt_t15_any_passing_adopter_clears(tmp_path):
+    """T15 (c5): two valid adopters, one open and one with last A1 PASS -> the SHA clears (M12)."""
+    repo, cutoff, u = _adopt_repo(tmp_path)
+    _item(repo, "151", ["01-research.md"], date="2026-11-11")
+    _adopt_line(repo, "151", f"Adopts: {u}")
+    _item(repo, "152", ALL[:6], date="2026-11-11")
+    _adopt_line(repo, "152", f"Adopts: {u}", f"Adopts: {u}")
+    _commit(repo, "151 and 152 adopt U")
+    _pass07(repo, "152")
+    code, untracked, adopt = _adopts(repo, cutoff)
+    assert untracked == f"UNTRACKED CHANGE: none{_note148(cutoff)}"
+    assert adopt == f"ADOPTS: 151 {u[:7]} ADOPTED; 152 {u[:7]} CLEARED"
+    assert code == 0
+
+
+@NO_GIT
+def test_adopt_t16_git_grep_or_show_failure_not_checked(tmp_path, monkeypatch):
+    """T16 (c6, RI-002): git grep exit 2 is never no-match (M10): not checked, exit 1, no entry dropped. Leg 2:
+    a failed git show of a candidate request.md at HEAD is handled the same way."""
+    cp = _cp()
+    repo, cutoff, u = _adopt_repo(tmp_path)
+    _item(repo, "151", ALL[:6], date="2026-11-11")
+    _adopt_line(repo, "151", f"Adopts: {u}")
+    _commit(repo, "151 adopts U")
+    _pass07(repo, "151")
+    monkeypatch.chdir(repo)
+    assert cp.untracked_changes(cutoff)[:2] == (f"none{_note148(cutoff)}", False)     # control: cleared
+    entry = f"{u[:7]} config/x.json{WHY_053}{_note148(cutoff)}"
+    grep = ("grep", "-l", "-e", "^Adopts:", "HEAD", "--", "work/*/request.md")
+    _patched_git(monkeypatch, cp, {grep: ("", 2)})
+    assert cp.untracked_changes(cutoff) == (entry, True, ("not checked (git grep failed (exit 2))", True))
+    monkeypatch.undo()
+    monkeypatch.chdir(repo)
+    _patched_git(monkeypatch, cp, {("show", "HEAD:work/151/request.md"): ("", 128)})
+    assert cp.untracked_changes(cutoff) == (
+        entry, True, ("not checked (git show HEAD:work/151/request.md failed (exit 128))", True))
+
+
+# Item 148 round 2 (04 R2-C1, R2-C2): c4/c5 edges and failed or signal-killed git reads.
+@NO_GIT
+def test_adopt_k_g1_request_edit_after_close_keeps_cleared(tmp_path):
+    """k-G1 (c4 "last unit that added it"): a later request.md edit after A1 PASS that leaves the Adopts line
+    as it was is not an adding unit, so the adoption stays CLEARED (a33, a36, ao2)."""
+    repo, cutoff, u = _adopt_repo(tmp_path)
+    _item(repo, "151", ALL[:6], date="2026-11-11")
+    _adopt_line(repo, "151", f"Adopts: {u}")
+    _commit(repo, "151 adopts U")
+    _pass07(repo, "151")
+    _adopt_line(repo, "151", "Waived: none (later edit)")
+    _commit(repo, "151 request edit after A1 PASS")
+    code, untracked, adopt = _adopts(repo, cutoff)
+    assert untracked == f"UNTRACKED CHANGE: none{_note148(cutoff)}"
+    assert adopt == f"ADOPTS: 151 {u[:7]} CLEARED"
+    assert code == 0
+
+
+@NO_GIT
+def test_adopt_k_g2_no_adding_unit_refused(tmp_path, monkeypatch):
+    """k-G2 (c4 "no such unit -> ADDED_AFTER_CLOSE"): the only unit that touches request.md has no file list
+    (diff-tree failed), so no adding unit is found and the adoption is refused (a39; a28, a29 crash)."""
+    cp = _cp()
+    repo, cutoff, u = _adopt_repo(tmp_path)
+    _item(repo, "151", ["01-research.md"], date="2026-11-11")
+    _adopt_line(repo, "151", f"Adopts: {u}")
+    k = _commit(repo, "151 adopts U")
+    monkeypatch.chdir(repo)
+    note = _note148(cutoff)
+    got = cp.untracked_changes(cutoff, walked=([(u, ["config/x.json"]), (k, None)], None, None))
+    assert got == (f"{u[:7]} config/x.json; {k[:7]} (git diff-tree failed){WHY_053}{note}", True,
+                   (f"151 {u[:7]} REFUSED ADDED_AFTER_CLOSE", True))
+
+
+@NO_GIT
+def test_adopt_k_g3_last_a1_word_not_pass(tmp_path):
+    """k-G3 (c5): a last A1 word that is neither PASS nor FAIL never clears (M5); the PASS test is
+    case-insensitive, so a lowercase `pass` clears (M14)."""
+    repo, cutoff, u = _adopt_repo(tmp_path)
+    _item(repo, "151", ALL[:6], date="2026-11-11")
+    _adopt_line(repo, "151", f"Adopts: {u}")
+    _commit(repo, "151 adopts U")
+    _pass07(repo, "151", "x\nA1 result: BLOCKED (x)\n")
+    code, untracked, adopt = _adopts(repo, cutoff)
+    assert untracked == _entry148(u, cutoff, " ADOPTED (151)")
+    assert adopt == f"ADOPTS: 151 {u[:7]} ADOPTED"
+    assert code == 1
+    _pass07(repo, "151", "x\nA1 result: pass (x)\n")           # leg 2: exit not asserted (classify, outside 148)
+    code, untracked, adopt = _adopts(repo, cutoff)
+    assert untracked == f"UNTRACKED CHANGE: none{_note148(cutoff)}"
+    assert adopt == f"ADOPTS: 151 {u[:7]} CLEARED"
+
+
+@NO_GIT
+def test_adopt_k_g4_unit_closing_its_item_is_covered(tmp_path):
+    """k-G4 (c3, read at sha^1): one commit adds code plus all of 151's step files, its 07 PASS included; 151 is
+    open (absent) at its parent, so the unit is covered and an adoption of it is NOT_UNTRACKED (ao4)."""
+    repo, cutoff, _ = _adopt_repo(tmp_path, untracked=False)
+    _item(repo, "151", ALL, date="2026-11-11")
+    _write(repo, "config/x.json", '{"a": 1}\n')
+    s = _commit(repo, "151 whole item and code in one commit")
+    _item(repo, "152", ["01-research.md"], date="2026-11-11")
+    _adopt_line(repo, "152", f"Adopts: {s}")
+    _commit(repo, "152 adopts s")
+    code, untracked, adopt = _adopts(repo, cutoff)
+    assert untracked == f"UNTRACKED CHANGE: none{_note148(cutoff)}"
+    assert adopt == f"ADOPTS: 152 {s[:7]} REFUSED NOT_UNTRACKED"
+    assert code == 1
+
+
+@NO_GIT
+def test_adopt_k_n1_head_request_read_failed_not_checked(tmp_path, monkeypatch):
+    """k-N1 (step 2, RI-002): a HEAD request.md read that returns None or a signal exit (-9) is not checked,
+    never none (a08 crash, a13)."""
+    cp = _cp()
+    repo, cutoff, u = _adopt_repo(tmp_path)
+    _item(repo, "151", ALL[:6], date="2026-11-11")
+    _adopt_line(repo, "151", f"Adopts: {u}")
+    _commit(repo, "151 adopts U")
+    _pass07(repo, "151")
+    monkeypatch.chdir(repo)
+    note = _note148(cutoff)
+    assert cp.untracked_changes(cutoff) == (f"none{note}", False, (f"151 {u[:7]} CLEARED", False))  # control
+    entry = f"{u[:7]} config/x.json{WHY_053}{note}"
+    key = ("show", "HEAD:work/151/request.md")
+    for value, shown in ((None, "none"), (("", -9), "-9")):
+        monkeypatch.undo()
+        monkeypatch.chdir(repo)
+        _patched_git(monkeypatch, cp, {key: value})
+        assert cp.untracked_changes(cutoff) == (
+            entry, True, (f"not checked (git show HEAD:work/151/request.md failed (exit {shown}))", True)), shown
+
+
+@NO_GIT
+def test_adopt_k_n2_unreadable_07_never_clears(tmp_path, monkeypatch):
+    """k-N2 (c5, RI-002): a 07 read that returns None, or a non-zero exit (-9, 128) with PASS text on stdout,
+    gives no verdict, so the adoption stays ADOPTED (a46, a45, a48, a50, a51)."""
+    cp = _cp()
+    repo, cutoff, u = _adopt_repo(tmp_path)
+    _item(repo, "151", ALL[:6], date="2026-11-11")
+    _adopt_line(repo, "151", f"Adopts: {u}")
+    _commit(repo, "151 adopts U")
+    _pass07(repo, "151")
+    monkeypatch.chdir(repo)
+    note = _note148(cutoff)
+    assert cp.untracked_changes(cutoff) == (f"none{note}", False, (f"151 {u[:7]} CLEARED", False))  # control
+    adopted = f"{u[:7]} config/x.json ADOPTED (151){WHY_053}{note}"
+    key = ("show", "HEAD:work/151/07-audit-task.md")
+    for value in (None, ("x\nA1 result: PASS (test)\n", -9), ("x\nA1 result: PASS (test)\n", 128)):
+        monkeypatch.undo()
+        monkeypatch.chdir(repo)
+        _patched_git(monkeypatch, cp, {key: value})
+        assert cp.untracked_changes(cutoff) == (adopted, True, (f"151 {u[:7]} ADOPTED", False)), value
+
+
+@NO_GIT
+def test_adopt_k_n3_grep_exit_1_output_ignored(tmp_path, monkeypatch):
+    """k-N3 (step 1): git grep exit 1 means no candidates, whatever stdout holds (a05)."""
+    cp = _cp()
+    repo, cutoff, u = _adopt_repo(tmp_path)
+    _item(repo, "151", ALL[:6], date="2026-11-11")
+    _adopt_line(repo, "151", f"Adopts: {u}")
+    _commit(repo, "151 adopts U")
+    _pass07(repo, "151")
+    monkeypatch.chdir(repo)
+    note = _note148(cutoff)
+    assert cp.untracked_changes(cutoff) == (f"none{note}", False, (f"151 {u[:7]} CLEARED", False))  # control
+    grep = ("grep", "-l", "-e", "^Adopts:", "HEAD", "--", "work/*/request.md")
+    _patched_git(monkeypatch, cp, {grep: ("HEAD:work/151/request.md\n", 1)})
+    assert cp.untracked_changes(cutoff) == (f"{u[:7]} config/x.json{WHY_053}{note}", True, ("none", False))
+
+
+@NO_GIT
+def test_adopt_k_n4_c4_reads_only_request_md_units(tmp_path, monkeypatch):
+    """k-N4 (c4, both conjuncts): only units whose file list holds request.md are read, and an adding unit
+    must have the SHA at c and not at c^1; a failed read elsewhere changes nothing (a31 leg a, a34 leg b)."""
+    cp = _cp()
+    repo, cutoff, u = _adopt_repo(tmp_path)
+    _item(repo, "151", ALL[:6], date="2026-11-11")
+    _adopt_line(repo, "151", f"Adopts: {u}")
+    _commit(repo, "151 adopts U")
+    _pass07(repo, "151")
+    monkeypatch.chdir(repo)
+    note = _note148(cutoff)
+    _adopt_line(repo, "151", "Waived: none (later edit)")
+    b = _commit(repo, "151 request edit after A1 PASS")
+    _write(repo, "README.md")
+    q = _commit(repo, "README only")
+    control = (f"none{note}", False, (f"151 {u[:7]} CLEARED", False))
+    assert cp.untracked_changes(cutoff) == control
+    units = cp._walk(cutoff)[0]
+    assert b in dict(units) and q in dict(units), units
+    path = "work/151/request.md"
+    for table in ({("show", f"{q}^1:{path}"): ("", -9)},
+                  {("show", f"{b}:{path}"): ("", -9), ("show", f"{b}^1:{path}"): ("", -9)}):
+        monkeypatch.undo()
+        monkeypatch.chdir(repo)
+        _patched_git(monkeypatch, cp, table)
+        assert cp.untracked_changes(cutoff) == control, table
+
+
+def test_adopt_rule_in_docstring():
+    """Item 148 (c1-c6): the ADOPT_LINE pattern text is in the module docstring, word for word."""
+    cp = _cp()
+    assert cp.ADOPT_LINE.pattern in cp.__doc__
+    assert "ADOPTS          (item 148, RI-007)" in cp.__doc__
+
+
+def test_claude_md_names_code_paths():
+    """Item 148 (map step 5, C1-C5): root CLAUDE.md has exactly one column-0 `Code paths:` line outside fences
+    and comments whose backticked tokens are CODE_PATHS in order; under 200 lines; no HTML comment (RI-017)."""
+    cp = _cp()
+    text = (REPO / "CLAUDE.md").read_text(encoding="utf-8")
+    rows, open_at_end = cp._md_lines(text)
+    assert not open_at_end
+    hits = [line for line, state in rows if state == "out" and line.startswith("Code paths:")]
+    assert len(hits) == 1, hits
+    assert re.fullmatch(r"Code paths: `[^`]+`(, `[^`]+`)*", hits[0]), hits[0]
+    assert tuple(re.findall(r"`([^`]+)`", hits[0])) == cp.CODE_PATHS
+    assert len(text.splitlines()) < 200
+    assert "<!--" not in text
+
+
+# Item 142 (RI-017): _md_lines reads HTML comments as GitHub does (03 Decision 2 R-a to R-g, 04 C1-C5).
+# Delimiters are escaped so no line here holds a literal comment opener.
+_O, _C = "\x3c!--", "--\x3e"
+_V = "Verdict: PASS (round 1)"
+_F = "```"
+
+
+def _same(text):
+    """Every text.splitlines() line as an "out" row (the fixture's text is unchanged)."""
+    return [(line, "out") for line in text.splitlines()]
+
+
+def _states(text, *states):
+    """text.splitlines() lines paired with the given states, in order."""
+    lines = text.splitlines()
+    assert len(lines) == len(states)
+    return list(zip(lines, states))
+
+
+def _out(*rows):
+    return [(r, "out") for r in rows]
+
+
+_F1 = (f"# 06\nProse `{_O}` here.\nVerdict: PASS (round 1; earlier rounds: none)\nSent back to: none\n"
+       f"Suite: 1 passed in 0.01s\nMore `{_C}` prose.\n")
+_T = {
+    "F1 reconstructed (138/06 L190)": _F1,
+    "F2": f"``x`` {_O} y\n{_V}\nz {_C}\n",
+    "F3": f"`` {_O} `` b\n{_V}\n{_C}\n",
+    "F4": f"a ` {_O} b\n{_V}\nc {_C}\n",
+    "F5": f"see {_O} x\n\n{_V}\ny {_C}\n",
+    "F6": f"{_F}\n{_O}\n{_F}\n{_V}\n{_C}\n",
+    "F7": f"a `x\n{_O}\n{_V}\n{_C} `y`\n",
+    "F8": f"{_O} a\nx `{_C}` y\n{_V}\n",
+    "F9": f"{_O} x\n{_V}\n",
+    "F10": f"`{_O}` and {_O} x {_C} and {_O} y {_C} z\n",
+    "F11": f"{_O}\na\n{_C}\nAdopts: " + "0" * 40 + "\n",
+    "F12": f"{_O}>\n{_V}\n{_C}\n",
+    "F13": f"a {_O} b\n## H\nc {_C}\n",
+    "F14": f"a {_O} b\n{_F}\nc {_C}\n{_F}\n",
+    "F15": f"    {_O} x {_C}\n",
+    "F16": f"x `a\nb {_O} c` d {_C}\n",
+    "F17": f"a {_O} b\n{_O} c {_C}\nd {_C}\n",
+    "F18": f"   {_O} x\n\nz\n",
+    "F19": f"    {_O} x\n\nz\n",
+    "F20": f"a {_O} b\nc {_O} d # e {_C}\n",
+    "F21": f"a {_O} b\n##\nc {_C}\n",
+    "F22": f"a {_O} b\n#\tH\nc {_C}\n",
+    "F23": f"a {_O} b\n#x\n####### y\n    # z\nc {_C}\n",
+    "F24": f"x {_F}\ny\n",
+    "F25": f"   {_F}\n{_O} x\n   {_F}\nz\n",
+    "F26": f"## a {_O} b\nc {_C}\n",
+    "F27": f"a {_O}> b {_C}\n",
+    "F28": f"a # b {_O} c\nd {_C}\n",
+    "F29": f"{_F}\n{_F}py\na {_F}\n{_F}\n",
+    "F30": "````\n```\n````\n",
+    "F31": f"`` x ` {_O} y `` {_C}\n",
+    "F32": f"` x `` {_O} y ` {_C}\n",
+    "F33": f"a {_O} b\nc\n",
+    "F34": f"{_F}a`\n{_O} x\n",
+    "F35": f"~~~a`\n{_O} x\n~~~\n",
+    "F36": f"{_O} a --!>\nb\n",
+    "F37": f"a {_O}> b\nc\n",
+    "F38": f"- {_O} a\nb {_C}\n",
+    "F39": "a\x0cb\nc\n",
+    "F40": f"﻿{_O} x\ny\n",
+}
+_E = {   # 04 T1 expected rows; open_at_end is False for every fixture
+    "F1 reconstructed (138/06 L190)": _same(_T["F1 reconstructed (138/06 L190)"]),
+    "F2": _out("``x`` ", "", ""),
+    "F3": _same(_T["F3"]),
+    "F4": _out("a ` ", "", ""),
+    "F5": _same(_T["F5"]),
+    "F6": _states(_T["F6"], "mark", "in", "mark", "out", "out"),
+    "F7": _out("a `x", "", "", " `y`"),
+    "F8": _out("", "` y", _V),
+    "F9": _out("", ""),
+    "F10": _out(f"`{_O}` and  and  z"),
+    "F11": _out("", "", "", "Adopts: " + "0" * 40),
+    "F12": _out("", _V, _C),
+    "F13": _same(_T["F13"]),
+    "F14": _states(_T["F14"], "out", "mark", "in", "mark"),
+    "F15": _out("    "),
+    "F16": _out("x `a", "b "),
+    "F17": _out(f"a {_O} b", "", f"d {_C}"),
+    "F18": _out("   ", "", ""),
+    "F19": _same(_T["F19"]),
+    "F20": _out("a ", ""),
+    "F21": _same(_T["F21"]),
+    "F22": _same(_T["F22"]),
+    "F23": _out("a ", "", "", "", ""),
+    "F24": _same(_T["F24"]),
+    "F25": _states(_T["F25"], "mark", "in", "mark", "out"),
+    "F26": _same(_T["F26"]),
+    "F27": _out("a "),
+    "F28": _out("a # b ", ""),
+    "F29": _states(_T["F29"], "mark", "in", "in", "mark"),
+    "F30": _states(_T["F30"], "mark", "in", "mark"),
+    "F31": _same(_T["F31"]),
+    "F32": _same(_T["F32"]),
+    "F33": _same(_T["F33"]),
+    "F34": _out(f"{_F}a`", ""),
+    "F35": _states(_T["F35"], "mark", "in", "mark"),
+    "F36": _out("", ""),
+    "F37": _same(_T["F37"]),
+    "F38": _out("- ", ""),
+    "F39": _out("a", "b", "c"),
+    "F40": _same(_T["F40"]),
+}
+MD_FIXTURES = {k: (_T[k], _E[k]) for k in _T}
+
+
+@pytest.mark.parametrize("text,rows", MD_FIXTURES.values(), ids=MD_FIXTURES.keys())
+def test_md_lines_comment_rules(text, rows):
+    assert _cp()._md_lines(text) == (rows, False)
+
+
+def test_md_lines_readers_on_f1_f11():
+    cp = _cp()
+    f1 = MD_FIXTURES["F1 reconstructed (138/06 L190)"][0]
+    assert cp._i3_verdict_text(f1) == ("PASS", "none")
+    assert cp._suite_lines(f1) == ["1 passed in 0.01s"]
+    assert cp._adopt_rows(MD_FIXTURES["F11"][0]) == [(4, "0" * 40)]

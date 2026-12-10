@@ -14,3 +14,6 @@ Guardrail: g3 fixture row that only adds ids -> `IDS CHANGED (-0 +1)`; BASE ids 
 RI-016 (near misses, not counted).
 ## Done looks like
 Tests for all four pass; a1m killed; a row hitting the memory cap is ERROR, not KILLED.
+
+## Run asked (person, 2026-12-08)
+Person asked to run 140-145 (thread "Covered-call daily audit", 2026-12-08 02:42 UTC). Under the 2026-12-04 rule (max 3/day): 140, 141, 142 in the 2026-12-08 run (after 148); 143, 144, 145 in the 2026-12-09 run. 143 still needs the person's OK on its rule text before I2.

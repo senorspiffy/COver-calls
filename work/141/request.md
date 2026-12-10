@@ -14,3 +14,6 @@ Guardrail: i2/i3/a1 agent texts require `-B -X pycache_prefix=<dir>` on every `-
 RI-015 (near misses, not counted).
 ## Done looks like
 Tests pass; a mutants.py run leaves no new .pyc under scripts/.
+
+## Run asked (person, 2026-12-08)
+Person asked to run 140-145 (thread "Covered-call daily audit", 2026-12-08 02:42 UTC). Under the 2026-12-04 rule (max 3/day): 140, 141, 142 in the 2026-12-08 run (after 148); 143, 144, 145 in the 2026-12-09 run. 143 still needs the person's OK on its rule text before I2.

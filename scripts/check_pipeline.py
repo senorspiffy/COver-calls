@@ -309,6 +309,38 @@ From LOG_CHECK_FROM on, a log line not in its format is INCOMPLETE, and
                   Item 064: a .py file under work/<ID>/ (any depth, WORK_CODE) is code too, so a
                   diagnostic is committed together with an open item's step file. diff-tree lists
                   deleted paths too, so deleting or moving such a file is a code change as well.
+  ADOPTS          (item 148, RI-007) a work item adopts a commit that is already merged with no item,
+                  so its UNTRACKED CHANGE entry clears once that item is complete, and not before.
+                  (c1) `Adopts: <sha>` is a line of work/<ID>/request.md read from HEAD (`git grep -l
+                  HEAD`, then `git show HEAD:<path>`), never from the working tree. It counts only as a
+                  column-0 line outside code fences and HTML comments (_md_lines) that fullmatches
+                  ADOPT_LINE `Adopts: ([0-9a-f]{40})[ \\t]*`. Any other column-0 line starting `Adopts:`
+                  is `<ID> line <n> REFUSED BAD_LINE` (n = the 1-based line of request.md; _md_lines keeps
+                  one row per line, item 142). An item may have several Adopts lines; a SHA repeated
+                  in one item counts once. (c2) The SHA must be a _walk unit, i.e. on HEAD's first-parent
+                  chain after UNTRACKED_FROM, else REFUSED NOT_A_UNIT (unknown SHAs, a merge's
+                  second-parent commit, the cutoff itself and commits before it). (c3) Without adoption
+                  the unit must be an UNTRACKED CHANGE entry (diff-tree known, code files, no open item's
+                  step file), else REFUSED NOT_UNTRACKED. (c4) Take the last unit c whose file list holds
+                  work/<ID>/request.md and in which the set of valid Adopts SHAs of that file (at c
+                  against c^1; a failed show is an empty set) changed to include this SHA; _open_at(c^1,
+                  ID) must be True, else REFUSED ADDED_AFTER_CLOSE (also when no such unit exists, e.g.
+                  the line came in at or before the cutoff; LEGACY and PRE_A1_LINE items always land
+                  here). (c5) A valid adoption is CLEARED when the item's 07 at HEAD has an `A1 result:`
+                  line (_a1_results) and the last one is PASS; the entry is then removed from UNTRACKED
+                  CHANGE. Otherwise (no 07, no A1 line, last FAIL, unreadable 07) it is ADOPTED: the entry
+                  stays with ` ADOPTED (<ID>[, <ID>])` appended and exit 1 holds. A SHA clears when any
+                  of its valid adopters is CLEARED. (c6) The line is `ADOPTS: none` or `ADOPTS: <ID>
+                  <sha7> ADOPTED|CLEARED|REFUSED <CODE>; ...` (BAD_LINE: `<ID> line <n> REFUSED
+                  BAD_LINE`), ordered by item ID, then line. Any REFUSED entry, or a failed git grep
+                  (exit 2 or more; exit 1 is no match) or git show of a request.md at HEAD, gives exit 1;
+                  a failed grep or show prints `not checked (git grep failed (exit <n>))` and clears
+                  nothing. When _walk gives an error or a shallow boundary below the cutoff the line is
+                  `not checked (<UNTRACKED CHANGE's reason>)`, never CLEARED, and the exit code is
+                  unchanged by ADOPTS; without git `not checked (no git)`. Limits: only 40-hex SHA-1 names
+                  (a SHA-256 repo gives BAD_LINE); squash or rebase merges still drop the self-cover and
+                  the cutoff (gap c); a unit whose diff-tree failed is not read for c4. Adoption clears
+                  the process line only; it is not an approval of the adopted change.
   RESEARCH CODE   (item 062, RI-007) a RESEARCH ONLY item whose unit changes RESEARCH_CODE_PATHS
                   (ccbot/, config/, scripts/, tests/) with no I1-I3. A unit is one HEAD commit after
                   the cutoff (as 053, against its first parent) or one open branch as a whole. On
@@ -355,9 +387,8 @@ From LOG_CHECK_FROM on, a log line not in its format is INCOMPLETE, and
                   both; (r) RESEARCH ONLY items are 062's and are skipped here; (s) uncommitted trigger
                   edits are not seen; (t) tests/test_real_data_field.py keeps TRIGGER in step with
                   realtest's imports and only literal `"config" / "<name>"` paths. Fences (item 077):
-                  fences inside list items or blockquotes are read line by line; comments are dropped
-                  before fences are tracked, so a `<!--` inside a fence with no `-->` on its line hides
-                  text to the next `-->`.
+                  fences inside list items or blockquotes are read line by line; fences are tracked
+                  before comments (item 142, _md_lines R-b).
   UNCOMMITTED STEP (item 077, RI-010, exit 1) a step file 01-06 in the working tree that is not in
                   `git ls-tree -r HEAD -- work/` and has no `| <agent> | <ID> |` log line, for every
                   item number: a step whose run was cut off before it logged or was committed. Finish or
@@ -602,6 +633,10 @@ RULE_PATHS = (".claude/", "templates/", "scripts/check_pipeline.py", "scripts/ch
 CODE_PATHS = ("ccbot/", "config/", "scripts/", "tests/", ".claude/", "templates/")
 # item 053: HEAD of daily-fixes/2026-11-11 just before I2's first code commit; never move it forward
 UNTRACKED_FROM = "694bf4d0038e25bb82bd111018fbd67a94bbc74d"
+# Item 148 (RI-007, RI-012): a request.md line adopting a merged untracked commit; .fullmatch only.
+ADOPT_LINE = re.compile(r"Adopts: ([0-9a-f]{40})[ \t]*")
+# Item 148: one `git grep -l` output path of a request.md at HEAD; .fullmatch only.
+ADOPT_PATH = re.compile(r"HEAD:work/(\d{3})/request\.md")
 # Item 079 (RI-014): one line of the shallow file, a full SHA-1 (40) or SHA-256 (64) hex name.
 SHALLOW_LINE = re.compile(r"[0-9a-f]{40}([0-9a-f]{24})?")
 # Item 062: a RESEARCH ONLY item may not change these unless I1-I3 ran or the person waived them.
@@ -740,26 +775,131 @@ def _person_waived_before_i2(req_text, item_dir):
 FENCE_OPEN = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
 
 
+MD_OPEN, MD_CLOSE = "\x3c!--", "--\x3e"        # item 142: HTML comment delimiters, escaped (RI-017)
+BLOCK_OPEN = re.compile(r" {0,3}\x3c!--")      # .match only (item 142 R-c): a line-start comment opener
+ATX = re.compile(r" {0,3}#{1,6}(?:[ \t]|$)")   # .match only (item 142 R-f, C1): an ATX heading line
+TICKS = re.compile(r"`+")                      # .search/.finditer only (item 142 R-e): a backtick string
+
+
+def _fence_open(line):
+    """Item 077: (char, n) when `line` opens a code fence (FENCE_OPEN; a backtick opener's info string may not
+    hold a backtick), else None. Shared by _md_lines and _para_end (item 142)."""
+    m = FENCE_OPEN.fullmatch(line)
+    return (m[1][0], len(m[1])) if m and not (m[1][0] == "`" and "`" in m[2]) else None
+
+
+def _para_end(line):
+    """Item 142 R-f: True when `line` ends a paragraph for an inline comment: blank (spaces/tabs only), a
+    fence opener, a line-start comment opener (BLOCK_OPEN) or an ATX heading (ATX)."""
+    return bool(not line.strip(" \t") or _fence_open(line) or BLOCK_OPEN.match(line) or ATX.match(line))
+
+
+def _md_inline(lines, j, i, kept):
+    """Item 142 R-e: (kept, end) for lines[j] read from index i; kept is the row's text so far. Left to right:
+    a backtick string opens a code span only when a backtick string of equal length follows on the line (the
+    span is text); an unmatched backtick string is text. An OPENER outside a span is a comment when a CLOSER
+    is found at index >= opener + 4 on the line (then R-d: the rest is read again), or on a later line before
+    the paragraph ends (_para_end); else it is text and reading goes on after it. Whichever starts first wins.
+    R-e2 (04 C1): an OPENER on an ATX heading line closes only on that line (no look-ahead). end is None when
+    the row ends outside a comment, else (x, c): the comment closes at index c of the later line x. Each pass
+    moves i forward, so the loop bound is never reached (RuntimeError marks a broken invariant)."""
+    s = lines[j]
+    for _ in range(len(s) + 1):
+        k, t = s.find(MD_OPEN, i), TICKS.search(s, i)
+        if t is not None and (k == -1 or t.start() < k):
+            close = next((u for u in TICKS.finditer(s, t.end()) if len(u[0]) == len(t[0])), None)
+            stop = t.end() if close is None else close.end()
+            kept, i = kept + s[i:stop], stop
+        elif k == -1:
+            return kept + s[i:], None
+        elif (c := s.find(MD_CLOSE, k + 4)) != -1:
+            kept, i = kept + s[i:k], c + 3
+        else:
+            x = None if ATX.match(s) else next(
+                (x for x in range(j + 1, len(lines)) if _para_end(lines[x]) or MD_CLOSE in lines[x]), None)
+            if x is not None and not _para_end(lines[x]):
+                return kept + s[i:k], (x, lines[x].find(MD_CLOSE))
+            kept, i = kept + s[i:k + 4], k + 4
+    raise RuntimeError(f"_md_inline: no progress on line {j + 1} (item 142)")
+
+
 def _md_lines(text):
-    """Item 077: ([(line, state)], open_at_end) for a markdown text with HTML comments dropped first.
-    state is "out", "mark" (an opening or closing fence line) or "in" (inside a fence). Fences are
-    CommonMark 0.31.2 §4.5 code fences: an opener is 0-3 spaces then 3+ backticks or tildes (a
-    backtick opener's info string may not hold a backtick); the closer is 0-3 spaces, the same
-    char at least as many times, then only spaces or tabs. open_at_end: a fence is still open."""
-    rows, char, n = [], None, 0
-    for line in re.sub(r"<!--.*?-->", "", text, flags=re.S).splitlines():
-        if char is None:
-            m = FENCE_OPEN.fullmatch(line)
-            if m and not (m[1][0] == "`" and "`" in m[2]):
-                char, n = m[1][0], len(m[1])
+    """Items 077, 142: ([(line, state)], open_at_end) for a markdown text. States "out", "mark" (an opening or
+    closing fence line) and "in" (inside a fence), as before item 142. open_at_end: a fence is still open (an
+    unclosed comment does not set it: F9). OPENER/CLOSER are the HTML comment delimiters MD_OPEN/MD_CLOSE.
+    Rules (work/142/03 Decision 2 and 04 C1; fixture ids are tests/test_pipeline_check.py MD_FIXTURES):
+    R-a  one row per `text.splitlines()` line, in order. Comment characters are deleted from their row, but
+         the row stays, so row n is line n (F11, F39, test_md_comments.py::test_md_lines_keeps_line_numbers).
+    R-b  fences first. Outside a comment, a fence opener (FENCE_OPEN, unchanged; _fence_open) opens a fence;
+         the closer is 0-3 spaces, the same char at least as many times, then only spaces or tabs. Fenced
+         lines are `in`/`mark` and never open or close a comment (F6, F14, F24, F25, F29, F30, F34, F35).
+    R-c  block comment. Outside a fence and a comment, a line that starts (after 0-3 spaces) with OPENER at
+         index p opens a comment. It ends at the first CLOSER at index >= p+2 on that line (so the short forms
+         close, like `comment_scan` rule iii; F12), else at the first later line that contains CLOSER (F7, F8,
+         F11). Backticks are not read inside it (F8). With no CLOSER it runs to the last line (F9, F18). The
+         text before p is kept (F18); 4 spaces is not a block opener (F15, F19).
+    R-d  after any closer, R-e reads the rest of that line again (F7, F8, F10).
+    R-e  inline, left to right (_md_inline). A backtick string (1+ backticks, not next to another backtick)
+         opens a code span only if a backtick string of equal length follows on the same line (F3, F31, F32).
+         Everything up to that closing string is text. An unmatched backtick string is text, and reading goes
+         on after it (F4, F16). An OPENER outside a span is a comment when a CLOSER is found at index >=
+         opener + 4 on the same line (F27), or on a later line before the paragraph ends (F2, F20, F28).
+         Otherwise it is text and reading goes on after it (F5, F33). Whichever starts first wins (03 Fact
+         check F13: GFM 0.29; F1, F16).
+    R-e2 an inline OPENER on an ATX heading line closes only on that line, with no look-ahead (04 C1; F26,
+         F28).
+    R-f  the paragraph ends (for R-e) at a blank line (spaces/tabs only; F5), a fence-opener line (F14), a
+         line-start OPENER line (R-c; F17) or an ATX heading line (0-3 spaces, 1-6 `#`, then a space, a tab or
+         the end of the line; F13, F21, F22). A comment not closed before that is text. `#x`, seven `#`, a
+         4-space `#` and a mid-line `#` are not ends (F23, F20).
+    R-g  a line wholly inside a comment becomes an empty `out` row (F2, F9, F11).
+    Named gaps: G1, a code span across a line break (F16). G2, indented code (4+ spaces) is not tracked (F15;
+    as before). G3, list and quote containers and other paragraph interrupters (thematic break, list item,
+    HTML block types 1 and 3-7) are not tracked (F38). G4, the inline short forms and the GFM 0.29 `--` rule
+    are not applied; inline keeps the +4 (F37). G5, `--!>` is never a closer (F36). G6, the rest of a block
+    closer line is read as text (CommonMark keeps it in the block; same strict choice as `comment_scan` rule
+    v; F7). G7, `str.splitlines` is kept, so rows can differ from the LF-only lines of `comment_scan` where a
+    file holds a form feed or another splitlines-only break (F39). G8, a leading U+FEFF is not dropped, so a
+    BOM line is never a block opener (04 C5; F40).
+    Comment text is deleted but its row is kept, so row n is line n (item 142); callers that report a row
+    number report the file's line."""
+    lines = text.splitlines()
+    rows, char, n, j = [], None, 0, 0
+    while j < len(lines):
+        line = lines[j]
+        if char is not None:
+            if re.fullmatch(rf" {{0,3}}{re.escape(char)}{{{n},}}[ \t]*", line):
+                char = None
                 rows.append((line, "mark"))
             else:
-                rows.append((line, "out"))
-        elif re.fullmatch(rf" {{0,3}}{re.escape(char)}{{{n},}}[ \t]*", line):
-            char = None
+                rows.append((line, "in"))
+            j += 1
+            continue
+        fence, m = _fence_open(line), BLOCK_OPEN.match(line)
+        if fence is not None:
+            char, n = fence
             rows.append((line, "mark"))
+            j += 1
+            continue
+        if m is None:
+            kept, end = _md_inline(lines, j, 0, "")
         else:
-            rows.append((line, "in"))
+            p = m.end() - 4
+            c = line.find(MD_CLOSE, p + 2)
+            if c != -1:
+                kept, end = _md_inline(lines, j, c + 3, line[:p])
+            else:
+                x = next((x for x in range(j + 1, len(lines)) if MD_CLOSE in lines[x]), None)
+                if x is None:
+                    rows += [(line[:p], "out")] + [("", "out")] * (len(lines) - j - 1)
+                    break
+                kept, end = line[:p], (x, lines[x].find(MD_CLOSE))
+        while end is not None:
+            rows += [(kept, "out")] + [("", "out")] * (end[0] - j - 1)
+            j = end[0]
+            kept, end = _md_inline(lines, j, end[1] + 3, "")
+        rows.append((kept, "out"))
+        j += 1
     return rows, char is not None
 
 
@@ -1134,7 +1274,7 @@ def mutant_base_problems(text, step):
     lines whose stripped text fullmatches BASE_LINE (b of them); nb >= 1 and b >= 1 is one entry, else k_b != b
     is one entry. B6: otherwise the i-th count marker and the i-th BASE line (file order) must give the same n
     (int compare) and sha; each pair that differs is one entry naming the marker's _md_lines row number L
-    (1-based; HTML comments dropped first). Known gaps: this is a consistency check of marker and fenced BASE
+    (1-based line of the file; item 142). Known gaps: this is a consistency check of marker and fenced BASE
     line, not proof the runner printed the line (122's 02 AGAINST 1); row lines are not compared with BASE (F-c)."""
     rows = _md_lines(text)[0]
     markers = [(j, line[len("Mutant base:"):].strip()) for j, (line, state) in enumerate(rows)
@@ -2200,10 +2340,10 @@ def added_report(args):
     no git run. Each guard that can't be met prints one `ADDED: ... not computed (...) (item 117 or 121)` line, exit 1:
     a diff env variable set, a pathspec env variable in _PATHSPEC_ENV set (item 121), a path that starts with
     `:` or holds one of `*?[\\` (a glob or pathspec magic, checked before any git call; item 121), the branch
-    read, fetch_coverage not "full", a shallow clone, a path matching no file in HEAD (a typo would give a
-    silent 0). Then one line per open remote ref (raw `--no-merged HEAD` list,
-    never open_branches(), which drops origin/main when HEAD is behind), with its hits; exit 1 if any ref
-    is not computed, else 0."""
+    read, fetch_coverage not "full", a shallow clone, a path git ls-tree fails on (an empty path or one outside
+    the repo), a path matching no file in HEAD (a typo would give a silent 0). Then one line per open remote
+    ref (raw `--no-merged HEAD` list, never open_branches(), which drops origin/main when HEAD is behind), with
+    its hits; exit 1 if any ref is not computed, else 0."""
     pattern = None
     if len(args) >= 3 and args[1] == "--":
         try:
@@ -2375,32 +2515,140 @@ def _below_text(below, n, cutoff):
             "run git fetch --unshallow)" + _note(cutoff))
 
 
+def _not_checked(why):
+    """Item 148: `why` as an ADOPTS not-checked text; a reason that already reads `not checked (...)`
+    (UNTRACKED CHANGE's shallow texts) is kept as it is, never wrapped twice."""
+    return why if why.startswith("not checked (") else f"not checked ({why})"
+
+
+def _adopt_rows(text):
+    """Item 148 (c1): [(n, sha or None)] for each column-0 line starting `Adopts:` outside code fences
+    and HTML comments of a request.md text (_md_lines; n is the 1-based row). sha is ADOPT_LINE's group
+    (fullmatch, RI-012), None for any other such line (BAD_LINE)."""
+    rows, _ = _md_lines(text)
+    found = []
+    for n, (line, state) in enumerate(rows, 1):
+        if state == "out" and line.startswith("Adopts:"):
+            m = ADOPT_LINE.fullmatch(line)
+            found.append((n, m[1] if m else None))
+    return found
+
+
+def _adopt_set(rev, path):
+    """Item 148 (c4): the valid Adopts SHAs of `path` at commit `rev`; a failed git show (file absent
+    there, no such commit) is the empty set, so a line arriving with the item's first commit counts as
+    added in that commit."""
+    show = _git("show", f"{rev}:{path}")
+    if show is None or show[1] != 0:
+        return set()
+    return {sha for _, sha in _adopt_rows(show[0]) if sha is not None}
+
+
+def adopts(units):
+    """Item 148 (RI-007): the ADOPTS rule (module docstring, c1-c6) on _walk units that are known good
+    (no error, no shallow `below`). Returns ({sha: [(ID, "ADOPTED" or "CLEARED")]}, [entry texts in
+    c6 order], failed), or ("not checked (<why>)", True) when git grep (exit 2 or more; exit 1 is no
+    match) or the git show of a candidate request.md at HEAD fails; then nothing is adopted or cleared."""
+    grep = _git("grep", "-l", "-e", "^Adopts:", "HEAD", "--", "work/*/request.md")
+    if grep is None:
+        return "not checked (no git)", True
+    if grep[1] not in (0, 1):
+        return f"not checked (git grep failed (exit {grep[1]}))", True
+    found = sorted({m[1] for m in map(ADOPT_PATH.fullmatch, grep[0].splitlines() if grep[1] == 0 else [])
+                    if m})
+    walked = dict(units)
+    by_sha, rows, failed = {}, [], False
+    for item in found:
+        path = f"work/{item}/request.md"
+        show = _git("show", f"HEAD:{path}")
+        if show is None or show[1] != 0:
+            return f"not checked (git show HEAD:{path} failed (exit {'none' if show is None else show[1]}))", True
+        changes = None                                      # (c, set at c, set at c^1) per unit touching path
+        cleared = None                                      # c5, read once per item
+        seen = set()
+        for n, sha in _adopt_rows(show[0]):
+            if sha is None:
+                rows.append(f"{item} line {n} REFUSED BAD_LINE")
+                failed = True
+                continue
+            if sha in seen:
+                continue
+            seen.add(sha)
+            code = None
+            if sha not in walked:                           # c2
+                code = "NOT_A_UNIT"
+            else:
+                files = walked[sha]                         # c3: an UNTRACKED CHANGE entry without adoption
+                if files is None or not [f for f in files if _is_code(f, CODE_PATHS)] \
+                        or any(_open_at(f"{sha}^1", m[1]) for m in map(STEP_FILE.match, files) if m):
+                    code = "NOT_UNTRACKED"
+            if code is None:                                # c4: the last unit that added it, item open there
+                if changes is None:
+                    changes = [(c, _adopt_set(c, path), _adopt_set(f"{c}^1", path))
+                               for c, files in units if files is not None and path in files]
+                added = None
+                for c, now, before in changes:
+                    if sha in now and sha not in before:
+                        added = c
+                if added is None or not _open_at(f"{added}^1", item):
+                    code = "ADDED_AFTER_CLOSE"
+            if code is not None:
+                rows.append(f"{item} {sha[:7]} REFUSED {code}")
+                failed = True
+                continue
+            if cleared is None:                             # c5: last A1 result at HEAD is PASS
+                audit = _git("show", f"HEAD:work/{item}/07-audit-task.md")
+                verdicts = _a1_results(audit[0]) if audit is not None and audit[1] == 0 else []
+                cleared = bool(verdicts) and verdicts[-1].upper() == "PASS"
+            state = "CLEARED" if cleared else "ADOPTED"
+            by_sha.setdefault(sha, []).append((item, state))
+            rows.append(f"{item} {sha[:7]} {state}")
+    return by_sha, rows, failed
+
+
 def untracked_changes(cutoff=UNTRACKED_FROM, walked=None):
-    """Item 053 (RI-007): None without git, else (text after `UNTRACKED CHANGE: `, failed).
-    `walked` is _walk(cutoff) when main() already has it."""
+    """Item 053 (RI-007): None without git, else (text after `UNTRACKED CHANGE: `, failed, (text after
+    `ADOPTS: `, adopts failed)). `walked` is _walk(cutoff) when main() already has it. Item 148: entries
+    a valid adopter has CLEARED are dropped, entries only ADOPTED get ` ADOPTED (<IDs>)` (exit 1 holds);
+    a _walk error or a shallow boundary below the cutoff gives ADOPTS not checked (exit unchanged by it)."""
     if _git("rev-parse", "HEAD") is None:
         return None
     note = _note(cutoff)
     units, error, below = _parts(walked or _walk(cutoff))
     if error:
-        return error
+        return error[0], error[1], (_not_checked(error[0]), False)
     entries = []
     for c, files in units:
         if files is None:
-            entries.append(f"{c[:7]} (git diff-tree failed)")
+            entries.append((c, f"{c[:7]} (git diff-tree failed)"))
             continue
         code = [f for f in files if _is_code(f, CODE_PATHS)]
         if not code:
             continue
         items = sorted({m[1] for m in map(STEP_FILE.match, files) if m})
         if not any(_open_at(f"{c}^1", i) for i in items):
-            entries.append(f"{c[:7]} {' '.join(code)}")
-    if not entries:
-        return "none" + note, False
-    if below:                                               # item 079: may be extras
-        return _below_text(below, len(entries), cutoff), False
-    return ("; ".join(entries) + " (item 053: code, config, tests or rules changed with no step file of an "
-            "open work item; a follow-up to a completed item is a new item)" + note, True)
+            entries.append((c, f"{c[:7]} {' '.join(code)}"))
+    if below:                                               # item 079: may be extras; 148: never adopted
+        adopt = (_not_checked(_below_text(below, len(entries), cutoff)), False)
+        if not entries:
+            return "none" + note, False, adopt
+        return _below_text(below, len(entries), cutoff), False, adopt
+    got = adopts(units)
+    if isinstance(got[0], str):                             # git grep/show failed: nothing adopted
+        adopt, kept = got, entries
+    else:
+        by_sha, rows, adopt_failed = got
+        adopt, kept = ("; ".join(rows) or "none", adopt_failed), []
+        for c, text in entries:
+            states = by_sha.get(c, [])
+            if any(state == "CLEARED" for _, state in states):
+                continue
+            ids = [i for i, state in states if state == "ADOPTED"]
+            kept.append((c, text + (f" ADOPTED ({', '.join(ids)})" if ids else "")))
+    if not kept:
+        return "none" + note, False, adopt
+    return ("; ".join(text for _, text in kept) + " (item 053: code, config, tests or rules changed with no step "
+            "file of an open work item; a follow-up to a completed item is a new item)" + note, True, adopt)
 
 
 def research_code(cutoff=UNTRACKED_FROM, walked=None):
@@ -2822,6 +3070,7 @@ def main(argv):
         batch_text += "; not computable: " + "; ".join(f"{i}: {why}" for i, why in batch["not_computable"])
     print(f"LOG BATCH: {batch_text}")
     print(f"UNTRACKED CHANGE: {'not checked (no git)' if untracked is None else untracked[0]}")
+    print(f"ADOPTS: {'not checked (no git)' if untracked is None else untracked[2][0]}")   # item 148
     print(f"RESEARCH CODE: {'not checked (no git)' if research is None else research[0]}")
     print(f"REAL-DATA FIELD: {'not checked (no git)' if real is None else real[0]}")
     print(f"UNCOMMITTED STEP: {'not checked (no git)' if uncommitted is None else uncommitted[0]}")
@@ -2855,6 +3104,7 @@ def main(argv):
         return 1
     print(f"SKIPPED: {', '.join(skipped) or 'none'}")
     return 1 if skipped or failed or i3_failed or unfinished or late or orphans or (untracked and untracked[1]) \
+        or (untracked and untracked[2][1]) \
         or (real and real[2]) or (uncommitted and uncommitted[1]) \
         or (isinstance(branches, str) and branches != SINGLE_TEXT) \
         or branch_errors or isinstance(ahead, str) or batch["flagged"] or env_failed or unreadable \
