@@ -41,6 +41,11 @@ class NotChecked(Exception):
     """The run can't be judged; the message is the <reason> in `RECAP: not checked (<reason>)`."""
 
 
+def _invalid(what):
+    """NotChecked for a table of the wrong shape: config/holidays.json invalid (<what>)."""
+    return NotChecked(f"config/holidays.json invalid ({what})")
+
+
 def parse_listing(names):
     """(set of recap dates, list of other names). A name is a date only if it is PREFIX + a basename with no
     further `/` that fullmatches NAME and is a real calendar date (date.fromisoformat); all else is other."""
@@ -150,17 +155,41 @@ def _parse_now(text):
 
 def _check(ref, now, repo):
     """The output lines of a checked run; raises NotChecked. holidays are parsed once and the parsed dates
-    are what business_days receives; the cached table is never altered."""
+    are what business_days receives; the cached table is never altered. A table of the wrong shape (not an
+    object, covers not a list or lo after hi, holidays empty or outside covers, a full covered year with no
+    holiday, early_closes not a list or overlapping holidays) is `config/holidays.json invalid (<what>)`."""
     try:
         tz = ZoneInfo(NY)
     except ZoneInfoNotFoundError as e:
         raise NotChecked(f"no tz data for {NY}") from e
     try:
         table = expiries.load_holidays()
-        _lo, _hi = (date.fromisoformat(x) for x in table["covers"])
+        if not isinstance(table, dict):
+            raise _invalid("not a JSON object")
+        if not isinstance(table["covers"], list):
+            raise _invalid("covers is not a list")
+        lo, hi = (date.fromisoformat(x) for x in table["covers"])
+        if lo > hi:
+            raise _invalid(f"covers {lo.isoformat()} after {hi.isoformat()}")
         if not isinstance(table["holidays"], list):
             raise TypeError("holidays is not a list")
         hol = [date.fromisoformat(x) for x in table["holidays"]]
+        if not hol:
+            raise _invalid("holidays empty")
+        for d in hol:
+            if not lo <= d <= hi:
+                raise _invalid(f"holiday {d.isoformat()} outside covers {lo.isoformat()}..{hi.isoformat()}")
+        for y in range(lo.year, hi.year + 1):
+            if lo <= date(y, 1, 1) and date(y, 12, 31) <= hi and not any(d.year == y for d in hol):
+                raise _invalid(f"no holiday in {y}")
+        ec = table["early_closes"]
+        if not isinstance(ec, list):
+            raise _invalid("early_closes is not a list")
+        early = [date.fromisoformat(x) for x in ec]
+        holiday_set = set(hol)
+        for e in early:
+            if e in holiday_set:
+                raise _invalid(f"early close {e.isoformat()} is a holiday")
     except (OSError, ValueError, KeyError, TypeError) as e:
         raise NotChecked(f"config/holidays.json unreadable ({type(e).__name__})") from e
     sha = _git(repo, "rev-parse", "--short", ref).strip()
