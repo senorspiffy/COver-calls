@@ -883,7 +883,7 @@ def test_no_unprobed_label():
 
 
 def _doc_paragraph(doc, prefix):
-    """Item 134: the one paragraph of doc (split at empty lines) that starts with prefix, line breaks made spaces; any other count fails with the count named (pinned for 0 and 2)."""
+    """Item 134: the one paragraph of doc (split at empty lines) that starts with prefix, line breaks made spaces; any other count fails with the count named (pinned for 0, 2 and 3)."""
     paras = [p for p in doc.split("\n\n") if p.startswith(prefix)]
     assert len(paras) == 1, f"{len(paras)} module docstring paragraphs start with {prefix!r}, not 1 (item 134)"
     return " ".join(paras[0].split())
@@ -914,15 +914,28 @@ DOC_PICK_REFUSED = {
     "none": ("Lead: x\n\nItem 8: c", 0),
     "two": ("Item 9: a\n\nItem 9: b", 2),
     "inside": ("Lead: see Item 9: a\n\nItem 8: c", 0),
+    "three": ("Item 9: a\n\nItem 9: b\n\nItem 9: c", 3),
 }
+
+
+def _refuse_re(n):
+    return rf"^{n} module docstring paragraphs start with 'Item 9:', not 1 \(item 134\)"
 
 
 @pytest.mark.parametrize("case", sorted(DOC_PICK_REFUSED))
 def test_doc_paragraph_pick_refuses(case):
-    """Item 134: 0 or 2 paragraphs starting with the prefix fail with the count named; the prefix inside a paragraph is not a start."""
+    """Item 134: 0, 2 or 3 paragraphs starting with the prefix fail with the count named; the prefix inside a paragraph is not a start."""
     doc, n = DOC_PICK_REFUSED[case]
-    with pytest.raises(AssertionError, match=rf"^{n} module docstring paragraphs start with 'Item 9:', not 1 \(item 134\)"):
+    with pytest.raises(AssertionError, match=_refuse_re(n)):
         _doc_paragraph(doc, "Item 9:")
+
+
+def test_doc_paragraph_refuse_anchor():
+    """Item 144: the count pattern is anchored; 10 paragraphs never match the pattern for 0 (kills m3')."""
+    doc = "\n\n".join(["Item 9: p"] * 10)
+    with pytest.raises(AssertionError, match=_refuse_re(10)) as ei:
+        _doc_paragraph(doc, "Item 9:")
+    assert re.search(_refuse_re(0), str(ei.value)) is None
 
 
 SIX = "Read, Write, Glob, Grep, WebSearch, WebFetch"

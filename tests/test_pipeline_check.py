@@ -2459,6 +2459,67 @@ def test_agent_texts_name_item_071(path, must, must_not):
     assert all(m in text for m in must) and not any(m in text for m in must_not)
 
 
+# Item 143: the item-071 exception also covers failing lines identical at the parent commit (i2, run-item);
+# each round repeats the full mutant table from its own run (templates). Person OK: request.md L20.
+T143_I2 = (
+    "Item 143: the same holds for any other failing line identical at the parent commit, the build "
+    "commit's first parent (`<build sha>^`): run `python3 scripts/check_pipeline.py` in a detached "
+    "worktree of that commit and paste its whole output in 05; identical means the whole line, character "
+    "for character, reason text included, so a new or changed line is not covered. If that output cannot "
+    "be had (no build commit yet, `<build sha>^` does not resolve, the run exits 2 or is cut off, or a "
+    "line of it holds `shallow clone; run git fetch --unshallow`, `single-branch clone; run git remote "
+    "set-branches` or `not checked (no git)`, as a shallow, single-branch or git-less clone prints), 05 "
+    "says `parent-commit clause not computed (<why>)` and no line is covered by it. Read the failing "
+    "lines from the whole check_pipeline output, never from the test's first failed assert. A failing "
+    "line that is not covered (e.g. this item's own `INCOMPLETE:` entry before its 05 and I2 log line "
+    "exist) is named in 05 with the step that clears it, and I3's step 2 check_pipeline run shows whether "
+    "it is gone."
+)
+T143_RUN = (
+    "Expected repo-state failures (items 071, 143): while another item's state makes `check_pipeline.py` "
+    "exit 1, `test_repo_pipeline_has_no_skipped_items` fails on every build of the branch. A failing line of "
+    "that test is expected, not a defect of the build, when it is an `I3 FAIL:` / `A1 FAIL:` line naming "
+    "items sent back or a line identical at the parent commit (the build commit's first parent; the whole "
+    "line, reason text included); i2-builder.md step 3 says how I2 shows it. A plan's S0 stop rule (S0: the "
+    "full suite I2 runs before building) counts every other failure: S0 runs on the commit the build starts "
+    "from, so that test's lines at S0 are pasted in 05 as the baseline, not a reason to stop; if another "
+    "commit lands before the build commit, I2 compares at the build commit's real parent."
+)
+T143_TPL = (
+    "When the item has a mutant table, each round's run section repeats the full mutant table and any "
+    "`equivalent:` lines, from that round's own `scripts/mutants.py` run with its own fenced `BASE` and "
+    "`ROWS` lines, never copied from an earlier round; `scripts/conjuncts.py --check` reads only the latest "
+    "run section (items 133, 143)."
+)
+T143_122_PREFIX = "One `Mutant rows:` marker per mutant table"
+
+
+def test_t143_i2_text():
+    """Item 143: the parent-commit sentences once in i2-builder.md, on the same line as and after the kept
+    item-071 sentence; a missing parent output covers no line (C1)."""
+    text = (REPO / ".claude/agents/i2-builder.md").read_text(encoding="utf-8")
+    assert text.count(T143_I2) == 1
+    line = [l for l in text.splitlines() if T143_I2 in l][0]
+    assert line.index("not a defect of this build (item 071).") < line.index(T143_I2)
+
+
+def test_t143_run_item_line():
+    """Item 143: the expected repo-state failures rule is one whole line of run-item.md."""
+    lines = (REPO / ".claude" / "commands" / "run-item.md").read_text(encoding="utf-8").splitlines()
+    assert lines.count(T143_RUN) == 1
+
+
+@pytest.mark.parametrize("f", ["templates/build-report.md", "templates/verification.md"])
+def test_t143_template_line(f):
+    """Item 143: the full-table line once, directly below the item-122 line; not a marker, heading or field."""
+    lines = (REPO / f).read_text(encoding="utf-8").splitlines()
+    assert lines.count(T143_TPL) == 1, f
+    assert lines[lines.index(T143_TPL) - 1].startswith(T143_122_PREFIX), f
+    assert _cp().STRAY_RUN_HEADING.match(T143_TPL) is None
+    assert not T143_TPL.startswith(("Mutant rows:", "Mutant base:", "Suite:", "Scratch dir:", "equivalent:"))
+    assert T143_TPL.count("`") % 2 == 0
+
+
 # Item 081 (RI-014): a failed git read is an error or "not checked", never none, 0 or [].
 GIT_LINES = ("LOG TIME:", "OPEN BRANCHES", "IN PR:", "RULES BRANCH:", "ID CLASH:", "MAIN AHEAD:",
              "UNTRACKED CHANGE:", "RESEARCH CODE:", "REAL-DATA FIELD:", "UNCOMMITTED STEP:", "INBOX:",
@@ -7209,6 +7270,9 @@ D117 = ("Line-based: a call written over two or more lines is not seen, so a 0 f
 U117 = ("python3 scripts/check_pipeline.py --added '<regex>' -- <literal path or directory>...   (lines each open "
         "branch added since its merge base with HEAD; no globs or pathspec magic, items 117, 121)")
 A127 = "prints one `ADDED: ... not computed (...) (item 117 or 121)` line, exit 1"
+ADDED_GUARD_CLAUSES = ("a diff env variable set", "a pathspec env variable in _PATHSPEC_ENV set",
+                       "a path that starts with `:`", "the branch read", 'fetch_coverage not "full"',
+                       "a shallow clone", "a path git ls-tree fails on", "a path matching no file in HEAD")
 CALLS = r"^\s*\(\w+, \w+, \w+\) = f\("
 T117 = "(a, b, c) = f(x)"
 NEW117 = "(d, e, g) = f(y)"
@@ -7543,31 +7607,65 @@ def test_added_docstrings():
     """D-117 in added_hits' docstring, U-117 in the module docstring and A-127 in added_report's docstring
     (whitespace-normalised); every `(item N)` that added_report prints is 117 or 121, as A-127 says (item 127, C1);
     every `ADDED:` line it prints (9 today) ends in `(item 117)` or `(item 121)`, and 8 of them are `not computed`
-    guards, tagged or not (item 135)."""
+    guards, tagged or not (item 135). Each guard has its clause in ADDED_GUARD_CLAUSES, all in added_report's
+    docstring; every print is literal-first, `print(ADDED_USAGE, file=sys.stderr)` (1) or `{ref}`-first (2); any
+    other first argument fails with its line (item 144). Not read: a print through an alias, or sys.stdout.write
+    (135 R-3)."""
     cp = _cp()
+    assert cp.added_report.__doc__ is not None, "docstring missing (run without -OO)"
+    doc = " ".join(cp.added_report.__doc__.split())
     assert D117 in " ".join(cp.added_hits.__doc__.split())
     assert " ".join(U117.split()) in " ".join(cp.__doc__.split())
-    assert A127 in " ".join(cp.added_report.__doc__.split())
+    assert A127 in doc
+    for clause in ADDED_GUARD_CLAUSES:
+        assert clause in doc, f"guard clause missing from added_report's docstring: {clause!r}"
     tree = ast.parse((REPO / "scripts/check_pipeline.py").read_text(encoding="utf-8"))
     func = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "added_report"]
     assert len(func) == 1
+
+    def _shape(call):
+        arg = call.args[0] if call.args else None
+        first = arg.values[0] if isinstance(arg, ast.JoinedStr) and arg.values else None
+        if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
+            return "literal"
+        if isinstance(first, ast.Constant) and isinstance(first.value, str):
+            return "literal"
+        if (isinstance(arg, ast.Name) and arg.id == "ADDED_USAGE" and len(call.args) == 1
+                and [(k.arg, ast.unparse(k.value)) for k in call.keywords] == [("file", "sys.stderr")]):
+            return "usage"
+        if (isinstance(first, ast.FormattedValue) and isinstance(first.value, ast.Name)
+                and first.value.id == "ref"):
+            return "ref-first"
+        return "unknown"
+
     items = []
     texts = []
+    shapes = []
+    unknown = []
     for node in ast.walk(func[0]):
-        if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "print"
-                and node.args):
+        if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "print"):
+            continue
+        shape = _shape(node)
+        shapes.append(shape)
+        if shape == "unknown":
+            unknown.append(f"print at L{node.lineno}: unknown first-argument shape")
+        if shape != "literal":
             continue
         arg = node.args[0]
         parts = arg.values if isinstance(arg, ast.JoinedStr) else [arg]
         text = "".join(v.value for v in parts if isinstance(v, ast.Constant) and isinstance(v.value, str))
         texts.append(text)
         items += re.findall(r"\(item (\d+)\)$", text)
+    assert unknown == [], unknown
+    assert shapes.count("usage") == 1, shapes
+    assert shapes.count("ref-first") == 2, shapes
     assert len(items) >= 8, items
     assert set(items) == {"117", "121"}, items
     added = [t for t in texts if t.startswith("ADDED:")]
     guards = [t for t in added if "not computed" in t]
     assert len(added) == 9, added
     assert len(guards) == 8, guards
+    assert len(ADDED_GUARD_CLAUSES) == len(guards), (ADDED_GUARD_CLAUSES, guards)
     assert all(t.endswith(("(item 117)", "(item 121)")) for t in added), added
 
 

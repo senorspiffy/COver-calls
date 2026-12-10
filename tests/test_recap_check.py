@@ -430,6 +430,49 @@ def _bad_table(leg):
         tbl["covers"] = ["2026-01-01"]
     elif leg == "no-covers-key":
         del tbl["covers"]
+    elif leg == "table-list":
+        return []
+    elif leg == "table-empty-dict":
+        return {}
+    elif leg == "holiday-first-month-13":
+        hol[0] = "2026-13-01"
+    elif leg == "holiday-last-month-13":
+        hol[-1] = "2028-13-25"
+    elif leg == "holidays-dict":
+        tbl["holidays"] = {}
+    elif leg == "holidays-empty-list":
+        tbl["holidays"] = []
+    elif leg == "covers-dict":
+        tbl["covers"] = {"2026-01-01": 0, "2028-12-31": 0}
+    elif leg == "covers-reversed":
+        tbl["covers"] = ["2028-12-31", "2026-01-01"]
+    elif leg == "covers-one-day":
+        tbl["covers"] = ["2026-11-26", "2026-11-26"]
+        tbl["holidays"] = ["2026-11-26"]
+    elif leg == "covers-hi-last-holiday":
+        tbl["covers"] = ["2026-01-01", "2028-12-25"]
+    elif leg == "holiday-after-covers":
+        hol.append("2029-01-01")
+    elif leg in ("no-2026", "no-2027", "no-2028"):
+        tbl["holidays"] = [h for h in hol if not h.startswith(leg[3:] + "-")]
+    elif leg == "partial-2028":
+        tbl["covers"] = ["2026-01-01", "2028-01-10"]
+        tbl["holidays"] = [h for h in hol if not h.startswith("2028-")]
+    elif leg == "partial-2026":
+        tbl["covers"] = ["2026-12-26", "2028-12-31"]
+        tbl["holidays"] = [h for h in hol if not h.startswith("2026-")]
+    elif leg == "early-closes-str":
+        tbl["early_closes"] = "2026-12-24"
+    elif leg == "early-close-month-13":
+        ec = tbl["early_closes"]
+        ec[ec.index("2026-12-24")] = "2026-13-24"
+    elif leg == "early-close-int":
+        ec = tbl["early_closes"]
+        ec[ec.index("2026-12-24")] = 20261224
+    elif leg == "early-close-holiday":
+        tbl["early_closes"].append("2026-11-26")
+    elif leg == "no-early-closes-key":
+        del tbl["early_closes"]
     else:
         raise AssertionError(leg)
     return tbl
@@ -438,7 +481,10 @@ def _bad_table(leg):
 BAD_LEGS = [("holiday-month-13", "ValueError"), ("holiday-int", "TypeError"), ("holidays-str", "TypeError"),
             ("holidays-empty-str", "TypeError"), ("holidays-null", "TypeError"), ("no-holidays-key", "KeyError"),
             ("covers-int", "TypeError"), ("covers-3", "ValueError"), ("covers-1", "ValueError"),
-            ("no-covers-key", "KeyError")]
+            ("no-covers-key", "KeyError"),
+            ("holiday-first-month-13", "ValueError"), ("holiday-last-month-13", "ValueError"),
+            ("holidays-dict", "TypeError"), ("table-empty-dict", "KeyError"), ("early-close-month-13", "ValueError"),
+            ("early-close-int", "TypeError"), ("no-early-closes-key", "KeyError")]
 
 
 @pytest.mark.parametrize("leg,name", BAD_LEGS, ids=[leg for leg, _ in BAD_LEGS])
@@ -449,6 +495,108 @@ def test_holidays_table_bad_not_checked(monkeypatch, capsys, leg, name):
     code, out, _ = _run(capsys, "--ref", REF, "--now", "2026-11-29T12:00:00+00:00")
     assert code == 1
     assert out == [f"RECAP: not checked (config/holidays.json unreadable ({name}))"]
+
+
+INV = "RECAP: not checked (config/holidays.json invalid ({}))"
+INVALID_LEGS = [
+    ("table-list", INV.format("not a JSON object")),
+    ("covers-dict", INV.format("covers is not a list")),
+    ("covers-reversed", INV.format("covers 2028-12-31 after 2026-01-01")),
+    ("covers-one-day", "RECAP: not checked (holiday table covers 2026-11-26..2026-11-26; add NYSE dates for 2026)"),
+    ("holidays-empty-list", INV.format("holidays empty")),
+    ("holiday-after-covers", INV.format("holiday 2029-01-01 outside covers 2026-01-01..2028-12-31")),
+    ("covers-hi-last-holiday", None),
+    ("no-2026", INV.format("no holiday in 2026")),
+    ("no-2027", INV.format("no holiday in 2027")),
+    ("no-2028", INV.format("no holiday in 2028")),
+    ("partial-2028", None),
+    ("partial-2026", "RECAP: not checked (holiday table covers 2026-12-26..2028-12-31; add NYSE dates for 2026)"),
+    ("early-closes-str", INV.format("early_closes is not a list")),
+    ("early-close-holiday", INV.format("early close 2026-11-26 is a holiday")),
+]
+
+
+@pytest.mark.parametrize("leg,line", INVALID_LEGS, ids=[leg for leg, _ in INVALID_LEGS])
+def test_holidays_table_invalid_not_checked(monkeypatch, capsys, leg, line):
+    """Item 145: a table of the wrong shape is one named `invalid (<what>)` line, exit 1; line None = checked."""
+    tbl = _bad_table(leg)
+    monkeypatch.setattr(rc.expiries, "load_holidays", lambda: tbl)
+    _fake_git(monkeypatch, _names(TWELVE))
+    code, out, _ = _run(capsys, "--ref", REF, "--now", "2026-11-29T12:00:00+00:00")
+    if line is None:
+        assert code == 0
+        assert out == [f"RECAP: {REF} @abc1234: expected 12 (2026-11-11..2026-11-27), present 12, absent 0",
+                       "RECAP ABSENT: none"]
+    else:
+        assert code == 1
+        assert out == [line]
+
+
+PINNED = "fixture pinned to the 2026-2028 table; update with the 2029 dates (RI-003)"
+
+
+def _trading_days(first, last):
+    hol = set(rc.expiries.load_holidays()["holidays"])
+    days, d = set(), first
+    while d <= last:
+        if d.weekday() < 5 and d.isoformat() not in hol:
+            days.add(d)
+        d += timedelta(days=1)
+    return days
+
+
+def test_year_end_span(monkeypatch, capsys):
+    """Item 145 (03 S1): 2026-12-25 and 2027-01-01 are not candidates; 12-24 (early close) is due."""
+    hol = rc.expiries.load_holidays()["holidays"]
+    assert "2026-12-25" in hol and "2027-01-01" in hol, PINNED
+    files = _trading_days(D("2026-12-21"), D("2027-01-04"))
+    assert len(files) == 9
+    _fake_git(monkeypatch, _names(files))
+    code, out, _ = _run(capsys, "--ref", REF, "--now", "2027-01-05T12:00:00+00:00")
+    assert code == 0
+    assert out == [f"RECAP: {REF} @abc1234: expected 9 (2026-12-21..2027-01-04), present 9, absent 0",
+                   "RECAP ABSENT: none",
+                   "RECAP NOT YET DUE: 2027-01-05 (Tue), due 2027-01-06 10:30 UTC, no file yet"]
+
+
+def test_first_holiday_is_extra(monkeypatch, capsys):
+    """Item 145 (03 S2): start == covers lo is checked, and the first holiday (2026-01-01) is EXTRA."""
+    assert rc.expiries.load_holidays()["holidays"][0] == "2026-01-01", PINNED
+    _fake_git(monkeypatch, _names({D("2026-01-01"), D("2026-01-02")}))
+    code, out, _ = _run(capsys, "--ref", REF, "--now", "2026-01-05T12:00:00+00:00")
+    assert code == 0
+    assert out == [f"RECAP: {REF} @abc1234: expected 1 (2026-01-02..2026-01-02), present 1, absent 0",
+                   "RECAP ABSENT: none",
+                   "RECAP NOT YET DUE: 2026-01-05 (Mon), due 2026-01-06 10:30 UTC, no file yet",
+                   "RECAP EXTRA: 2026-01-01 (Thu)"]
+
+
+def test_last_holiday_not_due(monkeypatch, capsys):
+    """Item 145 (03 S3): the last holiday (2028-12-25) is not a candidate, so it is never absent."""
+    assert rc.expiries.load_holidays()["holidays"][-1] == "2028-12-25", PINNED
+    _fake_git(monkeypatch, _names({D("2028-12-22"), D("2028-12-26")}))
+    code, out, _ = _run(capsys, "--ref", REF, "--now", "2028-12-27T12:00:00+00:00")
+    assert code == 0
+    assert out == [f"RECAP: {REF} @abc1234: expected 2 (2028-12-22..2028-12-26), present 2, absent 0",
+                   "RECAP ABSENT: none",
+                   "RECAP NOT YET DUE: 2028-12-27 (Wed), due 2028-12-28 10:30 UTC, no file yet"]
+
+
+def test_shipped_table_passes_145_checks(monkeypatch, capsys):
+    """Item 145 (RI-001, 03 S6, measured 2026-12-09): the shipped table passes every new check (0 refusals)."""
+    tbl = json.loads((REPO / "config" / "holidays.json").read_text(encoding="utf-8"))
+    assert isinstance(tbl["covers"], list) and len(tbl["covers"]) == 2
+    lo, hi = (D(x) for x in tbl["covers"])
+    assert lo < hi
+    hol = [D(x) for x in tbl["holidays"]]
+    assert {y: sum(d.year == y for d in hol) for y in {d.year for d in hol}} == {2026: 10, 2027: 10, 2028: 9}
+    assert len(hol) == 29 and sum(lo <= d <= hi for d in hol) == 29
+    early = [D(x) for x in tbl["early_closes"]]
+    assert len(early) == 5
+    assert sum(e in set(hol) for e in early) == 0
+    _fake_git(monkeypatch, _names(TWELVE))
+    code, out, _ = _run(capsys, "--ref", REF, "--now", "2026-11-29T12:00:00+00:00")
+    assert code == 0
 
 
 def test_holidays_cache_not_altered(monkeypatch, capsys):
