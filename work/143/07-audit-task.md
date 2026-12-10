@@ -27,3 +27,4 @@ Things to look at:
    - 06 round 1 (at c9708f6): 10 rows, all KILLED.
    Every pin is text equality. If you re-run anything, keep each runner call to at most 4 rows.
 8. **Commit hygiene.** Item 145 commits (272c056, c031671) landed between 143's S0 and its build. 05 Deviation 6 compares at the real parent, c031671. Check that no 143 commit carries 145 files, or 145 commits carry 143 files.
+A1 result: PASS (2026-12-10, logs/audit/2026-12-10-143.md)
