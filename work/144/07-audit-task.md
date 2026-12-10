@@ -8,3 +8,4 @@ What A1 should look at:
 4. Parent survival for x1, x4, x2, K5a, K5b, A-name, A-fieldfirst, K6c is I2's evidence only (05 runs P1-P3); I3 did not re-run the parent. Re-run one parent row if you want independent evidence.
 5. I3's added rows `i3-noargs`, `i3-starred`, `i3-clausecount` (06 run 4): all KILLED; confirm C2 (the dropped `and node.args` skip) is what kills `i3-noargs`.
 6. Process note: the parent-worktree check_pipeline run now shows this pushed branch as `IN PR: 144` and `RULES BRANCH:` (06 Tests re-run); this is the same observation 143's I3 made, not a defect of 144.
+A1 result: PASS (2026-12-10, logs/audit/2026-12-10-144.md)
