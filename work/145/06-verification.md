@@ -1265,7 +1265,9 @@ Recurring issues checked: RI-001, RI-014, RI-017 (open/ESCALATED), and RI-002, R
 - RI-002: no value defaulted; every bad shape is a named exit-1 line (14 INVALID + 17 BAD legs pass; 46 rows KILLED). RI-003: year-end and first/last fixtures with PINNED preconditions (kill I3-d, I3-e, a5, M-lo). RI-006: Mutant rows/base copied by script from the fenced runner lines; counts from pytest. RI-007: build and 05 in f001259, I2 log in 3ee461e; mutants at 3ee461e. RI-008: oldest-python compile test ran (python3.11) and passed. RI-012: no text classifier added. RI-015/016: env check line above; runner FILE sha256 lines equal the blobs at 3ee461e, CLEAN 0 lines, RESTORED after each row. RI-018: the known red line is named and judged line by line above.
 
 ## Pipeline line (step 2)
-check_pipeline line: `PENDING`
+check_pipeline line: `145: awaiting A1 (FULL)`
+
+Run in my worktree at 272c056 (this 06, 07 and the I3 log line committed), `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/home/claude/scratch/i3-145-r1-k2h5xtrg/pyc-7kge7bp4 python3 scripts/check_pipeline.py`, exit 1 for the other items' lines: `AWAITING A1: 145`, `I3 FAIL: 122, 143`, `INCOMPLETE: none`, `UNTRACKED CHANGE: none`, `UNCOMMITTED STEP: none`, `STASH: none`, `SKIPPED: none`; `LOG TIME:` and `LOG BATCH:` do not name 145.
 
 ## Sent back / sent to Audit
 PASS round 1, sent to audit (07-audit-task.md). Nothing sent back. For A1: F-1 (h-c1..h-c4 survive; two legs `lo-jan-02` / `hi-dec-30` would kill all four) and the partial-year design observation, both as follow-up candidates; 04's wrong killer names for k15/k18 (no effect on outcome).
