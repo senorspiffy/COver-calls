@@ -2462,16 +2462,18 @@ def test_agent_texts_name_item_071(path, must, must_not):
 # Item 143: the item-071 exception also covers failing lines identical at the parent commit (i2, run-item);
 # each round repeats the full mutant table from its own run (templates). Person OK: request.md L20.
 T143_I2 = (
-    "Item 143: the same holds for any other failing line identical at the parent commit, the build commit's "
-    "first parent (`<build sha>^`): run `python3 scripts/check_pipeline.py` in a detached worktree of that "
-    "commit and paste its whole output in 05; identical means the whole line, character for character, "
-    "reason text included, so a new or changed line is not covered. If that output cannot be had (no build "
-    "commit yet, `<build sha>^` does not resolve, the run exits 2 or is cut off, or it prints `not checked` "
-    "lines), 05 says `parent-commit clause not computed (<why>)` and no line is covered by it. Read the "
-    "failing lines from the whole check_pipeline output, never from the test's first failed assert. A "
-    "failing line that is not covered (e.g. this item's own `INCOMPLETE:` entry before its 05 and I2 log "
-    "line exist) is named in 05 with the step that clears it, and I3's step 2 check_pipeline run shows "
-    "whether it is gone."
+    "Item 143: the same holds for any other failing line identical at the parent commit, the build "
+    "commit's first parent (`<build sha>^`): run `python3 scripts/check_pipeline.py` in a detached "
+    "worktree of that commit and paste its whole output in 05; identical means the whole line, character "
+    "for character, reason text included, so a new or changed line is not covered. If that output cannot "
+    "be had (no build commit yet, `<build sha>^` does not resolve, the run exits 2 or is cut off, or a "
+    "line of it holds `shallow clone; run git fetch --unshallow`, `single-branch clone; run git remote "
+    "set-branches` or `not checked (no git)`, as a shallow, single-branch or git-less clone prints), 05 "
+    "says `parent-commit clause not computed (<why>)` and no line is covered by it. Read the failing "
+    "lines from the whole check_pipeline output, never from the test's first failed assert. A failing "
+    "line that is not covered (e.g. this item's own `INCOMPLETE:` entry before its 05 and I2 log line "
+    "exist) is named in 05 with the step that clears it, and I3's step 2 check_pipeline run shows whether "
+    "it is gone."
 )
 T143_RUN = (
     "Expected repo-state failures (items 071, 143): while another item's state makes `check_pipeline.py` "

@@ -1,5 +1,6 @@
 # 05 Build report - 143
 Scratch dir: /home/claude/scratch/i2-143-r1-zbyb3n01
+Scratch dir: /home/claude/scratch/i2-143-r2-qmyfdmy5
 ## Changes made (file: what changed)
 The build follows 04 Files 1-5. The three texts come from 04's fences: `edit.py` and `gen.py` (both in the scratch dir) read 04 L44-L54 and assert that the three fences sit where expected, so nothing was retyped. `gen.py` then exec'd the new constants and asserted that each equals its fence text character for character, and printed `ok`.
 - .claude/agents/i2-builder.md L20 (step 3): T143_I2 is appended to the end of the line, after "...not a defect of this build (item 071).", with one space before it. The 071 sentence is unchanged (`git diff` shows the old line as a prefix of the new one).
@@ -259,7 +260,7 @@ tests/test_pipeline_check.py:248: AssertionError
 FAILED tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items
 1 failed, 1888 passed, 1 skipped in 281.60s (0:04:41)
 ```
-Suite: 1 failed, 1888 passed, 1 skipped in 281.60s (0:04:41)
+Round 1 `Suite:` line (superseded by round 2's below): `1 failed, 1888 passed, 1 skipped in 281.60s (0:04:41)`
 
 The count is 1888 = 1884 (S0) + 4, as 04 expected: `test_t143_i2_text`, `test_t143_run_item_line` and `test_t143_template_line[templates/build-report.md]`/`[templates/verification.md]`. Every existing pin still passes, including `test_agent_texts_name_item_071[...]` and tests/test_md_comments.py. The one failure is the same test, again at L248. Its non-complete `E` lines are identical to S0's, which this command shows:
 ```
@@ -755,13 +756,281 @@ Compound checks: 04 says none (no function in ccbot/ or scripts/ changes), so th
 
 Pipeline state note (item 071 / 143): `test_repo_pipeline_has_no_skipped_items` fails on this branch while 122 is in I3 FAIL and LOOP LIMIT (both (a)/(b) above). This is expected and not a defect of this build.
 
+## Test output (round 2, pasted)
+Round 2 answers 06 r1 F-2 (I2's part) and builds 04 "## Round 2" (I1, 2026-12-10; F-1). Scratch dir for this round: `/home/claude/scratch/i2-143-r2-qmyfdmy5` (new, made by the mkdtemp command with prefix `i2-143-r2-`; round 1's dir was not reused). Every python3 and pytest command below carried both variables with the one pyc dir made by the same mkdtemp command (prefix `pyc-`) inside it; the helper `gen/edit2.py` was run with `python3 -B` and imports nothing from the repo. No `-I`/`-E` command was run. Full clone: `git rev-parse --is-shallow-repository` printed `false`.
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/home/claude/scratch/i2-143-r2-qmyfdmy5/pyc-vvkazfj4 python3 -c 'import sys; print(sys.dont_write_bytecode, sys.pycache_prefix)'
+True /home/claude/scratch/i2-143-r2-qmyfdmy5/pyc-vvkazfj4
+```
+
+### Round 2 changes made (04 round 2 Files 1-2)
+- .claude/agents/i2-builder.md L20: in T143_I2, "or it prints `not checked` lines" is replaced by "or a line of it holds `shallow clone; run git fetch --unshallow`, `single-branch clone; run git remote set-branches` or `not checked (no git)`, as a shallow, single-branch or git-less clone prints". Nothing else on the line or in the file changed (`git diff` shows 1 line out, 1 line in). `gen/edit2.py` read the one ```text fence of 04 "## Round 2", asserted that it equals round 1's T143_I2 with exactly that replacement, then asserted the new L20 == the unchanged prefix (the 071 sentence + " ") + the fence.
+- tests/test_pipeline_check.py: the `T143_I2` constant (L2464-L2475 before, now L2464-L2477) is the round-2 fence as 12 double-quoted pieces split at spaces; `edit2.py` exec'd the new block and asserted it equals the fence. T143_RUN, T143_TPL, T143_122_PREFIX, the comment and the three test functions are unchanged. No id is added or removed.
+- run-item.md and both templates are not touched (04 round 2).
+`edit2.py` printed `ok 12 pieces; backticks 16` (16 backticks, even, RI-017).
+
+Connectivity (round 2): the narrowed condition is in I2's step 3 text, which I2 reads every round, and is pinned by `test_t143_i2_text` (constant = fence) and mutant a6 below. Its three texts are the strings check_pipeline prints (04 round 2 C1: SHALLOW_TEXT, SINGLE_TEXT, `not checked (no git)`), so each has a source; its result has a consumer (step 7 below writes the C1 check result before classing). Every branch ends defined: a parent output holding one of the texts gives `parent-commit clause not computed (<why>)`, covering no line; otherwise lines are compared. `git diff -U0 | grep -nE "^\+.*(TODO|FIXME|: float = 0|<!--|-->)"` printed nothing (grep exit 1). Missing-data grep (item 014): `grep -rnE "<pattern>" ccbot/ | wc -l` printed `38`; no ccbot/ file changed, so 0 new or changed hits; the same pattern over `git diff -U0` added lines printed nothing (grep exit 1). No dataclass field and no `>`/`<` test was added.
+
+### Round 2 S0 (step 1)
+HEAD as found: `16a4086f4d5fa030ea975d26cd37673355ba74b6` on daily-fixes/2026-12-09; `git status --porcelain -uall` printed nothing. Run 00:34:12 to 00:39:25 UTC:
+`PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=<pyc dir> python3 -m pytest -q -p no:cacheprovider`
+```
+tests/test_pipeline_check.py:248: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items
+1 failed, 1913 passed, 1 skipped in 312.98s (0:05:12)
+```
+The only failure is `test_repo_pipeline_has_no_skipped_items`, so S0 does not stop the build (T143_RUN). Round 1's 1888 grew to 1913 through commits after c9708f6 (item 145's build f001259). Baseline: its non-complete `E` lines, from the whole output (`grep -E "^E  " s0.txt | grep -vE ": (complete|LEGACY) \("`):
+```
+E             122: I3 FAIL (FULL; sent back to I2, needs a later PASS round in 06 (item 071))
+E             143: I3 FAIL (FULL; sent back to I1 I2, needs a later PASS round in 06 (item 071))
+E             144: in progress (FULL: next 05)
+E             145: in progress (FULL: next 06)
+E             STUCK: none
+E             AWAITING A1: none
+E             IN PR: none
+E             OPEN BRANCHES (not merged into HEAD):
+E               origin/claude/project-thread-f64g3k: items none; merges cleanly; last commit 2026-12-09 (1 days)
+E               origin/claude/wheel-realtest-147: items 147; CONFLICTS: logs/research/2026-12-07.md; last commit 2026-12-07 (3 days)
+E             RULES BRANCH: none
+E             ID CLASH: none
+E             I3 FAIL: 122, 143
+E             A1 FAIL: none
+E             LOOP LIMIT: 122 (round 4: I2, I3; no `Loop limit: round <N> allowed (person, <YYYY-MM-DD>)` line in request.md for round(s) 4; item 130)
+E             INCOMPLETE: none
+E             RULE NOT SEEN: 083 (05 added in cfc0634 without TESTS_FORMAT_FROM (076): judged by I2_BEFORE; 06 added in cfc0634 without VERDICT_FROM (071): judged by no Sent-back check; item 084)
+E             LOG TIME: none (not checked: 048: built before 045's --log rule reached main; times typed by hand, not recoverable (item 049))
+E             LOG BATCH: none (not checked: 083: six lines written in one batch at 10:15 after the build (commit cfc0634 10:15:48); real times not recoverable (item 086)); not computable: 048: no pytest time in 05/06/I2 line; 054: no pytest time in 05/06/I2 line; 055: no pytest time in 05/06/I2 line; 056: no pytest time in 05/06/I2 line; 058: no pytest time in 05/06/I2 line; 059: no pytest time in 05/06/I2 line; 060: no pytest time in 05/06/I2 line
+E             UNTRACKED CHANGE: none
+E             ADOPTS: 148 f98d552 CLEARED
+E             RESEARCH CODE: none
+E             REAL-DATA FIELD: none
+E             UNCOMMITTED STEP: none
+E             STASH: none
+E             ORPHAN LOG: none
+E             UNREADABLE: none
+E             INBOX: none
+E             SKIPPED: none
+E             
+E           assert 1 == 0
+```
+check_pipeline at S0, in a detached worktree of 16a4086 inside the scratch dir (`git worktree add --detach <scratch>/wt-s0 16a4086...`, exit 0; removed with `git worktree remove`, exit 0): exit 1, 172 lines. Its whole output:
+```
+001: LEGACY (RESEARCH ONLY before 07-audit-task existed (item 021))
+002: complete (FULL)
+003: complete (FULL)
+004: LEGACY (07 is combined in work/003/07-audit-task.md)
+005: LEGACY (07 is combined in work/003/07-audit-task.md)
+006: LEGACY (07 is combined in work/003/07-audit-task.md)
+007: LEGACY (07 is combined in work/003/07-audit-task.md)
+008: LEGACY (07 is combined in work/003/07-audit-task.md)
+009: complete (FULL)
+010: complete (FULL)
+011: complete (FULL)
+012: complete (FULL)
+013: complete (FULL)
+014: complete (FULL)
+015: complete (FULL)
+016: complete (FULL)
+017: complete (FULL)
+018: complete (FULL)
+019: complete (FULL)
+020: complete (FULL)
+021: complete (FULL)
+022: complete (FULL)
+023: complete (RESEARCH ONLY; Waived: 02 (A1, 2026-10-31, item 026: the screen was already delivered; R3's fact check was run afterwards in 026; the person can ask for the R2 language search))
+024: complete (FULL; Waived: 01 02 03 04 (person, 2026-10-31: approved by merging PR #6, which asked for this waiver by name. Written by A1 in item 026: built and merged before the step check existed; the rule is the person's own decision in 001; I3 ran afterwards in 026. Who-field updated in item 031.))
+025: complete (FULL)
+026: complete (FULL)
+027: complete (FULL)
+028: complete (FULL)
+029: complete (FULL)
+030: complete (FULL)
+031: complete (FULL)
+032: complete (FULL)
+033: complete (FULL)
+034: complete (FULL)
+035: complete (FULL)
+036: complete (FULL)
+037: complete (FULL)
+038: complete (FULL)
+039: complete (FULL)
+040: complete (FAST)
+041: complete (FULL)
+042: complete (FULL)
+043: complete (FULL)
+044: complete (FULL)
+045: complete (FULL)
+046: complete (FULL)
+047: complete (FULL)
+048: complete (FULL)
+049: complete (FULL)
+050: complete (FULL)
+051: complete (FULL)
+052: complete (FULL)
+053: complete (FULL)
+054: complete (FULL)
+055: complete (FULL)
+056: complete (FULL)
+057: complete (RESEARCH ONLY)
+058: complete (FULL)
+059: complete (FULL)
+060: complete (FULL)
+061: complete (FULL)
+062: complete (FULL)
+063: complete (FULL)
+064: complete (FULL)
+065: complete (FULL)
+066: complete (FULL)
+067: complete (FULL)
+068: complete (FULL)
+069: complete (FULL)
+070: complete (FULL)
+071: complete (FULL)
+072: complete (FULL)
+073: complete (FULL)
+074: complete (FULL)
+075: complete (FULL)
+076: complete (FULL)
+077: complete (FULL)
+078: complete (FULL)
+079: complete (FULL)
+080: complete (FULL)
+081: complete (FULL)
+082: complete (FULL)
+083: complete (FULL)
+084: complete (FULL)
+085: complete (FULL)
+086: complete (FULL)
+087: complete (FULL)
+088: complete (FULL)
+089: complete (FULL)
+090: complete (FULL)
+091: complete (FULL)
+092: complete (FULL)
+093: complete (FULL)
+094: complete (FULL)
+095: complete (FULL)
+096: complete (FULL)
+097: complete (FULL)
+098: complete (FULL)
+099: complete (FULL)
+100: complete (FULL)
+101: complete (FULL)
+102: complete (FULL)
+103: complete (FULL)
+104: complete (FULL)
+105: complete (FULL)
+106: complete (FULL)
+107: complete (FULL)
+108: complete (FULL)
+109: complete (FULL)
+110: complete (FULL)
+111: complete (FULL)
+112: complete (FULL)
+113: complete (FULL)
+114: complete (FULL)
+115: complete (FULL)
+116: complete (FULL)
+117: complete (FULL)
+118: complete (FULL)
+119: complete (FULL)
+120: complete (FULL)
+121: complete (FULL)
+122: I3 FAIL (FULL; sent back to I2, needs a later PASS round in 06 (item 071))
+123: complete (FULL)
+124: complete (FULL)
+125: complete (FULL)
+126: complete (FULL)
+127: complete (FULL)
+128: complete (FULL)
+129: complete (FULL)
+130: complete (FULL)
+131: complete (FULL)
+132: complete (FULL)
+133: complete (FULL)
+134: complete (FULL)
+135: complete (FULL)
+136: complete (FULL)
+137: complete (FULL)
+138: complete (FULL)
+139: complete (FULL)
+140: complete (FULL)
+141: complete (FULL)
+142: complete (FULL)
+143: I3 FAIL (FULL; sent back to I1 I2, needs a later PASS round in 06 (item 071))
+144: in progress (FULL: next 05)
+145: in progress (FULL: next 06)
+146: complete (FULL)
+148: complete (FULL)
+STUCK: none
+AWAITING A1: none
+IN PR: none
+OPEN BRANCHES (not merged into HEAD):
+  origin/claude/project-thread-f64g3k: items none; merges cleanly; last commit 2026-12-09 (1 days)
+  origin/claude/wheel-realtest-147: items 147; CONFLICTS: logs/research/2026-12-07.md; last commit 2026-12-07 (3 days)
+RULES BRANCH: none
+ID CLASH: none
+I3 FAIL: 122, 143
+A1 FAIL: none
+LOOP LIMIT: 122 (round 4: I2, I3; no `Loop limit: round <N> allowed (person, <YYYY-MM-DD>)` line in request.md for round(s) 4; item 130)
+INCOMPLETE: none
+RULE NOT SEEN: 083 (05 added in cfc0634 without TESTS_FORMAT_FROM (076): judged by I2_BEFORE; 06 added in cfc0634 without VERDICT_FROM (071): judged by no Sent-back check; item 084)
+LOG TIME: none (not checked: 048: built before 045's --log rule reached main; times typed by hand, not recoverable (item 049))
+LOG BATCH: none (not checked: 083: six lines written in one batch at 10:15 after the build (commit cfc0634 10:15:48); real times not recoverable (item 086)); not computable: 048: no pytest time in 05/06/I2 line; 054: no pytest time in 05/06/I2 line; 055: no pytest time in 05/06/I2 line; 056: no pytest time in 05/06/I2 line; 058: no pytest time in 05/06/I2 line; 059: no pytest time in 05/06/I2 line; 060: no pytest time in 05/06/I2 line
+UNTRACKED CHANGE: none
+ADOPTS: 148 f98d552 CLEARED
+RESEARCH CODE: none
+REAL-DATA FIELD: none
+UNCOMMITTED STEP: none
+STASH: none
+ORPHAN LOG: none
+UNREADABLE: none
+INBOX: none
+SKIPPED: none
+```
+01 B7: `LOOP LIMIT: 122` is still present at S0. `I3 FAIL:` now reads `122, 143` (this item was sent back by 06 r1), a joined line (C5).
+
+### Round 2 build suite (step 3)
+Targeted first: `... python3 -m pytest -q -p no:cacheprovider tests/test_pipeline_check.py tests/test_md_comments.py -k "t143 or item_071 or md_comments or template"` printed `92 passed, 859 deselected in 11.23s`.
+Full suite from the repo root on the build tree (`git status` listed exactly the two edited files, below), 00:40:08 to 00:45:18 UTC:
+`PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=<pyc dir> python3 -m pytest -q -p no:cacheprovider`
+```
+tests/test_pipeline_check.py:248: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items
+1 failed, 1913 passed, 1 skipped in 309.18s (0:05:09)
+```
+Suite: 1 failed, 1913 passed, 1 skipped in 309.18s (0:05:09)
+
+1913 = 1913 (S0) + 0, as 04 round 2 expected. `test_t143_i2_text`, `test_agent_texts_name_item_071[...]` and tests/test_md_comments.py pass (targeted run above; no other failure in the full run). The only failure is the repo test at L248; its non-complete `E` lines equal S0's:
+```
+$ diff s0-E.txt build-E.txt; echo "diff exit $?"
+diff exit 0
+```
+(That test runs check_pipeline on a worktree of HEAD, still 16a4086 then.)
+
+File count (item 123), round 2:
+```
+$ env -u GIT_LITERAL_PATHSPECS git status --porcelain --no-renames -uall -- ':/' ':!/work' ':!/logs'; echo "git exit $?"
+ M .claude/agents/i2-builder.md
+ M tests/test_pipeline_check.py
+git exit 0
+$ env -u GIT_LITERAL_PATHSPECS git status --porcelain --no-renames -uall -- ':/' ':!/work' ':!/logs' | grep -c .
+2
+```
+Both paths are this round's. Log field: `2 files changed`.
+
+Round 2 mutants and step 7: in the next commit (they run at the commit holding this build and this 05 part, items 053/124).
+
 ## Real-data effect (diff_reports output, pasted)
 not required (`git diff --stat 4cbe362` lists only .claude/agents/i2-builder.md, .claude/commands/run-item.md, templates/build-report.md, templates/verification.md, tests/test_pipeline_check.py and work/143/05-build-report.md; there is no ccbot/realtest.py, TRIGGER file or data/real/ change)
 
 ## Deviations from plan
 1. Mutant runs split into two calls (a1-a4, then a5) instead of one call with all 5 rows, because of this worker's limit (long commands are killed; at most 4 rows per command). Both calls use 04's selection, ref and rows unchanged, and each pastes its own BASE/ROWS lines with its own `Mutant base:`/`Mutant rows:` markers.
 2. The build was committed in two commits: 2f41b19 (build + 05 build part, so the mutants could run at a commit holding both, item 124), then this commit (05 test/mutant part + I2 log line). Only 2f41b19 changes files outside work/ and logs/, so the build commit is 2f41b19 and its first parent is 4cbe362 (step 7 above).
-3. Otherwise none. The texts, test code, rows and selection are 04's unchanged.
+3. (Added in round 2, 06 r1 F-2.) Round 1's Tests step 7 applied a narrower rule than the text it built. Round 1's T143_I2 said the parent output does not count, and no line is covered by it, if "it prints `not checked` lines". The parent output 4cbe362 had 2 such lines (`grep -c "not checked" cp-par.txt` printed `2`: the `LOG TIME:`/`LOG BATCH:` 048/083 notes). By the letter, the clause was therefore `not computed`, and `LOOP LIMIT: 122 (...)` was (c) not covered. Round 1 read "`not checked` lines" as "only those from a shallow clone", computed the clause, and classed that line (b). That reading departed from the letter of the rule under test. It should have been listed here and sent to I1, and it was not (round 1 wrote "Otherwise none"). Fixed in round 2: I1 narrowed the wording (04 round 2 C1). Round 2 step 7 applies the new wording by its letter and classes again.
+4. Round 1, otherwise none. The texts, test code, rows and selection are 04's unchanged.
 
 ## Recurring issues checked
 I read logs/recurring-issues.md first (RI-001 to RI-018). The open or ESCALATED entries are RI-001 (ESCALATED), RI-014 (OPEN) and RI-017 (OPEN). Each is checked against this build:
