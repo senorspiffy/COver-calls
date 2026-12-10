@@ -10,3 +10,4 @@ I3 PASS (round 1) at head 3ee461e (build and 05 build part in f001259, 05 + I2 l
 7. **Branch-level red suite (not this item).** Head suite 1 failed, 1913 passed, 1 skipped; the failure is `test_repo_pipeline_has_no_skipped_items` on `I3 FAIL: 122, 143`, `BRANCH FAIL: 143`, `LOOP LIMIT: 122` (sent-back items, items 071/143).
 8. **Scope notes (05).** ccbot/bot.py L271 still compares `early_closes` as raw strings (04 Extra research 1b follow-up candidate); `scan_calendar` unchanged; R1 (E) 2027 year-end fixture not built.
 9. **python3.10** is not on PATH; the oldest-python compile test ran with python3.11 and passed.
+A1 result: PASS (2026-12-10, logs/audit/2026-12-10-145.md)
