@@ -2340,10 +2340,10 @@ def added_report(args):
     no git run. Each guard that can't be met prints one `ADDED: ... not computed (...) (item 117 or 121)` line, exit 1:
     a diff env variable set, a pathspec env variable in _PATHSPEC_ENV set (item 121), a path that starts with
     `:` or holds one of `*?[\\` (a glob or pathspec magic, checked before any git call; item 121), the branch
-    read, fetch_coverage not "full", a shallow clone, a path matching no file in HEAD (a typo would give a
-    silent 0). Then one line per open remote ref (raw `--no-merged HEAD` list,
-    never open_branches(), which drops origin/main when HEAD is behind), with its hits; exit 1 if any ref
-    is not computed, else 0."""
+    read, fetch_coverage not "full", a shallow clone, a path git ls-tree fails on (an empty path or one outside
+    the repo), a path matching no file in HEAD (a typo would give a silent 0). Then one line per open remote
+    ref (raw `--no-merged HEAD` list, never open_branches(), which drops origin/main when HEAD is behind), with
+    its hits; exit 1 if any ref is not computed, else 0."""
     pattern = None
     if len(args) >= 3 and args[1] == "--":
         try:

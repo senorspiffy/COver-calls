@@ -7270,6 +7270,9 @@ D117 = ("Line-based: a call written over two or more lines is not seen, so a 0 f
 U117 = ("python3 scripts/check_pipeline.py --added '<regex>' -- <literal path or directory>...   (lines each open "
         "branch added since its merge base with HEAD; no globs or pathspec magic, items 117, 121)")
 A127 = "prints one `ADDED: ... not computed (...) (item 117 or 121)` line, exit 1"
+ADDED_GUARD_CLAUSES = ("a diff env variable set", "a pathspec env variable in _PATHSPEC_ENV set",
+                       "a path that starts with `:`", "the branch read", 'fetch_coverage not "full"',
+                       "a shallow clone", "a path git ls-tree fails on", "a path matching no file in HEAD")
 CALLS = r"^\s*\(\w+, \w+, \w+\) = f\("
 T117 = "(a, b, c) = f(x)"
 NEW117 = "(d, e, g) = f(y)"
@@ -7604,31 +7607,65 @@ def test_added_docstrings():
     """D-117 in added_hits' docstring, U-117 in the module docstring and A-127 in added_report's docstring
     (whitespace-normalised); every `(item N)` that added_report prints is 117 or 121, as A-127 says (item 127, C1);
     every `ADDED:` line it prints (9 today) ends in `(item 117)` or `(item 121)`, and 8 of them are `not computed`
-    guards, tagged or not (item 135)."""
+    guards, tagged or not (item 135). Each guard has its clause in ADDED_GUARD_CLAUSES, all in added_report's
+    docstring; every print is literal-first, `print(ADDED_USAGE, file=sys.stderr)` (1) or `{ref}`-first (2); any
+    other first argument fails with its line (item 144). Not read: a print through an alias, or sys.stdout.write
+    (135 R-3)."""
     cp = _cp()
+    assert cp.added_report.__doc__ is not None, "docstring missing (run without -OO)"
+    doc = " ".join(cp.added_report.__doc__.split())
     assert D117 in " ".join(cp.added_hits.__doc__.split())
     assert " ".join(U117.split()) in " ".join(cp.__doc__.split())
-    assert A127 in " ".join(cp.added_report.__doc__.split())
+    assert A127 in doc
+    for clause in ADDED_GUARD_CLAUSES:
+        assert clause in doc, f"guard clause missing from added_report's docstring: {clause!r}"
     tree = ast.parse((REPO / "scripts/check_pipeline.py").read_text(encoding="utf-8"))
     func = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "added_report"]
     assert len(func) == 1
+
+    def _shape(call):
+        arg = call.args[0] if call.args else None
+        first = arg.values[0] if isinstance(arg, ast.JoinedStr) and arg.values else None
+        if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
+            return "literal"
+        if isinstance(first, ast.Constant) and isinstance(first.value, str):
+            return "literal"
+        if (isinstance(arg, ast.Name) and arg.id == "ADDED_USAGE" and len(call.args) == 1
+                and [(k.arg, ast.unparse(k.value)) for k in call.keywords] == [("file", "sys.stderr")]):
+            return "usage"
+        if (isinstance(first, ast.FormattedValue) and isinstance(first.value, ast.Name)
+                and first.value.id == "ref"):
+            return "ref-first"
+        return "unknown"
+
     items = []
     texts = []
+    shapes = []
+    unknown = []
     for node in ast.walk(func[0]):
-        if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "print"
-                and node.args):
+        if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "print"):
+            continue
+        shape = _shape(node)
+        shapes.append(shape)
+        if shape == "unknown":
+            unknown.append(f"print at L{node.lineno}: unknown first-argument shape")
+        if shape != "literal":
             continue
         arg = node.args[0]
         parts = arg.values if isinstance(arg, ast.JoinedStr) else [arg]
         text = "".join(v.value for v in parts if isinstance(v, ast.Constant) and isinstance(v.value, str))
         texts.append(text)
         items += re.findall(r"\(item (\d+)\)$", text)
+    assert unknown == [], unknown
+    assert shapes.count("usage") == 1, shapes
+    assert shapes.count("ref-first") == 2, shapes
     assert len(items) >= 8, items
     assert set(items) == {"117", "121"}, items
     added = [t for t in texts if t.startswith("ADDED:")]
     guards = [t for t in added if "not computed" in t]
     assert len(added) == 9, added
     assert len(guards) == 8, guards
+    assert len(ADDED_GUARD_CLAUSES) == len(guards), (ADDED_GUARD_CLAUSES, guards)
     assert all(t.endswith(("(item 117)", "(item 121)")) for t in added), added
 
 
