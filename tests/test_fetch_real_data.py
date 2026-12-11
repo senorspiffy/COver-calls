@@ -109,6 +109,25 @@ def test_echo_normalisation(monkeypatch):
         fr.sql("options", "SELECT 1", strict=True)
 
 
+def test_deadline_retry_unchanged(monkeypatch, capsys):
+    """The existing "deadline exceeded" retry (calls path, unchanged by 149): 3 retries with 10/20/30 s waits,
+    then the last reply is judged; a later good reply ends the loop. strict=False keeps `rows: null` as []."""
+    sleeps = []
+    monkeypatch.setattr(fr.time, "sleep", sleeps.append)
+    late = {"query_execution_status": "Error", "query_execution_message": "context deadline exceeded"}
+    serve(monkeypatch, lambda q: late)
+    with pytest.raises(RuntimeError, match="^options: Error context deadline exceeded"):
+        fr.sql("options", "SELECT 1")
+    assert sleeps == [10, 20, 30]
+    assert capsys.readouterr().out.count("server timeout, retry") == 3
+    replies = [late, reply("SELECT 1", [{"a": "1"}])]
+    sleeps.clear()
+    serve(monkeypatch, lambda q: replies.pop(0))
+    assert fr.sql("options", "SELECT 1") == [{"a": "1"}] and sleeps == [10, 0.4]
+    serve(monkeypatch, lambda q: reply(q, None))
+    assert fr.sql("options", "SELECT 1") == []
+
+
 def test_put_value_matches_realtest():
     assert fr.PUT_VALUE == rt.PUT_VALUE == "Put"
 
@@ -174,9 +193,11 @@ def test_verify_bounds_and_edges(monkeypatch, capsys):
 
 
 def test_verify_delta_not_number(monkeypatch, capsys):
-    for bad, grp in ((None, "call"), ("abc", "call"), ("nan", "call"), ("inf", "call")):
+    for bad in (None, "abc", "nan", "inf"):
         code, out, _ = verify(monkeypatch, capsys, groups(call=("10", bad, "0.99")))
-        assert code == 1 and out[-1] == f"VERIFY PUTS: FAIL (X 2024-10-01: {grp} delta not a number)"
+        assert code == 1 and out[-1] == "VERIFY PUTS: FAIL (X 2024-10-01: call delta not a number)"
+        code, out, _ = verify(monkeypatch, capsys, groups(call=("10", "0.01", bad)))
+        assert code == 1 and out[-1] == "VERIFY PUTS: FAIL (X 2024-10-01: call delta not a number)"
     code, out, _ = verify(monkeypatch, capsys, groups(put=("10", "-0.5", None)))
     assert code == 1 and out[-1] == "VERIFY PUTS: FAIL (X 2024-10-01: put delta not a number)"
 
@@ -184,6 +205,7 @@ def test_verify_delta_not_number(monkeypatch, capsys):
 def test_verify_show_tables_fails(monkeypatch, capsys):
     code, out, _ = verify(monkeypatch, capsys, lambda q: SHOW)
     assert code == 1 and out == ["VERIFY PUTS: FAIL (X 2024-10-01: unexpected response: echo show tables)"]
+    assert fr.verify_pair("X", "2024-10-01") == (False, [], "unexpected response: echo show tables")
 
 
 def test_verify_alias_keys(monkeypatch, capsys):
@@ -298,7 +320,7 @@ def test_calls_query_unchanged(monkeypatch, capsys, one_chunk):
     _seed()
     s = options_server(monkeypatch, puts=[put_row(0)])
     code, out, src = run_main(capsys)
-    assert code == 0 and src["failed"] == []
+    assert code == 0 and src["failed"] == [] and out.splitlines()[-1] == "ALL OK"
     assert s.qs == [CALLS_Q + ORDER, PUTS_Q + ORDER, PUTS_Q.replace("SELECT *", "SELECT COUNT(*) AS n")]
     assert "X: puts 2024-01-02 (+1, total 1)" in out
     with gzip.open(fr.OUT / "puts" / "X.csv.gz", "rt") as f:
@@ -309,7 +331,7 @@ def test_zero_puts_with_calls_fails(monkeypatch, capsys, one_chunk):
     _seed(calls=["2024-01-02", "2024-01-03"])
     options_server(monkeypatch)
     code, out, src = run_main(capsys)
-    assert code == 1 and src["failed"] == ["X"]
+    assert code == 1 and src["failed"] == ["X"] and out.splitlines()[-1] == "FAILED: X"
     assert "X: FAILED puts: 0 rows while calls file has 2 rows (check PUT_VALUE)" in out
     assert not (fr.OUT / "puts" / "X.csv.gz").exists()
 
@@ -333,13 +355,19 @@ def test_puts_own_exists_check(monkeypatch, capsys, one_chunk):
     s = options_server(monkeypatch, puts=[put_row(0)])
     code, _, _ = run_main(capsys)                                              # v13b: both there
     assert code == 0 and s.qs == []
+    s = options_server(monkeypatch, puts=[put_row(1)])
+    fr.fetch_puts("X", "X", fr.date(2024, 1, 2), True)                         # --force refetches the puts
+    assert len(s.qs) == 2 and all("'Put'" in q for q in s.qs)
+    with gzip.open(fr.OUT / "puts" / "X.csv.gz", "rt") as f:
+        assert list(csv.DictReader(f)) == [put_row(1)]
 
 
-def test_chunk_count_mismatch(monkeypatch, capsys, one_chunk):
+@pytest.mark.parametrize("count", [4, 2])
+def test_chunk_count_mismatch(monkeypatch, capsys, one_chunk, count):
     _seed(calls=["2024-01-02"])
-    options_server(monkeypatch, puts=[put_row(i) for i in range(3)], count=4)
+    options_server(monkeypatch, puts=[put_row(i) for i in range(3)], count=count)
     code, out, src = run_main(capsys)
-    assert code == 1 and src["failed"] == ["X"] and "X: FAILED puts: 2024-01-02 chunk has 3 rows, COUNT 4" in out
+    assert code == 1 and src["failed"] == ["X"] and f"X: FAILED puts: 2024-01-02 chunk has 3 rows, COUNT {count}" in out
     assert not (fr.OUT / "puts" / "X.csv.gz").exists()
 
 
@@ -401,6 +429,7 @@ def test_dtb3_skip_rule(monkeypatch, capsys):
     ("DATE,VALUE\n2026-11-25,4.16\n", "dtb3: header DATE,VALUE"),
     ("observation_date,DTB3,x\n2026-11-25,4.16\n", "dtb3: header observation_date,DTB3,x"),
     ("", "dtb3: header "),
+    ("DATE,DTB3\n2026-11-25,4.16\n", "dtb3: header DATE,DTB3"),               # 02's DATE header has no source (03)
 ])
 def test_dtb3_header(monkeypatch, capsys, body, why):
     with pytest.raises(ValueError, match=f"^{re.escape(why)}$"):
@@ -415,6 +444,8 @@ def test_dtb3_abc(monkeypatch, capsys):
     assert not p.exists()
     with pytest.raises(ValueError, match="^dtb3: line 2026-11-25,4.1,6$"):
         fr.parse_dtb3("observation_date,DTB3\n2026-11-25,4.1,6\n")
+    with pytest.raises(ValueError, match="^dtb3: line 2026-11-25$"):
+        fr.parse_dtb3("observation_date,DTB3\n2026-11-25\n")
 
 
 @pytest.mark.parametrize("v", ["nan", "inf", "-inf", "NaN"])
@@ -459,3 +490,21 @@ def test_real_bac_yearly_selector(monkeypatch):
                   "2025-01-01", "2026-01-01"]
     assert fr._verify_dates("BAC,last") == ("BAC", ["2026-11-12"])
     assert fr._verify_dates("KGC,last") == ("KGC", "no calls dates for KGC")
+
+
+# ---------------------------------------------------------------- main(): unchanged jobs around the new ones
+
+def test_main_bxm_and_tickers(monkeypatch, capsys):
+    """Unchanged lines of main() that 149's conjunct rows reach: BXM fetched when absent or --force, kept
+    otherwise; --tickers is stripped and upper-cased and blank entries are dropped."""
+    _seed(calls=["2024-01-02"], puts=True)
+    (fr.OUT / "BXM_History.csv").unlink()
+    body = {fr.BXM_URL: b"Cboe BXM\n", fr.DTB3_URL: b"observation_date,DTB3\n2026-11-25,4.16\n"}
+    got = []
+    monkeypatch.setattr(fr, "get", lambda url, tries=6: got.append(url) or body[url])
+    assert fr.main(["--tickers", " x , "]) == 0 and got == [fr.BXM_URL]
+    assert (fr.OUT / "BXM_History.csv").read_bytes() == b"Cboe BXM\n"
+    got.clear()
+    assert fr.main(["--tickers", "X"]) == 0 and got == []                      # present: kept
+    assert fr.main(["--tickers", "", "--force"]) == 0 and got == [fr.BXM_URL, fr.DTB3_URL]
+    assert json.loads((fr.OUT / "SOURCES.json").read_text())["failed"] == []

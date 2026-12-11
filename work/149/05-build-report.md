@@ -1,7 +1,7 @@
 # 05 Build report - 149
 Scratch dir: /tmp/scratchpad/i2-149-r1-dbigry6k
 
-Build status: code and tests built as 04 Files 1-4 say. This file is committed with the code first (items 053/124); the mutant runs, the build-commit realtest run and the I2 log line follow in the same round (see "Test output").
+Build status: code and tests built as 04 Files 1-4 say. Commits this round: afbdc41 (code, tests, this file's build part), then a tests-only commit adding the cases that kill the first runs' non-equivalent survivors (Deviations 2), then the mutant runs at that commit, then the I2 log line. The code files are unchanged since afbdc41.
 
 ## Changes made (file: what changed)
 - scripts/fetch_real_data.py:

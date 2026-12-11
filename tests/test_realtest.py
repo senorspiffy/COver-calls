@@ -481,7 +481,7 @@ def test_nan_iv_rows_dropped_and_counted(data_root, tmp_path):
     with gzip.open(root / "options" / "AAA.csv.gz", "wt") as f:
         oc.to_csv(f, index=False)
     td = rt.load_ticker(root, "AAA", FACTS)
-    assert td.quote_rows_dropped == 3
+    assert td.quote_rows_dropped == 3 and type(td.quote_rows_dropped) is int    # an int, so summary.json gets a number
     assert any(w.startswith("options: 3 quote rows dropped") for w in td.warnings)
     assert all(np.isfinite(g.iv).all() and (g.iv > 0).all() and np.isfinite(g.delta).all() for g in td.chain.values())
 
@@ -693,15 +693,25 @@ def test_load_puts_bad_values(tmp_path):
 
 
 def test_load_puts_positive_delta(tmp_path):
-    """f3: delta > 0 dropped and counted; delta 0.0 kept; iv/delta drops counted apart."""
+    """f3: delta > 0 dropped and counted; delta 0.0 kept; iv/delta drops counted apart; the same bid/ask
+    filters as load_ticker (ask > 0, bid >= 0, ask >= bid; not counted, 01 D9)."""
+    iv0 = _put(k=14.0)
+    iv0["vol"] = 0.0
     _puts_file(tmp_path, "AAA", [_put(k=10.0, delta=0.30), _put(k=11.0, delta=0.0), _put(k=12.0, delta=-0.2),
-                                 _put(k=13.0, delta=float("nan"))])
+                                 _put(k=13.0, delta=float("nan")), iv0,
+                                 _put(k=15.0, bid=0.0, ask=0.0), _put(k=16.0, bid=-0.01, ask=0.1),
+                                 _put(k=17.0, bid=0.2, ask=0.1), _put(k=18.0, bid=0.1, ask=0.1),
+                                 _put(k=19.0, bid=0.0, ask=0.05)])
     pd_ = rt.load_puts(tmp_path, "AAA")
-    assert pd_.positive_delta_dropped == 1 and pd_.rows_dropped == 1
-    assert list(pd_.chain[date(2024, 1, 2)].strike) == [11.0, 12.0]
-    assert set(pd_.quotes) == {(date(2024, 1, 2), date(2024, 2, 16), 11.0), (date(2024, 1, 2), date(2024, 2, 16), 12.0)}
-    assert pd_.warnings == ["puts: 1 quote rows dropped (iv not finite/positive or delta not finite)",
+    assert pd_.positive_delta_dropped == 1 and pd_.rows_dropped == 2
+    assert type(pd_.positive_delta_dropped) is int and type(pd_.rows_dropped) is int
+    kept = [11.0, 12.0, 18.0, 19.0]
+    assert list(pd_.chain[date(2024, 1, 2)].strike) == kept
+    assert set(pd_.quotes) == {(date(2024, 1, 2), date(2024, 2, 16), k) for k in kept}
+    assert pd_.warnings == ["puts: 2 quote rows dropped (iv not finite/positive or delta not finite)",
                             "puts: 1 rows with delta > 0 dropped"]
+    _puts_file(tmp_path, "AAA", [_put(k=12.0, delta=-0.2)])
+    assert rt.load_puts(tmp_path, "AAA").warnings == []
 
 
 def test_load_puts_absent(tmp_path):
@@ -729,6 +739,10 @@ def _f5(tmp_path, closes):
     rows = [_put(k=9.0, delta=-0.275, bid=0.0, ask=0.05), _put(k=9.5, delta=-0.10), _put(k=10.0, delta=-0.26),
             _put(k=10.5, delta=-0.45),
             _put(d=date(2024, 1, 3), k=9.0, delta=-0.05), _put(d=date(2024, 1, 3), k=11.0, delta=-0.55),
+            # 01-03 also has a 0.27 put with bid 0 at 02-16 and 0.27 puts at 01-19 and 03-15: none may count
+            _put(d=date(2024, 1, 3), k=10.0, delta=-0.27, bid=0.0, ask=0.05),
+            _put(d=date(2024, 1, 3), e=date(2024, 1, 19), k=10.0, delta=-0.27),
+            _put(d=date(2024, 1, 3), e=date(2024, 3, 15), k=10.0, delta=-0.27),
             _put(d=date(2024, 1, 4), e=date(2024, 1, 19), k=10.0, delta=-0.27)]
     _puts_file(tmp_path, "AAA", rows)
     td = types.SimpleNamespace(close=pd.Series(10.0, index=closes))
@@ -753,9 +767,12 @@ def test_put_feasibility_worked_example(tmp_path):
     td, pd_ = _f5(tmp_path, [d for d in closes if d != date(2024, 1, 3)])
     c = rt.put_feasibility(td, pd_, CFG, date(2024, 1, 1))
     assert (c["put_snap_days"], c["no_close"], c["no_expiry"], c["no_strike"], c["put_in_tolerance"]) == (3, 1, 1, 0, 1)
-    # start and the last close bound the days
+    # start and the last close bound the days (both ends inclusive)
     c = rt.put_feasibility(td, pd_, CFG, date(2024, 1, 3))
     assert (c["put_snap_days"], c["first"], c["last"]) == (2, "2024-01-04", "2024-01-04")
+    td, pd_ = _f5(tmp_path, closes[:3])                                         # last close 2024-01-04
+    c = rt.put_feasibility(td, pd_, CFG, date(2024, 1, 2))
+    assert (c["put_snap_days"], c["no_expiry"], c["first"], c["last"]) == (3, 1, "2024-01-02", "2024-01-04")
     td2 = types.SimpleNamespace(close=pd.Series(10.0, index=[date(2023, 12, 29), date(2024, 1, 2)]))
     c = rt.put_feasibility(td2, pd_, CFG, date(2024, 1, 3))
     assert (c["put_snap_days"], c["put_in_tolerance"], c["first"], c["last"]) == (0, 0, "n/a", "n/a")
@@ -808,3 +825,38 @@ def test_real_options_calls_only():
     for tk in tks:
         td = rt.load_ticker(DATA, tk)
         assert not any("non-call" in w for w in td.warnings), tk
+
+
+def test_options_bid_ask_filter(data_root, tmp_path):
+    """load_ticker's bid/ask filter (unchanged by 149, inside its options-block window): ask > 0, bid >= 0,
+    ask >= bid; such rows are dropped without being counted (01 D9)."""
+    root = _copy(data_root, tmp_path)
+    cells = [(0.0, 0.0), (-0.01, 0.1), (0.2, 0.1), (0.1, 0.1), (0.0, 0.05)]       # (bid, ask) for rows 0-4
+    def set_rows(oc):
+        for i, (b, a) in enumerate(cells):
+            oc.loc[i, ["bid", "ask"]] = (b, a)
+        return oc
+    _rewrite_options(root, set_rows)
+    oc = pd.read_csv(root / "options" / "AAA.csv.gz")
+    key = lambda i: (pd.Timestamp(oc.date[i]).date(), pd.Timestamp(oc.expiration[i]).date(), round(float(oc.strike[i]), 3))
+    td = rt.load_ticker(root, "AAA", FACTS)
+    assert [key(i) in td.quotes for i in range(5)] == [False, False, False, True, True]
+    assert td.quote_rows_dropped == 0 and td.warnings == []
+
+
+def test_main_spy_append(data_root, tmp_path, monkeypatch, capsys):
+    """realtest.main (unchanged lines next to the 149 branch): SPY is added once when its prices file exists."""
+    root = _copy(data_root, tmp_path / "d")
+    got = []
+    def fake_run(data, out, tks, cfg, **k):
+        got.append(list(tks))
+        return {"tickers": [], "skipped": {}, "period": [], "bxm_vs_spy": {}}
+    monkeypatch.setattr(rt, "run", fake_run)
+    for arg, want in (("AAA", ["AAA", "SPY"]), ("AAA,SPY", ["AAA", "SPY"])):
+        rt.main(["--data", str(root), "--out", str(tmp_path / "out"), "--tickers", arg])
+        assert got.pop() == want
+    (root / "prices" / "SPY.csv").unlink()
+    rt.main(["--data", str(root), "--out", str(tmp_path / "out"), "--tickers", "AAA"])
+    assert got.pop() == ["AAA"]
+    rt.main(["--data", str(root), "--out", str(tmp_path / "out")])              # no --tickers: options files
+    assert got.pop() == ["AAA", "SPY"]
