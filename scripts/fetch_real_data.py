@@ -29,7 +29,9 @@ a finished file is skipped unless --force.
 (PASS) or 1 (FAIL). SPEC is T,YYYY-MM-DD[,YYYY-MM-DD...], T,yearly (the first date of each
 calendar year in data/real/options/T.csv.gz) or T,last (its last date). Each (T, date) passes
 only if the reply has exactly the groups 'Call' and PUT_VALUE, both deltas are numbers, call
-deltas are in [0, 1] and put deltas in [-1, 0].
+deltas are in [0, 1] and put deltas in [-1, 0]. A malformed SPEC is a FAIL `<SPEC>: bad spec`.
+A strict Success reply that echoes the query with no `rows` (absent or null) is an empty page, which
+must match COUNT(*) (0); a COUNT(*) reply must have exactly one row.
 """
 import argparse
 import csv
@@ -60,6 +62,11 @@ UNEXPECTED = "unexpected response: "
 VERIFY_KEYS = {"call_put", "n", "dmin", "dmax"}
 
 
+class UnexpectedResponse(RuntimeError):
+    """A strict reply that does not answer the query (item 149); its text starts with UNEXPECTED.
+    Sorted by type, never by text (RI-012)."""
+
+
 def get(url, tries=6):
     for i in range(tries):
         try:
@@ -81,8 +88,9 @@ def _norm_sql(q):
 def sql(db, q, tries=4, strict=False):
     """Rows of one DoltHub query. strict=True (puts and --verify-puts, item 149): the status must be
     Success (RowLimit is an error), the reply must echo this query (a dropped query comes back as
-    Success with other rows, work/149 B8) and rows must be a list of objects; else RuntimeError
-    'unexpected response: <what>'. strict=False keeps the calls path as it was."""
+    Success with other rows, work/149 B8) and rows must be a list of objects; else UnexpectedResponse
+    'unexpected response: <what>'. Absent or null rows on a Success reply that echoes this query is an
+    empty page ([]); fetch_puts checks it against COUNT(*). strict=False keeps the calls path as it was."""
     url = API.format(db=db) + "?q=" + urllib.parse.quote(q)
     for i in range(tries):
         d = json.loads(get(url))
@@ -93,11 +101,13 @@ def sql(db, q, tries=4, strict=False):
     if strict:
         st, echo, rows = d.get("query_execution_status"), str(d.get("sql_query")), d.get("rows")
         if st != "Success":
-            raise RuntimeError(f"{UNEXPECTED}status {st}")
+            raise UnexpectedResponse(f"{UNEXPECTED}status {st}")
         if _norm_sql(echo) != _norm_sql(q):
-            raise RuntimeError(f"{UNEXPECTED}echo {echo[:80]}")
-        if not (isinstance(rows, list) and all(isinstance(r, dict) for r in rows)):
-            raise RuntimeError(f"{UNEXPECTED}rows not a list of objects")
+            raise UnexpectedResponse(f"{UNEXPECTED}echo {echo[:80]}")
+        # absent or null rows on a Success reply that echoes this query: an empty page; fetch_puts
+        # checks it against COUNT(*) (item 149 round 2, A-2)
+        if rows is not None and not (isinstance(rows, list) and all(isinstance(r, dict) for r in rows)):
+            raise UnexpectedResponse(f"{UNEXPECTED}rows not a list of objects")
     if d.get("query_execution_status") not in ("Success", "RowLimit"):
         raise RuntimeError(f"{db}: {d.get('query_execution_status')} {d.get('query_execution_message')}\n{q}")
     time.sleep(0.4)
@@ -204,7 +214,10 @@ def fetch_puts(tk, s, start, force):
                  f"AND call_put = '{PUT_VALUE}' AND expiration >= DATE_ADD(date, INTERVAL 5 DAY) "
                  f"AND expiration <= DATE_ADD(date, INTERVAL 80 DAY)")
         part = paged("options", f"SELECT * FROM option_chain {where}", "date, expiration, strike", strict=True)
-        n = int(sql("options", f"SELECT COUNT(*) AS n FROM option_chain {where}", strict=True)[0]["n"])
+        cnt = sql("options", f"SELECT COUNT(*) AS n FROM option_chain {where}", strict=True)
+        if len(cnt) != 1:
+            raise UnexpectedResponse(f"{UNEXPECTED}count rows {len(cnt)}")
+        n = int(cnt[0]["n"])
         if n != len(part):
             raise RuntimeError(f"puts: {first} chunk has {len(part)} rows, COUNT {n}")
         rows += part
@@ -289,9 +302,9 @@ def verify_pair(tk, d):
          f"WHERE date IN ('{d}') AND act_symbol='{tk}' GROUP BY call_put")
     try:
         rows = sql("options", q, strict=True)
-    except Exception as e:  # every failure is a FAIL with a reason, never a pass
-        if isinstance(e, RuntimeError) and str(e).startswith(UNEXPECTED):
-            return False, [], str(e)
+    except UnexpectedResponse as e:
+        return False, [], str(e)
+    except Exception as e:  # every other failure is a FAIL with a reason, never a pass
         return False, [], f"request failed: {type(e).__name__}"
     lines = [f"{tk} {d} {r.get('call_put')} n={r.get('n')} dmin={r.get('dmin')} dmax={r.get('dmax')}" for r in rows]
     if not rows:
@@ -327,7 +340,11 @@ def verify_puts(specs):
     """Prints one line per group and a final VERIFY PUTS line; returns 0 (PASS) or 1 (FAIL)."""
     fails, k = [], 0
     for spec in specs:
-        tk, ds = _verify_dates(spec)
+        try:
+            tk, ds = _verify_dates(spec)
+        except ValueError:
+            fails.append(f"{spec}: bad spec")
+            continue
         if isinstance(ds, str):
             fails.append(f"{spec}: {ds}")
             continue
@@ -345,14 +362,9 @@ def verify_puts(specs):
     return 0
 
 
-def main(argv=None):
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--tickers", default=",".join(TICKERS))
-    ap.add_argument("--start", default="2019-01-01")
-    ap.add_argument("--force", action="store_true")
-    ap.add_argument("--verify-puts", action="append", metavar="SPEC",
-                    help="T,YYYY-MM-DD[,...] | T,yearly | T,last; repeatable; runs alone and exits")
-    a = ap.parse_args(argv)
+def run_fetch(a):
+    """Everything after argument parsing (item 149 round 2: own name, so conjuncts keys do not share
+    realtest main's `main/` prefix)."""
     if a.verify_puts:
         return verify_puts(a.verify_puts)
     start = date.fromisoformat(a.start)
@@ -382,6 +394,16 @@ def main(argv=None):
         "bxm": BXM_URL, "dtb3": DTB3_URL, "start": a.start, "failed": failed}, indent=1), encoding="utf-8")
     print("FAILED: " + ",".join(failed) if failed else "ALL OK")
     return 1 if failed else 0
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--tickers", default=",".join(TICKERS))
+    ap.add_argument("--start", default="2019-01-01")
+    ap.add_argument("--force", action="store_true")
+    ap.add_argument("--verify-puts", action="append", metavar="SPEC",
+                    help="T,YYYY-MM-DD[,...] | T,yearly | T,last; repeatable; runs alone and exits")
+    return run_fetch(ap.parse_args(argv))
 
 
 if __name__ == "__main__":

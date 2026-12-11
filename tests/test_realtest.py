@@ -755,9 +755,9 @@ def test_put_feasibility_worked_example(tmp_path):
     td, pd_ = _f5(tmp_path, closes)
     c = rt.put_feasibility(td, pd_, CFG, date(2024, 1, 1))
     assert c == dict(put_snap_days=3, no_close=0, no_expiry=1, no_strike=1, put_in_tolerance=1, put_monthly_quoted=2,
-                     rows_dropped=0, positive_delta=0, first="2024-01-02", last="2024-01-04")
-    assert list(c)[:6] == ["put_snap_days", "no_close", "no_expiry", "no_strike", "put_in_tolerance",
-                           "put_monthly_quoted"]
+                     put_days_after_last_close=0, rows_dropped=0, positive_delta=0, first="2024-01-02", last="2024-01-04")
+    assert list(c)[:7] == ["put_snap_days", "no_close", "no_expiry", "no_strike", "put_in_tolerance",
+                           "put_monthly_quoted", "put_days_after_last_close"]
     g = pd_.chain[date(2024, 1, 2)]
     ok = g[(g.expiration == date(2024, 2, 16)) & (g.bid > 0.0)]
     pairs = list(zip(ok.strike, ok.delta))
@@ -773,9 +773,13 @@ def test_put_feasibility_worked_example(tmp_path):
     td, pd_ = _f5(tmp_path, closes[:3])                                         # last close 2024-01-04
     c = rt.put_feasibility(td, pd_, CFG, date(2024, 1, 2))
     assert (c["put_snap_days"], c["no_expiry"], c["first"], c["last"]) == (3, 1, "2024-01-02", "2024-01-04")
+    assert c["put_days_after_last_close"] == 0                                 # round 2, A-1: last put day = last close
     td2 = types.SimpleNamespace(close=pd.Series(10.0, index=[date(2023, 12, 29), date(2024, 1, 2)]))
     c = rt.put_feasibility(td2, pd_, CFG, date(2024, 1, 3))
     assert (c["put_snap_days"], c["put_in_tolerance"], c["first"], c["last"]) == (0, 0, "n/a", "n/a")
+    assert c["put_days_after_last_close"] == 2                                 # 01-03 and 01-04: after the last close
+    c = rt.put_feasibility(td2, pd_, CFG, date(2024, 1, 4))
+    assert (c["put_days_after_last_close"], c["put_snap_days"]) == (1, 0)      # only 01-04: on/after start and after
 
 
 HEADER = ("put feasibility from {start} (monthly 30-45 DTE, slack 7, abs(delta) nearest 0.275 in [0.2, 0.35], "

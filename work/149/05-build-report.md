@@ -1,5 +1,6 @@
 # 05 Build report - 149
 Scratch dir: /tmp/scratchpad/i2-149-r1-dbigry6k
+Scratch dir: /tmp/scratchpad/i2-149-r2-a85qm4n9
 
 Build status: code and tests built as 04 Files 1-4 say. Commits this round: afbdc41 (code, tests, this file's build part); 2d07b5b (tests only: the cases that kill the first fetcher run's non-equivalent survivors, Deviations 2); then this file and the I2 log line. The code files are unchanged since afbdc41 (`git diff --stat afbdc41 2d07b5b` lists only tests/test_fetch_real_data.py, tests/test_realtest.py and this file).
 
@@ -66,7 +67,10 @@ Full suite at the final tree (code afbdc41 + tests 2d07b5b + this 05; same comma
 FAILED tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items
 1 failed, 1984 passed, 1 skipped in 227.47s (0:03:47)
 ```
+Round 1 `Suite:` line (superseded by round 2's, in `## Test output (round 2, pasted)`):
+```
 Suite: 1 failed, 1984 passed, 1 skipped in 227.47s (0:03:47)
+```
 
 The `Suite:` count rose from 1919 to 1984 passed: the new tests (45 in tests/test_fetch_real_data.py, 22 added to tests/test_realtest.py, parametrised ids counted).
 The one failure is `test_repo_pipeline_has_no_skipped_items`. Failing check_pipeline lines in it (read from the whole output in the pytest message):
@@ -2280,6 +2284,61 @@ NOT LISTED kinds (n > 0), per target; none gets a hand row, for the reason given
 - `main` (realtest) other-call 32, subscript 13, binop 5, int-constant 8: the header's config reads are pinned by f9's exact header text; the `n/a` line by f9; the unchanged SPY lines by `test_main_spy_append`.
 
 Same-prefix gap (Deviations 1): scripts/fetch_real_data.py and ccbot/realtest.py both have a target named `main`, so both listings use the prefix `main/`. Each `main --check` above therefore names the other file's `main/` rows as UNKNOWN and exits 1; MISSING is 0 for both. That is the known gap in conjuncts.py's docstring ("two files with one function name share a key prefix"); written back to I1.
+
+## Test output (round 2, pasted)
+
+### Round 2 build
+Send-back: work/149/06-verification.md round 1 (I3 FAIL, cc53d41): F-1, F-2, advisories A-1 to A-3. Plan: work/149/04-build-plan.md `## Round 2` (I1, FIT WITH CHANGES, 418e4f6). Branch claude/wheel-realtest-147, HEAD at round 2 start `418e4f6`. Scratch dir (mkdtemp, I2 round 2): /tmp/scratchpad/i2-149-r2-a85qm4n9; worktrees only inside it (`git worktree add --detach`); no `git stash` was run.
+
+Changes made (round 2), as 04 `## Round 2` R2 Files 1-4 say:
+- scripts/fetch_real_data.py:
+  - F-1: new `run_fetch(a)` just above `main`, holding fetcher `main`'s body from `if a.verify_puts:` to `return 1 if failed else 0`, moved without change, with the planned docstring. `main(argv=None)` keeps the parser lines and ends `return run_fetch(ap.parse_args(argv))`. Fetcher `main` now has no key; `run_fetch` is the conjuncts target.
+  - F-2: `class UnexpectedResponse(RuntimeError)` with the planned docstring. The three strict raises in `sql` and the new count raise in `fetch_puts` raise it with the same texts. `verify_pair`: `except UnexpectedResponse as e: return False, [], str(e)` then `except Exception as e:` -> `request failed: <class>`; no text test is left.
+  - A-2: strict rows check is `if rows is not None and not (isinstance(rows, list) and all(isinstance(r, dict) for r in rows)):` with the planned comment; the docstring says absent/null rows is an empty page. `fetch_puts`: `cnt = sql(... COUNT(*) ..., strict=True)`, `if len(cnt) != 1: raise UnexpectedResponse(f"{UNEXPECTED}count rows {len(cnt)}")`, `n = int(cnt[0]["n"])`.
+  - A-3: `verify_puts` catches ValueError from `_verify_dates` per spec and adds `<spec>: bad spec`; `_verify_dates` still raises.
+  - Module docstring: the two planned sentences (bad spec; absent/null rows = empty page that must match COUNT(*) (0), COUNT reply must have exactly one row).
+- ccbot/realtest.py, `put_feasibility` only (A-1): `last = td.close.index[-1]`; `days` uses `start <= d <= last`; `after = sum(1 for d in pd_.chain if start <= d and d > last)`; `c["put_days_after_last_close"] = after` right after `put_monthly_quoted`, so the key order is put_snap_days, no_close, no_expiry, no_strike, put_in_tolerance, put_monthly_quoted, put_days_after_last_close, rows_dropped, positive_delta, first, last. The partition `assert` is unchanged; docstring sentence added. `main` and `load_ticker` are not touched (`git diff -U0 418e4f6 -- ccbot/realtest.py` has three hunks, new lines 304-307, 309-310 and 328, all inside `put_feasibility`).
+- tests/test_fetch_real_data.py: type asserts `type(e.value) is fr.UnexpectedResponse` in test_strict_echo_show_tables, test_strict_status_rowlimit, test_echo_normalisation (`as e` added where `match=` had none); bad-rows list now `("abc", [["a"]], [1, 2], "", 0, {})`; new test_strict_rows_absent_is_empty; test_verify_no_rows leg with no `rows` key; test_verify_request_failed legs (a), (b), (c); new test_verify_bad_spec; new test_puts_rows_absent legs (i)-(iv) as planned, plus leg (v) (Deviations, round 2). Leg (i)'s calls count is 1: `_seed(calls=["2024-01-02"])` writes one data row.
+- tests/test_realtest.py, f5: `put_days_after_last_close=0` in the first dict, `list(c)[:7]` ending in the new key, closes[:3] leg `== 0`, td2 leg `== 2`, new td2 start-2024-01-04 leg `(1, 0)` for (after, put_snap_days). f9b not edited.
+
+File listing (items 123/128), from the repo root before the round 2 build commit:
+```
+$ env -u GIT_LITERAL_PATHSPECS git status --porcelain --no-renames -uall -- ':/' ':!/work' ':!/logs'; echo "git exit $?"
+ M ccbot/realtest.py
+ M scripts/fetch_real_data.py
+ M tests/test_fetch_real_data.py
+ M tests/test_realtest.py
+git exit 0
+$ env -u GIT_LITERAL_PATHSPECS git status --porcelain --no-renames -uall -- ':/' ':!/work' ':!/logs' | grep -c .
+4
+$ git diff --stat
+ ccbot/realtest.py             |  10 +++--
+ scripts/fetch_real_data.py    |  62 +++++++++++++++++---------
+ tests/test_fetch_real_data.py | 100 +++++++++++++++++++++++++++++++++++++++---
+ tests/test_realtest.py        |  10 +++--
+ 4 files changed, 149 insertions(+), 33 deletions(-)
+```
+All 4 listed paths were made by this round; no listed path from another item. Log field: `4 files changed`. (The `+100` above is before leg (v)'s 5 lines were added; the count is the same 4 files.)
+
+Connectivity (round 2):
+- [x] every new function/rule is used: `UnexpectedResponse` <- raised in `sql` (3) and `fetch_puts` (1), caught in `verify_pair`; `run_fetch` <- `main`; `put_days_after_last_close` <- printed by `realtest.main --put-feasibility` (the `k=v` join of the dict; f9b compares the whole line).
+- [x] every input has a source, every output has a consumer: the strict `rows` key comes from DoltHub's reply; an empty page goes to `fetch_puts`' COUNT check or `verify_pair`'s `no rows`; `bad spec` goes into the `VERIFY PUTS: FAIL (...)` line and exit 1; the new count goes to the feasibility line the person reads (VPS list (iii)).
+- [x] every branch ends in a defined result: rows absent/null -> [] (empty page) -> COUNT 0 (0-row rule) or COUNT > 0 (mismatch, ticker FAILED) or verify `no rows`; rows another non-list -> `unexpected response: rows not a list of objects`; COUNT reply with 0 or 2+ rows -> `unexpected response: count rows <n>`; malformed SPEC -> `<spec>: bad spec`, other specs still run, exit 1; non-UnexpectedResponse exception -> `request failed: <class>`.
+- [x] no leftover TODOs or unused files (`grep -n "TODO\|FIXME" scripts/fetch_real_data.py ccbot/realtest.py tests/test_fetch_real_data.py tests/test_realtest.py` prints nothing).
+- Missing-data grep (`grep -rnE "<the i2 pattern>" ccbot/`): 38 hits; the line-number-free list of ccbot/realtest.py hits equals the one at 418e4f6 (`diff` exit 0), so no new or changed hit under ccbot/. scripts/fetch_real_data.py, same pattern: 3 hits, L26 (docstring "0 written rows", unchanged), L396 `return 1 if failed else 0` (unchanged exit code, moved into `run_fetch`), and the one new hit L109 `if rows is not None and not (...)`: reason: this is 04 R2 Files 1's A-2 rule; absent/null `rows` becomes an empty page only on a strict Success reply with the exact echo, and it is never trusted alone (COUNT(*) must be 0 in `fetch_puts`, `no rows` FAIL in `verify_pair`); falsy non-lists (`""`, `0`, `{}`) still raise (m-rows-falsy-empty). No dataclass field and no numeric default added. New `>`/`<` tests: `d > last` compares dates (no NaN), `len(cnt) != 1` compares ints.
+- `--verify-puts X` (04 R2 expected result), run from my scratch dir with the item-107 variables: printed `VERIFY PUTS: FAIL (X: bad spec)`, `exit 1`, no traceback, no query sent (the bad spec is refused before `verify_pair`), nothing written (`ls` of that dir prints nothing).
+- Feasibility counts (RI-001): f5 fixture `put_days_after_last_close` 0 (main f5), 0 (closes[:3], last close 2024-01-04), 2 (td2, start 2024-01-03), 1 (td2, start 2024-01-04), all measured by the passing f5 test (I1's hand trace agrees). Real count: the VPS `--put-feasibility` run; not computable here (no puts file in the sandbox).
+
+Syntax on the oldest available Pythons (RI-008; builtin `compile()` of the 4 changed files, as `test_every_py_compiles_on_oldest_python`):
+```
+3.11.18 compile ok
+3.12.3 compile ok
+3.13.18 compile ok
+```
+
+Targeted tests before the build commit (item-107 variables): `python3 -m pytest -q -p no:cacheprovider tests/test_fetch_real_data.py tests/test_realtest.py` -> `118 passed in 31.53s` (before leg (v)); `tests/test_fetch_real_data.py` alone after leg (v) -> `48 passed in 1.78s`.
+
+Pre-screen (not evidence, named so it is not counted): before the build commit I ran `scripts/mutants.py` on a throwaway commit f738476 made in a detached scratch worktree (`/tmp/scratchpad/i2-149-r2-a85qm4n9/pre`, removed with `git worktree remove --force` and `git worktree prune`; the commit is on no branch) with the same 4 files, for the 118 fetcher rows and the 8 new put_feasibility rows. Only fr2-008 (`sql/cmp@+9.2:ge`, round 1's equivalent) survived. The evidence runs are below, at the build commit.
 
 ## Real-data effect (diff_reports output, pasted)
 RI-013, 04 step 9. Before: base 75870bc (worktree /tmp/scratchpad/i2-149-r1-dbigry6k/base), 23:51:49-00:03:14 UTC. After: build afbdc41 (worktree /tmp/scratchpad/i2-149-r1-dbigry6k/head), 00:07:25-00:19:05 UTC; ccbot/ and config/ are byte-equal at afbdc41 and 2d07b5b (`git diff --stat afbdc41 2d07b5b -- ccbot/ config/` prints nothing). Both runs used the same data dir `--data /home/claude/cover-calls/data/real`, unchanged by this item; its content hash `(cd data/real && find . -type f | sort | xargs sha256sum | sha256sum)` = `fa29a0e8ca1d448c424c6dc4041d98f7fae44e003b4e8517ee9c98ae337798ba`. Python 3.13.18, pandas 3.0.5 (`python3 -c "import sys, pandas; print(sys.version.split()[0], pandas.__version__)"`), both runs with `PYTHONDONTWRITEBYTECODE=1` and a scratch `PYTHONPYCACHEPREFIX`. Commands: `python3 -m ccbot.realtest --data /home/claude/cover-calls/data/real --out /tmp/scratchpad/i2-149-r1-dbigry6k/before` (in the base worktree) and the same with `--out /tmp/scratchpad/i2-149-r1-dbigry6k/after` (in the build worktree); full runs, no `--tickers`. Then `python3 scripts/diff_reports.py /tmp/scratchpad/i2-149-r1-dbigry6k/before /tmp/scratchpad/i2-149-r1-dbigry6k/after`, exit 0, whole output:

@@ -301,10 +301,13 @@ def put_feasibility(td, pd_, cfg, start):
     """Counts of put snapshot days by what the bot's monthly entry would find (item 149; a
     measurement, not a rule). Each day from `start` to the last close lands in exactly one of
     no_close / no_expiry / no_strike / put_in_tolerance. Earnings are not checked, so
-    put_in_tolerance is an upper bound of put-entry days."""
-    calendar = expiries.extend(td.close.index, td.close.index[-1] + timedelta(days=90))
+    put_in_tolerance is an upper bound of put-entry days. Put days after the last close (prices older
+    than puts) are counted in put_days_after_last_close and are not in the partition."""
+    last = td.close.index[-1]
+    calendar = expiries.extend(td.close.index, last + timedelta(days=90))
     monthly = expiries.third_fridays(calendar)
-    days = sorted(d for d in pd_.chain if start <= d <= td.close.index[-1])
+    days = sorted(d for d in pd_.chain if start <= d <= last)
+    after = sum(1 for d in pd_.chain if start <= d and d > last)
     closes = set(td.close.index)
     c = dict(put_snap_days=len(days), no_close=0, no_expiry=0, no_strike=0, put_in_tolerance=0)
     tried = []
@@ -322,6 +325,7 @@ def put_feasibility(td, pd_, cfg, start):
         s = pick_strike(list(zip(ok.strike, ok.delta)), -cfg["target_delta"], tuple(cfg["tolerance"]))
         c["no_strike" if s is None else "put_in_tolerance"] += 1
     c["put_monthly_quoted"] = c["no_strike"] + c["put_in_tolerance"]
+    c["put_days_after_last_close"] = after
     assert c["put_snap_days"] == c["no_close"] + c["no_expiry"] + c["no_strike"] + c["put_in_tolerance"]
     return c | dict(rows_dropped=pd_.rows_dropped, positive_delta=pd_.positive_delta_dropped,
                     first=str(tried[0]) if tried else "n/a", last=str(tried[-1]) if tried else "n/a")

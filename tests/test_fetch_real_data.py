@@ -77,23 +77,42 @@ def test_strict_echo_show_tables(monkeypatch):
     serve(monkeypatch, lambda q: SHOW)
     with pytest.raises(RuntimeError) as e:
         fr.sql("options", "SELECT 1", strict=True)
-    assert str(e.value) == "unexpected response: echo show tables"
+    assert str(e.value) == "unexpected response: echo show tables" and type(e.value) is fr.UnexpectedResponse
     assert fr.sql("options", "SELECT 1") == SHOW["rows"]                    # strict=False: unchanged
-    for bad in ("abc", [["a"]], [1, 2], None):                                # rows not a list of objects
+    for bad in ("abc", [["a"]], [1, 2], "", 0, {}):                           # rows not a list of objects
         serve(monkeypatch, lambda q, bad=bad: reply(q, bad))
-        with pytest.raises(RuntimeError, match="^unexpected response: rows not a list of objects$"):
+        with pytest.raises(RuntimeError, match="^unexpected response: rows not a list of objects$") as e:
             fr.sql("options", "SELECT 1", strict=True)
+        assert type(e.value) is fr.UnexpectedResponse
+
+
+def test_strict_rows_absent_is_empty(monkeypatch):
+    """Round 2, A-2: a Success reply that echoes the query with `rows` absent or null is an empty page;
+    with a wrong echo or status RowLimit it is still an error."""
+    serve(monkeypatch, lambda q: {"query_execution_status": "Success", "query_execution_message": "", "sql_query": q})
+    assert fr.sql("options", "SELECT 1", strict=True) == []
+    serve(monkeypatch, lambda q: reply(q, None))
+    assert fr.sql("options", "SELECT 1", strict=True) == []
+    serve(monkeypatch, lambda q: {"query_execution_status": "Success", "query_execution_message": "", "sql_query": "SELECT 2"})
+    with pytest.raises(RuntimeError, match="^unexpected response: echo SELECT 2$") as e:
+        fr.sql("options", "SELECT 1", strict=True)
+    assert type(e.value) is fr.UnexpectedResponse
+    serve(monkeypatch, lambda q: {"query_execution_status": "RowLimit", "query_execution_message": "", "sql_query": q})
+    with pytest.raises(RuntimeError, match="^unexpected response: status RowLimit$") as e:
+        fr.sql("options", "SELECT 1", strict=True)
+    assert type(e.value) is fr.UnexpectedResponse
 
 
 def test_strict_status_rowlimit(monkeypatch):
     serve(monkeypatch, lambda q: reply(q, [{"a": "1"}], status="RowLimit"))
     with pytest.raises(RuntimeError) as e:
         fr.sql("options", "SELECT 1", strict=True)
-    assert str(e.value) == "unexpected response: status RowLimit"
+    assert str(e.value) == "unexpected response: status RowLimit" and type(e.value) is fr.UnexpectedResponse
     assert fr.sql("options", "SELECT 1") == [{"a": "1"}]                     # strict=False accepts RowLimit
     serve(monkeypatch, lambda q: reply(q, [], status="Error"))
-    with pytest.raises(RuntimeError, match="^unexpected response: status Error$"):
+    with pytest.raises(RuntimeError, match="^unexpected response: status Error$") as e:
         fr.sql("options", "SELECT 1", strict=True)
+    assert type(e.value) is fr.UnexpectedResponse
 
 
 def test_echo_normalisation(monkeypatch):
@@ -102,11 +121,13 @@ def test_echo_normalisation(monkeypatch):
         assert fr.sql("options", "SELECT 1", strict=True) == [{"x": "1"}]
     for echo in ("SELECT 1;;", "SELECT 2", ""):
         serve(monkeypatch, lambda q, echo=echo: reply(q, [], echo=echo))
-        with pytest.raises(RuntimeError, match="^unexpected response: echo "):
+        with pytest.raises(RuntimeError, match="^unexpected response: echo ") as e:
             fr.sql("options", "SELECT 1", strict=True)
+        assert type(e.value) is fr.UnexpectedResponse
     serve(monkeypatch, lambda q: {"query_execution_status": "Success", "rows": []})       # no echo at all
-    with pytest.raises(RuntimeError, match="^unexpected response: echo None$"):
+    with pytest.raises(RuntimeError, match="^unexpected response: echo None$") as e:
         fr.sql("options", "SELECT 1", strict=True)
+    assert type(e.value) is fr.UnexpectedResponse
 
 
 def test_deadline_retry_unchanged(monkeypatch, capsys):
@@ -175,6 +196,9 @@ def test_verify_put_dmax(monkeypatch, capsys):
 
 def test_verify_no_rows(monkeypatch, capsys):
     code, out, _ = verify(monkeypatch, capsys, [])
+    assert code == 1 and out == ["VERIFY PUTS: FAIL (X 2024-10-01: no rows)"]
+    code, out, _ = verify(monkeypatch, capsys, lambda q: {"query_execution_status": "Success",   # round 2: no rows key
+                                                         "query_execution_message": "", "sql_query": q})
     assert code == 1 and out == ["VERIFY PUTS: FAIL (X 2024-10-01: no rows)"]
 
 
@@ -270,6 +294,24 @@ def test_verify_request_failed(monkeypatch, capsys):
     serve(monkeypatch, lambda q: b"not json")
     code = fr.main(["--verify-puts", "X,2024-10-01"])
     assert code == 1 and capsys.readouterr().out.splitlines() == ["VERIFY PUTS: FAIL (X 2024-10-01: request failed: JSONDecodeError)"]
+    # round 2, F-2 (item 059, RI-012): the reason is chosen by exception type, never by text
+    for exc, name in ((RuntimeError("failed after 6 tries: https://x/?q=unexpected response: x"), "RuntimeError"),  # (a)
+                      (RuntimeError("unexpected response: status Success"), "RuntimeError"),                   # (b)
+                      (ValueError("unexpected response: x"), "ValueError")):                                   # (c)
+        def raiser(url, tries=6, exc=exc):
+            raise exc
+        monkeypatch.setattr(fr, "get", raiser)
+        code = fr.main(["--verify-puts", "X,2024-10-01"])
+        assert code == 1 and capsys.readouterr().out.splitlines() == [f"VERIFY PUTS: FAIL (X 2024-10-01: request failed: {name})"]
+
+
+def test_verify_bad_spec(monkeypatch, capsys):
+    """Round 2, A-3: a malformed SPEC is a named FAIL; the other specs still run."""
+    code, out, s = verify(monkeypatch, capsys, groups(), "X", "Y,2024-13-01", "Z,2024-10-01")
+    assert code == 1
+    assert out == ["Z 2024-10-01 Call n=10 dmin=0.01 dmax=0.99", "Z 2024-10-01 Put n=10 dmin=-0.99 dmax=-0.01",
+                   "VERIFY PUTS: FAIL (X: bad spec; Y,2024-13-01: bad spec)"]
+    assert len(s.qs) == 1 and "act_symbol='Z'" in s.qs[0]
 
 
 # ---------------------------------------------------------------- step 3: puts job
@@ -400,6 +442,50 @@ def test_rerun_after_zero_retries(monkeypatch, capsys, one_chunk):
     s = options_server(monkeypatch, puts=[put_row(0)])
     code, _, src = run_main(capsys)
     assert code == 0 and src["failed"] == [] and any("'Put'" in q for q in s.qs)
+
+
+def test_puts_rows_absent(monkeypatch, capsys, one_chunk):
+    """Round 2, A-2: a strict page with no `rows` key is an empty page, trusted only against COUNT(*)."""
+    def server(count_reply, page_rows=None):
+        def h(q):
+            if q.startswith("SELECT COUNT(*) AS n"):
+                return count_reply(q)
+            if "'Put'" in q:
+                r = {"query_execution_status": "Success", "query_execution_message": "", "sql_query": q}
+                if page_rows is not None:
+                    r["rows"] = page_rows
+                return r
+            return reply(q, [])
+        return serve(monkeypatch, h)
+    no_rows = lambda q: {"query_execution_status": "Success", "query_execution_message": "", "sql_query": q}
+    # (i) page with no rows, COUNT 0, calls file has 1 row: the 0-row rule fails the ticker, no file
+    _seed(calls=["2024-01-02"])
+    server(lambda q: reply(q, [{"n": "0"}]))
+    code, out, src = run_main(capsys)
+    assert code == 1 and src["failed"] == ["X"]
+    assert "X: FAILED puts: 0 rows while calls file has 1 rows (check PUT_VALUE)" in out
+    assert not (fr.OUT / "puts" / "X.csv.gz").exists()
+    # (ii) the same with a calls file of 0 rows: not a failure, no file
+    _calls_file("X", [])
+    server(lambda q: reply(q, [{"n": "0"}]))
+    code, out, src = run_main(capsys)
+    assert code == 0 and src["failed"] == [] and "X: puts: 0 rows (calls 0)" in out
+    assert not (fr.OUT / "puts" / "X.csv.gz").exists()
+    # (iii) page with no rows but COUNT 5: a mismatch
+    _calls_file("X", ["2024-01-02"])
+    server(lambda q: reply(q, [{"n": "5"}]))
+    code, out, src = run_main(capsys)
+    assert code == 1 and src["failed"] == ["X"] and "X: FAILED puts: 2024-01-02 chunk has 0 rows, COUNT 5" in out
+    # (iv) the COUNT reply has no rows: a named error, not an IndexError
+    server(no_rows, page_rows=[put_row(0)])
+    code, out, src = run_main(capsys)
+    assert code == 1 and src["failed"] == ["X"] and "X: FAILED unexpected response: count rows 0" in out
+    assert not (fr.OUT / "puts" / "X.csv.gz").exists()
+    # (v) a COUNT reply with 2 rows is the same named error (I2 round 2: kills `len(cnt) != 1` -> `<`)
+    server(lambda q: reply(q, [{"n": "1"}, {"n": "1"}]), page_rows=[put_row(0)])
+    code, out, src = run_main(capsys)
+    assert code == 1 and src["failed"] == ["X"] and "X: FAILED unexpected response: count rows 2" in out
+    assert not (fr.OUT / "puts" / "X.csv.gz").exists()
 
 
 # ---------------------------------------------------------------- step 4: rates
