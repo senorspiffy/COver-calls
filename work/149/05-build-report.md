@@ -1,7 +1,7 @@
 # 05 Build report - 149
 Scratch dir: /tmp/scratchpad/i2-149-r1-dbigry6k
 Scratch dir: /tmp/scratchpad/i2-149-r2-a85qm4n9
-Scratch dir: /tmp/scratchpad/i2-149-r2b-45m50u7o
+Scratch dir: /tmp/scratchpad/i2-149-r2-f679wyhk
 
 Build status: code and tests built as 04 Files 1-4 say. Commits this round: afbdc41 (code, tests, this file's build part); 2d07b5b (tests only: the cases that kill the first fetcher run's non-equivalent survivors, Deviations 2); then this file and the I2 log line. The code files are unchanged since afbdc41 (`git diff --stat afbdc41 2d07b5b` lists only tests/test_fetch_real_data.py, tests/test_realtest.py and this file).
 
@@ -5023,3 +5023,36 @@ RI-001: ESCALATED, unchanged; the new after-last-close count has fixture pins an
 RI-002: GUARDED, unchanged; the one new grep hit is the planned empty-page rule, checked against COUNT(*).
 RI-012: GUARDED, unchanged; the new classifier sorts by type with three in-text negatives (all four 04 mutants KILLED).
 RI-013: GUARDED, unchanged; batch diffs zero, full default run at 065bca3 still to make (Deviations R2-3).
+
+## Orchestrator addendum (2026-12-11, after the I2 round 2 log line)
+Written by the orchestrator, not I2, to settle Deviations R2-3 and R2-6 before I3.
+- R2-6 (scratch name): the orchestrator gave the continuation the wrong prefix `i2-149-r2b-` (its error). It made a new dir with `python3 -c 'import tempfile; print(tempfile.mkdtemp(prefix="i2-149-r2-", dir="/tmp/scratchpad"))'` -> `/tmp/scratchpad/i2-149-r2-f679wyhk` and copied the whole `i2-149-r2b-45m50u7o` dir into it with `cp -a` (contents unchanged; the old dir is kept). Line 4's Scratch dir now names the new dir; the runs in it were made in `i2-149-r2b-45m50u7o` as the sections above say.
+- R2-3 (full realtest run at 065bca3): the orchestrator ran it in a detached worktree inside that dir, `PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratchpad/i2-149-r2-f679wyhk/pyc python3 -m ccbot.realtest --out /tmp/scratchpad/i2-149-r2-f679wyhk/full-head`, 04:15:39-04:27:20 UTC, `real	11m41.020s`, `exit 0`. Base: round 1's full run at 75870bc (`/tmp/scratchpad/i2-149-r1-dbigry6k/before`, same committed data). `python3 scripts/diff_reports.py /tmp/scratchpad/i2-149-r1-dbigry6k/before /tmp/scratchpad/i2-149-r2-f679wyhk/full-head`:
+```
+CSV bot_rule_by_ticker.csv: match key, rows 54 -> 54, matched 54, added 0, removed 0, changed 0; by column: none
+CSV grid_in_sample.csv: match key, rows 1020 -> 1020, matched 1020, added 0, removed 0, changed 0; by column: none
+JSON summary.json: NaN tokens: before 0, after 0; changes 0
+CSV trades_AAL.csv: match key, rows 4 -> 4, matched 4, added 0, removed 0, changed 0; by column: none
+CSV trades_BAC.csv: match key, rows 22 -> 22, matched 22, added 0, removed 0, changed 0; by column: none
+CSV trades_BMY.csv: match key, rows 13 -> 13, matched 13, added 0, removed 0, changed 0; by column: none
+CSV trades_CMCSA.csv: match key, rows 12 -> 12, matched 12, added 0, removed 0, changed 0; by column: none
+CSV trades_CSX.csv: match key, rows 38 -> 38, matched 38, added 0, removed 0, changed 0; by column: none
+CSV trades_F.csv: match key, rows 11 -> 11, matched 11, added 0, removed 0, changed 0; by column: none
+CSV trades_HBAN.csv: match key, rows 15 -> 15, matched 15, added 0, removed 0, changed 0; by column: none
+CSV trades_KEY.csv: match key, rows 13 -> 13, matched 13, added 0, removed 0, changed 0; by column: none
+CSV trades_KMI.csv: match key, rows 16 -> 16, matched 16, added 0, removed 0, changed 0; by column: none
+CSV trades_MDLZ.csv: match key, rows 31 -> 31, matched 31, added 0, removed 0, changed 0; by column: none
+CSV trades_MO.csv: match key, rows 21 -> 21, matched 21, added 0, removed 0, changed 0; by column: none
+CSV trades_OXY.csv: match key, rows 7 -> 7, matched 7, added 0, removed 0, changed 0; by column: none
+CSV trades_PFE.csv: match key, rows 12 -> 12, matched 12, added 0, removed 0, changed 0; by column: none
+CSV trades_PYPL.csv: match key, rows 13 -> 13, matched 13, added 0, removed 0, changed 0; by column: none
+CSV trades_T.csv: match key, rows 1 -> 1, matched 1, added 0, removed 0, changed 0; by column: none
+CSV trades_USB.csv: match key, rows 10 -> 10, matched 10, added 0, removed 0, changed 0; by column: none
+CSV trades_VZ.csv: match key, rows 3 -> 3, matched 3, added 0, removed 0, changed 0; by column: none
+CSV walkforward_by_ticker.csv: match key, rows 17 -> 17, matched 17, added 0, removed 0, changed 0; by column: none
+CSV walkforward_picks.csv: match key, rows 10 -> 10, matched 10, added 0, removed 0, changed 0; by column: none
+TOTAL: files 22, only-before 0, only-after 0, not compared 0, json changes 0, csv rows changed 0 added 0 removed 0, columns changed 0
+no change
+exit 0
+```
+
