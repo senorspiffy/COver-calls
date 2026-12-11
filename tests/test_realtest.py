@@ -6,6 +6,7 @@ import json
 import math
 import re
 import shutil
+import types
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -14,7 +15,7 @@ import pandas as pd
 import pytest
 
 from ccbot import costs, expiries, realtest as rt
-from ccbot.pricing import bs_price, bs_delta
+from ccbot.pricing import bs_price, bs_delta, pick_strike
 
 
 def _fridays(d0, d1):
@@ -330,7 +331,8 @@ def test_sales_under_3_cents_are_counted_not_blocked():
 # ---------------------------------------------------------------- missing data (061/04 change 1.8, RI-002)
 
 DROP_CASES = ["prices", "options", "dividends", "splits", "earnings", "volhist", "BXM_History.csv", "asset_type",
-              "earnings_before_first", "earnings_interior_gap"]
+              "earnings_before_first", "earnings_interior_gap", "options_call_put", "puts", "puts_empty",
+              "puts_call_put"]
 
 
 def _copy(data_root, dst, tk="AAA"):
@@ -421,6 +423,30 @@ def test_drop_input(kind, data_root, tmp_path):
     elif kind == "asset_type":
         td = rt.load_ticker(root, "AAA", {})
         assert td.asset_type == "stock" and any(w.startswith("asset_type: ") for w in td.warnings)
+    elif kind == "options_call_put":                                           # item 149 step 6
+        _rewrite_options(root, lambda oc: oc.drop(columns=["call_put"]))
+        with pytest.raises(ValueError) as e:
+            rt.load_ticker(root, "AAA", FACTS)
+        assert str(e.value) == reason.removeprefix("ticker skipped: ") == "options: no call_put column"
+        s = rt.run(root, tmp_path / "out", ["AAA", "SPY"], CFG, grid=[rt.BOT_RULE], mc_paths=10, min_years=1,
+                   facts=FACTS)
+        assert s["skipped"] == {"AAA": reason.removeprefix("ticker skipped: ")} and s["tickers"] == ["SPY"]
+    elif kind == "puts":                                                       # item 149 step 7: no file
+        with pytest.raises(FileNotFoundError) as e:
+            rt.load_puts(root, "AAA")
+        assert str(e.value) == reason.removeprefix("wheel skipped: ") == "puts: not supplied"
+    elif kind == "puts_empty":
+        _puts_file(root, "AAA", None)
+        with pytest.raises(ValueError) as e:
+            rt.load_puts(root, "AAA")
+        assert str(e.value) == reason.removeprefix("wheel skipped: ") == "puts: no rows"
+    elif kind == "puts_call_put":
+        _puts_file(root, "AAA", [_put(call_put="P")])
+        with pytest.raises(ValueError) as e:
+            rt.load_puts(root, "AAA")
+        assert str(e.value) == reason.removeprefix("wheel skipped: ") + " ['P']"
+    else:
+        pytest.fail(f"no drop test for {kind}")
 
 
 def test_one_gap_warning_with_count_and_dates(data_root, tmp_path):
@@ -440,11 +466,12 @@ def test_one_gap_warning_with_count_and_dates(data_root, tmp_path):
 
 
 def test_realtest_missing_lists_every_input():
-    src = inspect.getsource(rt.load_ticker) + inspect.getsource(rt.bxm_vs_spy)
+    src = inspect.getsource(rt.load_ticker) + inspect.getsource(rt.bxm_vs_spy) + inspect.getsource(rt.load_puts)
     files = set(re.findall(r'root\)? / "([^"]+)"', src))
-    assert files == {"prices", "dividends", "splits", "earnings", "options", "volhist", "BXM_History.csv"}
-    assert files | {"asset_type", "earnings_before_first", "earnings_interior_gap"} == set(rt.REALTEST_MISSING) \
-        == set(DROP_CASES)
+    assert files == {"prices", "dividends", "splits", "earnings", "options", "volhist", "BXM_History.csv", "puts"}
+    named = {"asset_type", "earnings_before_first", "earnings_interior_gap", "options_call_put", "puts_empty",
+             "puts_call_put"}
+    assert files | named == set(rt.REALTEST_MISSING) == set(DROP_CASES)
 
 
 def test_nan_iv_rows_dropped_and_counted(data_root, tmp_path):
@@ -575,3 +602,209 @@ def test_real_min_years_filter():
         except (FileNotFoundError, ValueError, KeyError):
             skipped.add(tk)
     assert len(tks) == 22 and skipped == {"ITUB", "KGC", "PBR", "VALE"}
+
+
+# ---------------------------------------------------------------- puts and the call_put filter (item 149)
+
+def _rewrite_options(root, fn, tk="AAA"):
+    p = root / "options" / f"{tk}.csv.gz"
+    oc = fn(pd.read_csv(p))
+    with gzip.open(p, "wt") as f:
+        oc.to_csv(f, index=False)
+
+
+def _put(d=date(2024, 1, 2), e=date(2024, 2, 16), k=10.0, delta=-0.26, bid=0.20, ask=0.25, call_put="Put"):
+    return {"date": d, "act_symbol": "AAA", "expiration": e, "strike": k, "call_put": call_put, "bid": bid,
+            "ask": ask, "vol": 0.3, "delta": delta}
+
+
+def _puts_file(root, tk, rows, columns=None):
+    """rows None: a 0-byte file; [] with columns: header only; else the rows."""
+    p = root / "puts" / f"{tk}.csv.gz"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    if rows is None:
+        p.write_bytes(b"")
+        return p
+    with gzip.open(p, "wt") as f:
+        pd.DataFrame(rows, columns=columns).to_csv(f, index=False)
+    return p
+
+
+def test_call_put_filter_collision(data_root, tmp_path):
+    """f1: a Put row with the same (date, expiration, strike) as a Call never reaches chain or quotes."""
+    root = _copy(data_root, tmp_path)
+    def add_put(oc):
+        put = oc.iloc[[3]].assign(call_put="Put", bid=9.0, ask=9.5, delta=-0.7)
+        return pd.concat([oc.iloc[:4], put, oc.iloc[4:]], ignore_index=True)    # right after its Call row
+    _rewrite_options(root, add_put)
+    td = rt.load_ticker(root, "AAA", FACTS)
+    p = root / "options" / "AAA.csv.gz"
+    lines = gzip.open(p, "rt").read().splitlines(keepends=True)
+    assert ",Put," in lines[5] and sum(",Put," in ln for ln in lines) == 1
+    with gzip.open(p, "wt") as f:                                              # the Call-only control, same text
+        f.write("".join(lines[:5] + lines[6:]))
+    want = rt.load_ticker(root, "AAA", FACTS)
+    assert td.warnings == ["options: 1 non-call rows dropped"] and want.warnings == []
+    assert td.quotes == want.quotes and td.quote_rows_dropped == want.quote_rows_dropped == 0
+    assert td.chain.keys() == want.chain.keys()
+    assert all(td.chain[d].equals(want.chain[d]) for d in want.chain)
+
+
+def test_options_without_call_put(data_root, tmp_path):
+    """f8: a non-empty options file without a call_put column is never read as all calls."""
+    root = _copy(data_root, tmp_path)
+    _rewrite_options(root, lambda oc: oc.rename(columns={"call_put": "Call_Put"}))
+    with pytest.raises(ValueError, match="^options: no call_put column$"):
+        rt.load_ticker(root, "AAA", FACTS)
+    s = rt.run(root, tmp_path / "out", ["AAA", "SPY"], CFG, grid=[rt.BOT_RULE], mc_paths=10, min_years=1, facts=FACTS)
+    assert s["skipped"] == {"AAA": "options: no call_put column"}
+    _rewrite_options(root, lambda oc: oc.assign(call_put="call"))             # whole-value equality: 'call' is not 'Call'
+    td = rt.load_ticker(root, "AAA", FACTS)
+    assert td.chain == {} and td.warnings[0].endswith(" non-call rows dropped")
+
+
+@pytest.mark.parametrize("empty", ["zero_bytes", "gzip_of_nothing"])
+def test_empty_options_file_no_check(data_root, tmp_path, empty):
+    """f8b: an empty options file (KGC) skips the column check and keeps 'no option quotes'."""
+    root = _copy(data_root, tmp_path)
+    p = root / "options" / "AAA.csv.gz"
+    if empty == "zero_bytes":
+        p.write_bytes(b"")
+    else:
+        gzip.open(p, "wt").close()
+    td = rt.load_ticker(root, "AAA", FACTS)
+    assert td.chain == {} and td.quotes == {}
+    with pytest.raises(ValueError, match="^no option quotes$"):
+        rt.eligible(td, None, 1)
+
+
+def test_load_puts_bad_values(tmp_path):
+    """f2, f2b: any call_put value other than PUT_VALUE, or no column, stops the load."""
+    for rows, vals in (([_put(call_put="P")], "['P']"), ([_put(), _put(k=11.0, call_put="Call")], "['Call', 'Put']"),
+                       ([_put(call_put="put")], "['put']")):
+        _puts_file(tmp_path, "AAA", rows)
+        with pytest.raises(ValueError) as e:
+            rt.load_puts(tmp_path, "AAA")
+        assert str(e.value) == f"puts: unexpected call_put values {vals}"
+    _puts_file(tmp_path, "AAA", [{k: v for k, v in _put().items() if k != "call_put"}])
+    with pytest.raises(ValueError) as e:
+        rt.load_puts(tmp_path, "AAA")
+    assert str(e.value) == "puts: unexpected call_put values []"
+
+
+def test_load_puts_positive_delta(tmp_path):
+    """f3: delta > 0 dropped and counted; delta 0.0 kept; iv/delta drops counted apart."""
+    _puts_file(tmp_path, "AAA", [_put(k=10.0, delta=0.30), _put(k=11.0, delta=0.0), _put(k=12.0, delta=-0.2),
+                                 _put(k=13.0, delta=float("nan"))])
+    pd_ = rt.load_puts(tmp_path, "AAA")
+    assert pd_.positive_delta_dropped == 1 and pd_.rows_dropped == 1
+    assert list(pd_.chain[date(2024, 1, 2)].strike) == [11.0, 12.0]
+    assert set(pd_.quotes) == {(date(2024, 1, 2), date(2024, 2, 16), 11.0), (date(2024, 1, 2), date(2024, 2, 16), 12.0)}
+    assert pd_.warnings == ["puts: 1 quote rows dropped (iv not finite/positive or delta not finite)",
+                            "puts: 1 rows with delta > 0 dropped"]
+
+
+def test_load_puts_absent(tmp_path):
+    """f4"""
+    with pytest.raises(FileNotFoundError, match="^puts: not supplied$"):
+        rt.load_puts(tmp_path, "AAA")
+
+
+@pytest.mark.parametrize("empty", ["zero_bytes", "gzip_of_nothing", "header_only"])
+def test_load_puts_empty(tmp_path, empty):
+    """f7a, f7b (and a header-only file)"""
+    if empty == "zero_bytes":
+        _puts_file(tmp_path, "AAA", None)
+    elif empty == "gzip_of_nothing":
+        p = _puts_file(tmp_path, "AAA", None)
+        gzip.open(p, "wt").close()
+    else:
+        _puts_file(tmp_path, "AAA", [], columns=list(_put()))
+    with pytest.raises(ValueError, match="^puts: no rows$"):
+        rt.load_puts(tmp_path, "AAA")
+
+
+def _f5(tmp_path, closes):
+    """03 Self-check worked example: closes on `closes`, put rows on 2024-01-02, 01-03 and 01-04."""
+    rows = [_put(k=9.0, delta=-0.275, bid=0.0, ask=0.05), _put(k=9.5, delta=-0.10), _put(k=10.0, delta=-0.26),
+            _put(k=10.5, delta=-0.45),
+            _put(d=date(2024, 1, 3), k=9.0, delta=-0.05), _put(d=date(2024, 1, 3), k=11.0, delta=-0.55),
+            _put(d=date(2024, 1, 4), e=date(2024, 1, 19), k=10.0, delta=-0.27)]
+    _puts_file(tmp_path, "AAA", rows)
+    td = types.SimpleNamespace(close=pd.Series(10.0, index=closes))
+    return td, rt.load_puts(tmp_path, "AAA")
+
+
+def test_put_feasibility_worked_example(tmp_path):
+    """f5: 3 snap days = 0 no_close + 1 no_expiry + 1 no_strike + 1 put_in_tolerance; monthly_quoted 2."""
+    closes = [date(2024, 1, 2), date(2024, 1, 3), date(2024, 1, 4), date(2024, 1, 5)]
+    td, pd_ = _f5(tmp_path, closes)
+    c = rt.put_feasibility(td, pd_, CFG, date(2024, 1, 1))
+    assert c == dict(put_snap_days=3, no_close=0, no_expiry=1, no_strike=1, put_in_tolerance=1, put_monthly_quoted=2,
+                     rows_dropped=0, positive_delta=0, first="2024-01-02", last="2024-01-04")
+    assert list(c)[:6] == ["put_snap_days", "no_close", "no_expiry", "no_strike", "put_in_tolerance",
+                           "put_monthly_quoted"]
+    g = pd_.chain[date(2024, 1, 2)]
+    ok = g[(g.expiration == date(2024, 2, 16)) & (g.bid > 0.0)]
+    pairs = list(zip(ok.strike, ok.delta))
+    tol = tuple(CFG["tolerance"])
+    assert pick_strike(pairs, -CFG["target_delta"], tol) == pick_strike(pairs, CFG["target_delta"], tol) == (10.0, -0.26)
+    # variant: no close on 2024-01-03 -> that day is no_close, not an attempt day
+    td, pd_ = _f5(tmp_path, [d for d in closes if d != date(2024, 1, 3)])
+    c = rt.put_feasibility(td, pd_, CFG, date(2024, 1, 1))
+    assert (c["put_snap_days"], c["no_close"], c["no_expiry"], c["no_strike"], c["put_in_tolerance"]) == (3, 1, 1, 0, 1)
+    # start and the last close bound the days
+    c = rt.put_feasibility(td, pd_, CFG, date(2024, 1, 3))
+    assert (c["put_snap_days"], c["first"], c["last"]) == (2, "2024-01-04", "2024-01-04")
+    td2 = types.SimpleNamespace(close=pd.Series(10.0, index=[date(2023, 12, 29), date(2024, 1, 2)]))
+    c = rt.put_feasibility(td2, pd_, CFG, date(2024, 1, 3))
+    assert (c["put_snap_days"], c["put_in_tolerance"], c["first"], c["last"]) == (0, 0, "n/a", "n/a")
+
+
+HEADER = ("put feasibility from {start} (monthly 30-45 DTE, slack 7, abs(delta) nearest 0.275 in [0.2, 0.35], "
+          "bid > 0; earnings checks not applied: upper bound of put-entry days)")
+
+
+def _feas_main(monkeypatch, capsys, root, out, *extra):
+    def no_run(*a, **k):
+        raise AssertionError("run() called")
+    monkeypatch.setattr(rt, "run", no_run)
+    rt.main(["--put-feasibility", "--data", str(root), "--out", str(out), *extra])
+    return capsys.readouterr().out.splitlines()
+
+
+def test_put_feasibility_cli_writes_nothing(data_root, tmp_path, monkeypatch, capsys):
+    """f9: no run(), no --out dir, no SPY line though prices/SPY.csv exists (04 C1)."""
+    root = _copy(data_root, tmp_path / "d")
+    assert (root / "prices" / "SPY.csv").exists()
+    assert (CFG["monthly_dte"], CFG["monthly_slack_days"], CFG["target_delta"], CFG["tolerance"]) == \
+        ([30, 45], 7, 0.275, [0.2, 0.35])
+    out = _feas_main(monkeypatch, capsys, root, tmp_path / "out", "--tickers", "AAA")
+    assert out == [HEADER.format(start="2020-01-01"), "AAA n/a: puts: not supplied"]
+    assert not (tmp_path / "out").exists()
+    out = _feas_main(monkeypatch, capsys, root, tmp_path / "out", "--tickers", "AAA,ZZZ")
+    assert out[2] == "ZZZ n/a: prices: not supplied"
+
+
+def test_put_feasibility_cli_counts(data_root, tmp_path, monkeypatch, capsys):
+    """f9b: with a puts file the line holds every count, and the partition holds."""
+    root = _copy(data_root, tmp_path / "d")
+    oc = pd.read_csv(root / "options" / "AAA.csv.gz")
+    _puts_file(root, "AAA", oc.assign(call_put="Put", delta=oc.delta - 1.0).to_dict("records"))
+    out = _feas_main(monkeypatch, capsys, root, tmp_path / "out", "--tickers", "AAA", "--start", "2019-01-01")
+    assert out[0] == HEADER.format(start="2019-01-01") and len(out) == 2 and not (tmp_path / "out").exists()
+    want = rt.put_feasibility(rt.load_ticker(root, "AAA"), rt.load_puts(root, "AAA"), CFG, date(2019, 1, 1))
+    assert out[1] == "AAA " + " ".join(f"{k}={v}" for k, v in want.items())
+    assert out[1].startswith("AAA put_snap_days=") and " put_in_tolerance=" in out[1] and " first=" in out[1]
+    assert want["put_snap_days"] == want["no_close"] + want["no_expiry"] + want["no_strike"] + want["put_in_tolerance"]
+    assert want["put_in_tolerance"] > 0 and want["no_expiry"] > 0
+
+
+def test_real_options_calls_only():
+    """C4: measured by I2 for 149 on 2026-12-10 from data/real (fetched 2026-11-13): all 22 options files
+    load, every row is call_put 'Call' (KGC is a gzip of nothing), so the filter drops 0 rows."""
+    tks = sorted(p.name.split(".")[0] for p in (DATA / "options").glob("*.csv.gz"))
+    assert len(tks) == 22
+    for tk in tks:
+        td = rt.load_ticker(DATA, tk)
+        assert not any("non-call" in w for w in td.warnings), tk
