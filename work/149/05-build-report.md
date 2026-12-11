@@ -1,6 +1,7 @@
 # 05 Build report - 149
 Scratch dir: /tmp/scratchpad/i2-149-r1-dbigry6k
 Scratch dir: /tmp/scratchpad/i2-149-r2-a85qm4n9
+Scratch dir: /tmp/scratchpad/i2-149-r2b-45m50u7o
 
 Build status: code and tests built as 04 Files 1-4 say. Commits this round: afbdc41 (code, tests, this file's build part); 2d07b5b (tests only: the cases that kill the first fetcher run's non-equivalent survivors, Deviations 2); then this file and the I2 log line. The code files are unchanged since afbdc41 (`git diff --stat afbdc41 2d07b5b` lists only tests/test_fetch_real_data.py, tests/test_realtest.py and this file).
 
@@ -2340,6 +2341,2491 @@ Targeted tests before the build commit (item-107 variables): `python3 -m pytest 
 
 Pre-screen (not evidence, named so it is not counted): before the build commit I ran `scripts/mutants.py` on a throwaway commit f738476 made in a detached scratch worktree (`/tmp/scratchpad/i2-149-r2-a85qm4n9/pre`, removed with `git worktree remove --force` and `git worktree prune`; the commit is on no branch) with the same 4 files, for the 118 fetcher rows and the 8 new put_feasibility rows. Only fr2-008 (`sql/cmp@+9.2:ge`, round 1's equivalent) survived. The evidence runs are below, at the build commit.
 
+### Round 2 checks (I2 continuation, 2026-12-11)
+The round 2 build agent committed 065bca3 (code, tests and the build part above) and was cut off by a session restart while it ran the realtest mutant parts. This continuation did not redo the build: the code and tests are 065bca3's (`git diff --stat 065bca3 -- ccbot/ scripts/ tests/ config/` prints nothing on the tree this file is committed from). Its own scratch dir is /tmp/scratchpad/i2-149-r2b-45m50u7o (mkdtemp); it read, and did not write, the earlier agent's dir /tmp/scratchpad/i2-149-r2-a85qm4n9. Worktrees only inside the new dir (`git worktree add --detach`: `base` at 418e4f6, `head` at 065bca3); no `git stash` was run.
+
+Bytecode guard (item 107) for every run made by this continuation (probes, mutant run 8, realtest batches, conjuncts, the parent check_pipeline run):
+```
+$ PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratchpad/i2-149-r2b-45m50u7o/pyc-8pb9y9ol python3 -c 'import sys; print(sys.dont_write_bytecode, sys.pycache_prefix)'
+True /tmp/scratchpad/i2-149-r2b-45m50u7o/pyc-8pb9y9ol
+```
+The earlier agent's check line for mutant runs 1-7, as saved in its dir (/tmp/scratchpad/i2-149-r2-a85qm4n9/envcheck.txt): `True /tmp/scratchpad/i2-149-r2-a85qm4n9/pyc-0w52zq_h`. Every runner row also prints its own child's `ENV True <prefix>` (RI-015).
+
+#### Full suite (round 2)
+`PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/scratchpad/i2-149-r2b-45m50u7o/pyc-8pb9y9ol python3 -m pytest -q -p no:cacheprovider` from the repo root (full suite, no `-k`, `-m` or paths), 04:08:02-04:13:24 UTC, on 065bca3's code and tests with this 05 in the working tree (Suite line not yet written), exit 1. Last lines as printed:
+```
+=========================== short test summary info ============================
+FAILED tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items
+1 failed, 1987 passed, 1 skipped in 320.50s (0:05:20)
+```
+Suite: 1 failed, 1987 passed, 1 skipped in 320.50s (0:05:20)
+
+The pass count rose from round 1's 1984 to 1987: the 3 new test functions of 04 R2 (`test_strict_rows_absent_is_empty`, `test_puts_rows_absent`, `test_verify_bad_spec`), as 04 R2 Tests 1 expects; the other round 2 edits are legs inside existing tests. The one failure is `test_repo_pipeline_has_no_skipped_items`. Its failing check_pipeline lines, read from the whole output in the pytest message (item lines for 122, 147, 149 and every non-`none` summary line that is a failure; the other summary lines read `none`, `CLEARED` or the known 083/048 notes, as in the parent output below):
+```
+122: I3 FAIL (FULL; sent back to I2, needs a later PASS round in 06 (item 071))
+147: in progress (FULL: next 04)
+149: I3 FAIL (FULL; sent back to I1 I2, needs a later PASS round in 06 (item 071))
+I3 FAIL: 122, 149
+LOOP LIMIT: 122 (round 4: I2, I3; no `Loop limit: round <N> allowed (person, <YYYY-MM-DD>)` line in request.md for round(s) 4; item 130)
+INCOMPLETE: 149 (05 has no 'Suite:' line (item 082))
+```
+- `I3 FAIL: 122, 149` and `LOOP LIMIT: 122 (...)`: identical, whole line, to the parent commit's output below (item 143; parent 418e4f6). `I3 FAIL: 149` is also this item's own expected state while 06 round 1 (FAIL, sent back to I1 I2) is the last 06 round (item 071): it clears only with a later I3 PASS round, not by this build.
+- `INCOMPLETE: 149 (05 has no 'Suite:' line (item 082))`: not covered by the parent clause; this item's own state while this file was being written. It clears with the `Suite:` line above and the I2 `--log` line; the working-tree check_pipeline run below and I3's step 2 run show whether it is gone.
+
+#### Guardrail probes (round 2, at 065bca3)
+
+`python3 scripts/probe_guardrails.py --ref 065bca3` runs about 15 minutes (round 1: 890.9 s), longer than one 10-minute foreground call, and a detached run was refused in this session. So the same `main()` ran on three slices of its own `PROBES` list through /tmp/scratchpad/i2-149-r2b-45m50u7o/probe_part.py (it loads scripts/probe_guardrails.py with the builtin `compile()` and calls `main(["--ref", "065bca3", "--repo", <repo>], probes=PROBES[a:b])`; the `probes=` parameter is main's own). Slices [0:4], [4:6], [6:10] cover the 10 probes once each. Each slice made its own worktree (TMPDIR in the scratch dir) and its own per-file baseline. Item-107 variables on each command. Whole outputs, in order (03:29:10-03:31:25, 03:31:35-03:37:42, 03:47:32-03:56:14 UTC):
+```
+$ python3 probe_part.py /home/claude/cover-calls 065bca3 0 4
+PART probes[0:4] = RI-002-063-leading-edge, RI-002-065-interior-gap, RI-013-067-1b, RI-002-046-tickers-key
+ref 065bca3 = 065bca3ed7d996948571f04ed530c7970a80f0e1
+baseline tests/test_realtest.py: 0 failed, 70 passed, 0 errors, 0 skipped; 31.6 s
+RI-002-063-leading-edge (RI-002): 9 failed, 61 passed, 0 errors, 0 skipped; target tests/test_realtest.py::test_leading_edge_100_days_blocks failed: yes; HOLDS; recorded 2026-11-18: 9 failed, 41 passed; code check: ccbot.realtest is ccbot/realtest.py in the worktree; 86.9 s
+    FAILED tests.test_realtest::test_drop_input[earnings]
+    FAILED tests.test_realtest::test_drop_input[earnings_before_first]
+    FAILED tests.test_realtest::test_empty_earnings_file_warns_and_lead_is_null
+    FAILED tests.test_realtest::test_leading_edge_100_days_blocks
+    FAILED tests.test_realtest::test_leading_edge_151_days_blocks
+    FAILED tests.test_realtest::test_real_counts_bac[d0.150_dte14-24_noE_hold_bid]
+    FAILED tests.test_realtest::test_real_counts_bac[d0.275_dte30-45_noE_hold_bid]
+    FAILED tests.test_realtest::test_real_counts_bac[d0.450_dte30-45_noE_hold_bid]
+    FAILED tests.test_realtest::test_stock_without_earnings_sells_nothing
+RI-002-065-interior-gap (RI-002): 4 failed, 66 passed, 0 errors, 0 skipped; target tests/test_realtest.py::test_interior_gap_180_blocks failed: yes; HOLDS; recorded 2026-11-18: 4 failed, 46 passed; code check: ccbot.realtest is ccbot/realtest.py in the worktree; 35.2 s
+    FAILED tests.test_realtest::test_drop_input[earnings_interior_gap]
+    FAILED tests.test_realtest::test_interior_gap_121_blocks
+    FAILED tests.test_realtest::test_interior_gap_180_blocks
+    FAILED tests.test_realtest::test_real_interior_gap_mo
+baseline tests/test_diff_reports.py: 0 failed, 17 passed, 0 errors, 0 skipped; 3.4 s
+RI-013-067-1b (RI-013): 1 failed, 16 passed, 0 errors, 0 skipped; target tests/test_diff_reports.py::test_a_nested_key_and_list_in_dict failed: yes; HOLDS; recorded 2026-11-18: 1 failed, 16 passed; code check: n/a (tests/test_diff_reports.py runs scripts/diff_reports.py as REPO/scripts/diff_reports.py (SCRIPT), REPO from tests/conftest.py); 6.8 s
+    FAILED tests.test_diff_reports::test_a_nested_key_and_list_in_dict
+baseline tests/test_missing_inputs.py: 0 failed, 23 passed, 0 errors, 0 skipped; 2.6 s
+RI-002-046-tickers-key (RI-002): 1 failed, 22 passed, 0 errors, 0 skipped; target tests/test_missing_inputs.py::test_ticker_fields_cover_file_and_code failed: yes; HOLDS; recorded 2026-11-20 (078/05): 1 failed, 22 passed; code check: n/a (config/tickers.json is data: tests/test_missing_inputs.py test_ticker_fields_cover_file_and_code reads tickers.json from Path(__file__).resolve().parents[1]); 5.6 s
+    FAILED tests.test_missing_inputs::test_ticker_fields_cover_file_and_code
+TOTAL: 4 probes, 4 hold, 0 not held, 0 anchor missing, 0 error; 134.8 s
+(exit 0)
+```
+```
+$ python3 probe_part.py /home/claude/cover-calls 065bca3 4 6
+PART probes[4:6] = RI-007-064-work-py, RI-009-037-clash-line
+ref 065bca3 = 065bca3ed7d996948571f04ed530c7970a80f0e1
+baseline tests/test_pipeline_check.py: 0 failed, 893 passed, 0 errors, 0 skipped; deselected tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items (reads the live repo's pipeline state (scripts/check_pipeline.py on HEAD's work/ and logs/, and refs/stash); not a probe target; fails while person-parked item 122 shows I3 FAIL: 122 and LOOP LIMIT: 122; RI-018, item 146); 122.1 s
+RI-007-064-work-py (RI-007): 8 failed, 885 passed, 0 errors, 0 skipped; target tests/test_pipeline_check.py::test_research_only_work_py_is_research_code failed: yes; HOLDS; recorded 2026-11-20 (078/05): 8 failed, 82 passed; code check: n/a (tests/test_pipeline_check.py runs scripts/check_pipeline.py as REPO/scripts/check_pipeline.py (_run) and imports check_pipeline after sys.path.insert(0, REPO/scripts) (_cp), REPO from tests/conftest.py); 244.9 s
+    FAILED tests.test_pipeline_check::test_is_code_examples
+    FAILED tests.test_pipeline_check::test_py_added_to_completed_item_is_untracked
+    FAILED tests.test_pipeline_check::test_research_code_rules
+    FAILED tests.test_pipeline_check::test_research_only_branch_nested_py_is_seen
+    FAILED tests.test_pipeline_check::test_research_only_branch_work_py_is_branch_skipped
+    FAILED tests.test_pipeline_check::test_research_only_work_py_is_research_code
+    FAILED tests.test_pipeline_check::test_work_code_pattern[work/061/diag_keep.py-True]
+    FAILED tests.test_pipeline_check::test_work_code_pattern[work/160/sub/x.py-True]
+RI-009-037-clash-line (RI-009): 2 failed, 891 passed, 0 errors, 0 skipped; target tests/test_pipeline_check.py::test_same_id_on_main_and_open_branch_is_a_clash failed: yes; HOLDS; recorded 2026-11-20 (078/05): 1 failed, 89 passed (live differs); code check: n/a (tests/test_pipeline_check.py runs scripts/check_pipeline.py as REPO/scripts/check_pipeline.py (_run) and imports check_pipeline after sys.path.insert(0, REPO/scripts) (_cp), REPO from tests/conftest.py); 121.4 s
+    FAILED tests.test_pipeline_check::test_same_id_on_main_and_open_branch_is_a_clash
+    FAILED tests.test_pipeline_check::test_unreadable_request_still_clashes
+TOTAL: 2 probes, 2 hold, 0 not held, 0 anchor missing, 0 error; 366.6 s
+(exit 0)
+```
+```
+$ python3 probe_part.py /home/claude/cover-calls 065bca3 6 10
+PART probes[6:10] = RI-010-049-rules-line, RI-011-052-merge-tree, RI-012-059-bare-429, RI-006-082-suite
+ref 065bca3 = 065bca3ed7d996948571f04ed530c7970a80f0e1
+baseline tests/test_pipeline_check.py: 0 failed, 893 passed, 0 errors, 0 skipped; deselected tests/test_pipeline_check.py::test_repo_pipeline_has_no_skipped_items (reads the live repo's pipeline state (scripts/check_pipeline.py on HEAD's work/ and logs/, and refs/stash); not a probe target; fails while person-parked item 122 shows I3 FAIL: 122 and LOOP LIMIT: 122; RI-018, item 146); 125.4 s
+RI-010-049-rules-line (RI-010): 1 failed, 892 passed, 0 errors, 0 skipped; target tests/test_pipeline_check.py::test_rules_branch_is_reported failed: yes; HOLDS; recorded 2026-11-20 (078/05): 1 failed, 89 passed; code check: n/a (tests/test_pipeline_check.py runs scripts/check_pipeline.py as REPO/scripts/check_pipeline.py (_run) and imports check_pipeline after sys.path.insert(0, REPO/scripts) (_cp), REPO from tests/conftest.py); 252.6 s
+    FAILED tests.test_pipeline_check::test_rules_branch_is_reported
+RI-011-052-merge-tree (RI-011): 1 failed, 892 passed, 0 errors, 0 skipped; target tests/test_pipeline_check.py::test_criss_cross_branch_lists_only_its_own_changes failed: yes; HOLDS; recorded 2026-11-20 (078/05): 1 failed, 89 passed; code check: n/a (tests/test_pipeline_check.py runs scripts/check_pipeline.py as REPO/scripts/check_pipeline.py (_run) and imports check_pipeline after sys.path.insert(0, REPO/scripts) (_cp), REPO from tests/conftest.py); 128.4 s
+    FAILED tests.test_pipeline_check::test_criss_cross_branch_lists_only_its_own_changes
+baseline tests/test_webull_sandbox.py: 0 failed, 18 passed, 0 errors, 0 skipped; 5.7 s
+RI-012-059-bare-429 (RI-012): 1 failed, 17 passed, 0 errors, 0 skipped; target tests/test_webull_sandbox.py::test_429_inside_other_text_is_not_retried failed: yes; HOLDS; recorded 2026-11-20 (078/05): 1 failed, 17 passed; code check: ccbot.broker.webull_sandbox is ccbot/broker/webull_sandbox.py in the worktree; 13.2 s
+    FAILED tests.test_webull_sandbox::test_429_inside_other_text_is_not_retried
+RI-006-082-suite (RI-006): 6 failed, 887 passed, 0 errors, 0 skipped; target tests/test_pipeline_check.py::test_suite_line_dropped_middle_is_incomplete failed: yes; HOLDS; recorded 2026-11-21 (082/05): 5 failed, 299 passed (live differs); code check: n/a (tests/test_pipeline_check.py runs scripts/check_pipeline.py as REPO/scripts/check_pipeline.py (_run) and imports check_pipeline after sys.path.insert(0, REPO/scripts) (_cp), REPO from tests/conftest.py); 127.0 s
+    FAILED tests.test_pipeline_check::test_suite_compared_with_last_i2_line
+    FAILED tests.test_pipeline_check::test_suite_line_dropped_middle_is_incomplete
+    FAILED tests.test_pipeline_check::test_suite_line_part_of_field_is_incomplete[S3-tail]
+    FAILED tests.test_pipeline_check::test_suite_line_part_of_field_is_incomplete[S4-note]
+    FAILED tests.test_pipeline_check::test_timed_gate_not_seen_keeps_suite_check
+    FAILED tests.test_pipeline_check::test_unfilled_template_suite_line_is_incomplete
+TOTAL: 4 probes, 4 hold, 0 not held, 0 anchor missing, 0 error; 521.4 s
+(exit 0)
+```
+Sum of the three TOTAL lines: 4 + 2 + 4 = 10 probes, 10 hold, 0 not held, 0 anchor missing, 0 error. The tests/test_realtest.py baseline is clean (0 failed, 70 passed; RI-018).
+
+#### check_pipeline, parent-commit clause (item 143)
+
+The round 2 build commit is 065bca3; its first parent is 418e4f6. `python3 scripts/check_pipeline.py` in the detached worktree /tmp/scratchpad/i2-149-r2b-45m50u7o/base (418e4f6, a full clone: no `shallow clone`, `single-branch clone` or `not checked (no git)` text in the output), whole output without the `NNN: complete`/`LEGACY` item lines (`grep -vE "^[0-9]{3}: (complete|LEGACY)"`; those lines are the same on both sides):
+```
+122: I3 FAIL (FULL; sent back to I2, needs a later PASS round in 06 (item 071))
+147: in progress (FULL: next 04)
+149: I3 FAIL (FULL; sent back to I1 I2, needs a later PASS round in 06 (item 071))
+STUCK: none
+AWAITING A1: none
+IN PR: none
+OPEN BRANCHES (not merged into HEAD):
+  origin/claude/project-thread-f64g3k: items none; merges cleanly; last commit 2026-12-10 (1 days)
+RULES BRANCH: none
+ID CLASH: none
+I3 FAIL: 122, 149
+A1 FAIL: none
+LOOP LIMIT: 122 (round 4: I2, I3; no `Loop limit: round <N> allowed (person, <YYYY-MM-DD>)` line in request.md for round(s) 4; item 130)
+INCOMPLETE: none
+RULE NOT SEEN: 083 (05 added in cfc0634 without TESTS_FORMAT_FROM (076): judged by I2_BEFORE; 06 added in cfc0634 without VERDICT_FROM (071): judged by no Sent-back check; item 084)
+LOG TIME: none (not checked: 048: built before 045's --log rule reached main; times typed by hand, not recoverable (item 049))
+LOG BATCH: none (not checked: 083: six lines written in one batch at 10:15 after the build (commit cfc0634 10:15:48); real times not recoverable (item 086)); not computable: 048: no pytest time in 05/06/I2 line; 054: no pytest time in 05/06/I2 line; 055: no pytest time in 05/06/I2 line; 056: no pytest time in 05/06/I2 line; 058: no pytest time in 05/06/I2 line; 059: no pytest time in 05/06/I2 line; 060: no pytest time in 05/06/I2 line
+UNTRACKED CHANGE: none
+ADOPTS: 148 f98d552 CLEARED
+RESEARCH CODE: none
+REAL-DATA FIELD: none
+UNCOMMITTED STEP: none
+STASH: none
+ORPHAN LOG: none
+UNREADABLE: none
+INBOX: none
+SKIPPED: none
+(exit 1)
+```
+`python3 scripts/check_pipeline.py` on this checkout (065bca3 plus this 05 in the working tree, before the I2 `--log` line), item-107 variables, exit 1. It differs from the parent output above in one line only (`diff` of the two filtered outputs):
+```
+14c14
+< INCOMPLETE: none
+---
+> INCOMPLETE: 149 (05 Suite line does not equal the last I2 log tests field (item 082): '1 failed, 1987 passed, 1 skipped in 320.50s (0:05:20)' vs '1 failed, 1984 passed, 1 skipped in 227.47s (0:03:47)'; 05 Scratch dir '/tmp/scratchpad/i2-149-r2b-45m50u7o' is not the mkdtemp form (item 097))
+```
+The `I3 FAIL: 122, 149` and `LOOP LIMIT: 122 (...)` lines are identical to the parent's, so the parent clause covers them. `INCOMPLETE: 149` is not covered. Its first part (Suite vs the last I2 log field) clears with this round's `--log I2 149` line. Its second part does not: the orchestrator told this continuation to make its scratch dir with the prefix `i2-149-r2b-`, but check_pipeline's SCRATCH_NAME (`(i2|i3)-(\d{3})-r\d+-[a-z0-9_]{8}`, item 097) accepts only `r<digits>-` before the 8 random characters. Every run made by this continuation is in that dir, so its `Scratch dir:` line stays as printed by mkdtemp and is not replaced by a typed name. This is written back to the orchestrator (Deviations R2-6). Until it is settled (for example, the runs repeated in an `i2-149-r2-` mkdtemp dir), check_pipeline keeps `INCOMPLETE: 149 (... 05 Scratch dir ... item 097)`.
+
+
+#### Mutant runs (round 2, at 065bca3)
+All at 065bca3 (round 2 code and tests plus this file's round 2 build part, items 053/124), with `scripts/mutants.py` from the checkout (`git diff --stat 418e4f6 065bca3 -- scripts/mutants.py scripts/_mutants_rec.py scripts/probe_guardrails.py` prints nothing). Rows: /tmp/scratchpad/i2-149-r2-a85qm4n9/gen/gen_rows.py (one row per conjunct key of the 9 targets, 159 rows, ids fr2-001..fr2-087 and rt2-088..rt2-159; it exits 1 unless each anchor occurs once and differs from its replacement) and gen/hand_rows.py (04's mutant ids that are not the same mutation as a key row, 40 rows). 159 + 40 = 199 rows; ROWS over the 8 runs below: 118 + 12 + 12 + 12 + 12 + 11 + 11 + 11 = 199. Tables made by gen/mktable.py from the runner output (copied into this continuation's dir as gen/).
+
+04 mutant ids that are the same mutation as a key row (no second row): m-rows-none-error = fr2-016 (`sql/opnd@+21.1:drop`, `rows is not None and` removed), m-feas-after-ge = rt2-133 (`put_feasibility/cmp@+10.2:ge`), m-feas-after-nostart = rt2-129 (`put_feasibility/opnd@+10.1:drop`), m-zero-row-calls0-failed = fr2-062 (`fetch_puts/cmp@+24.1:ge`), m-puts-posdelta-ge = rt2-120 (`load_puts/cmp@+29.1:ge`), m-feas-quoted-check = rt2-139 (`put_feasibility/opnd@+21.2:drop`), m-feas-bid-ge0 = rt2-144 (`put_feasibility/cmp@+24.2:ge`). Every other 04 id (round 1 and round 2 lists) has its own row with that id.
+
+Runs not used as evidence (named, not pasted, so their BASE/ROWS lines are not counted): (a) the earlier agent's pre-screen at throwaway commit f738476 (pre-fr, pre-rt; named in the build part above); (b) the earlier agent's realtest part 7 (/tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p7.txt), cut off by the session restart after 10 of its 11 rows with no `ROWS` line; its worktree was removed by the orchestrator. Part 7 was re-run whole by this continuation (run 8). Runs 1-7 completed with BASE and ROWS lines and are pasted from the earlier agent's output files, whole except the wall-clock line the agent's shell wrote before and the `runner exit`/clock lines after (those are given in each run's sentence).
+
+Run 2's exit 1 comes from its two ERROR rows. As in round 1, they are counted as detected: each makes 24-26 tests fail that pass in BASE, and its 3 errors are module fixtures that load real data raising in setup.
+
+
+Run 1 of 8, fetcher rows (all 118: key rows of sql, verify_pair, fetch_puts, parse_dtb3, run_fetch, then hand rows) (02:25:03-02:30:39 UTC, times from its output file): `scripts/mutants.py --ref 065bca3` with `--rows /tmp/scratchpad/i2-149-r2-a85qm4n9/gen/rows_fr.json --paths tests/test_fetch_real_data.py --scratch /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr`, runner exit 0. Run by the earlier round 2 agent (its output file /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr.txt; its full command line, e.g. its `--timeout`, is not recorded there). Whole runner output:
+```
+SCRATCH created /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr
+REF 065bca3 = 065bca3ed7d996948571f04ed530c7970a80f0e1
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == 065bca3ed7d9:pyproject.toml
+FILE scripts/fetch_real_data.py sha256 18199320e46cfa867e9d84c8e8c49ca0d0fd3b89c2b7ec383b90c034432cd27c == 065bca3ed7d9:scripts/fetch_real_data.py
+FILE tests/conftest.py sha256 c33c7fbfa49902d88bf357fec2dcef67b575fe7072a957b6e8b0ec5d95ceaa63 == 065bca3ed7d9:tests/conftest.py
+FILE tests/test_fetch_real_data.py sha256 b8be2fbfb91f77fa41e195e0f05ad568341680b56d7920a6880da0f6cd858a40 == 065bca3ed7d9:tests/test_fetch_real_data.py
+CLEAN 0 lines
+SELECT tests/test_fetch_real_data.py
+ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-base-8as5g0v1
+BASE exit 0 | 48 ids | 065bca3ed7d9 | 48 passed, 0 skipped
+fr2-001 KILLED | 9 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-0-145xi7bv
+    FAILED tests.test_fetch_real_data::test_calls_query_unchanged
+    FAILED tests.test_fetch_real_data::test_deadline_retry_unchanged
+    FAILED tests.test_fetch_real_data::test_puts_own_exists_check
+    FAILED tests.test_fetch_real_data::test_verify_bad_spec
+    FAILED tests.test_fetch_real_data::test_verify_no_rows
+    FAILED tests.test_fetch_real_data::test_verify_pass
+    FAILED tests.test_fetch_real_data::test_verify_runs_first
+    FAILED tests.test_fetch_real_data::test_verify_selectors
+    FAILED tests.test_fetch_real_data::test_verify_show_tables_fails
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-002 KILLED | 9 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-1-b52y61ot
+    FAILED tests.test_fetch_real_data::test_calls_query_unchanged
+    FAILED tests.test_fetch_real_data::test_deadline_retry_unchanged
+    FAILED tests.test_fetch_real_data::test_puts_own_exists_check
+    FAILED tests.test_fetch_real_data::test_verify_bad_spec
+    FAILED tests.test_fetch_real_data::test_verify_no_rows
+    FAILED tests.test_fetch_real_data::test_verify_pass
+    FAILED tests.test_fetch_real_data::test_verify_runs_first
+    FAILED tests.test_fetch_real_data::test_verify_selectors
+    FAILED tests.test_fetch_real_data::test_verify_show_tables_fails
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-003 KILLED | 9 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-2-lg57oje6
+    FAILED tests.test_fetch_real_data::test_calls_query_unchanged
+    FAILED tests.test_fetch_real_data::test_deadline_retry_unchanged
+    FAILED tests.test_fetch_real_data::test_puts_own_exists_check
+    FAILED tests.test_fetch_real_data::test_verify_bad_spec
+    FAILED tests.test_fetch_real_data::test_verify_no_rows
+    FAILED tests.test_fetch_real_data::test_verify_pass
+    FAILED tests.test_fetch_real_data::test_verify_runs_first
+    FAILED tests.test_fetch_real_data::test_verify_selectors
+    FAILED tests.test_fetch_real_data::test_verify_show_tables_fails
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-004 KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-3-adnae8k_
+    FAILED tests.test_fetch_real_data::test_echo_normalisation
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-005 KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-4-7swrwpai
+    FAILED tests.test_fetch_real_data::test_deadline_retry_unchanged
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-006 KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-5-tzcdh7ey
+    FAILED tests.test_fetch_real_data::test_deadline_retry_unchanged
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-007 KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-6-noys2mia
+    FAILED tests.test_fetch_real_data::test_deadline_retry_unchanged
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-008 SURVIVED | 0 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-7-d4culn31
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-009 KILLED | 7 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-8-i3q6tik0
+    FAILED tests.test_fetch_real_data::test_deadline_retry_unchanged
+    FAILED tests.test_fetch_real_data::test_echo_normalisation
+    FAILED tests.test_fetch_real_data::test_puts_rowlimit_fails
+    FAILED tests.test_fetch_real_data::test_strict_echo_show_tables
+    FAILED tests.test_fetch_real_data::test_strict_rows_absent_is_empty
+    FAILED tests.test_fetch_real_data::test_strict_status_rowlimit
+    FAILED tests.test_fetch_real_data::test_verify_show_tables_fails
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-010 KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-9-mg45m4vm
+    FAILED tests.test_fetch_real_data::test_echo_normalisation
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-011 KILLED | 27 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-10-n18ygs37
+    FAILED tests.test_fetch_real_data::test_calls_query_unchanged
+    FAILED tests.test_fetch_real_data::test_chunk_count_mismatch[2]
+    FAILED tests.test_fetch_real_data::test_chunk_count_mismatch[4]
+    FAILED tests.test_fetch_real_data::test_echo_normalisation
+    FAILED tests.test_fetch_real_data::test_puts_own_exists_check
+    FAILED tests.test_fetch_real_data::test_puts_paged_with_count
+    FAILED tests.test_fetch_real_data::test_puts_rowlimit_fails
+    FAILED tests.test_fetch_real_data::test_puts_rows_absent
+    FAILED tests.test_fetch_real_data::test_rerun_after_zero_retries
+    FAILED tests.test_fetch_real_data::test_strict_echo_show_tables
+    FAILED tests.test_fetch_real_data::test_strict_rows_absent_is_empty
+    FAILED tests.test_fetch_real_data::test_strict_status_rowlimit
+    FAILED tests.test_fetch_real_data::test_verify_alias_keys
+    FAILED tests.test_fetch_real_data::test_verify_bad_spec
+    FAILED tests.test_fetch_real_data::test_verify_bounds_and_edges
+    FAILED tests.test_fetch_real_data::test_verify_call_dmin
+    FAILED tests.test_fetch_real_data::test_verify_delta_not_number
+    FAILED tests.test_fetch_real_data::test_verify_no_rows
+    FAILED tests.test_fetch_real_data::test_verify_pass
+    FAILED tests.test_fetch_real_data::test_verify_put_dmax
+    FAILED tests.test_fetch_real_data::test_verify_runs_first
+    FAILED tests.test_fetch_real_data::test_verify_selectors
+    FAILED tests.test_fetch_real_data::test_verify_show_tables_fails
+    FAILED tests.test_fetch_real_data::test_verify_two_pairs_one_fails
+    FAILED tests.test_fetch_real_data::test_verify_values
+    FAILED tests.test_fetch_real_data::test_zero_puts_calls_zero
+    FAILED tests.test_fetch_real_data::test_zero_puts_with_calls_fails
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-012 KILLED | 25 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-11-6y6eiatp
+    FAILED tests.test_fetch_real_data::test_calls_query_unchanged
+    FAILED tests.test_fetch_real_data::test_chunk_count_mismatch[2]
+    FAILED tests.test_fetch_real_data::test_chunk_count_mismatch[4]
+    FAILED tests.test_fetch_real_data::test_echo_normalisation
+    FAILED tests.test_fetch_real_data::test_puts_own_exists_check
+    FAILED tests.test_fetch_real_data::test_puts_paged_with_count
+    FAILED tests.test_fetch_real_data::test_puts_rows_absent
+    FAILED tests.test_fetch_real_data::test_rerun_after_zero_retries
+    FAILED tests.test_fetch_real_data::test_strict_echo_show_tables
+    FAILED tests.test_fetch_real_data::test_strict_rows_absent_is_empty
+    FAILED tests.test_fetch_real_data::test_verify_alias_keys
+    FAILED tests.test_fetch_real_data::test_verify_bad_spec
+    FAILED tests.test_fetch_real_data::test_verify_bounds_and_edges
+    FAILED tests.test_fetch_real_data::test_verify_call_dmin
+    FAILED tests.test_fetch_real_data::test_verify_delta_not_number
+    FAILED tests.test_fetch_real_data::test_verify_no_rows
+    FAILED tests.test_fetch_real_data::test_verify_pass
+    FAILED tests.test_fetch_real_data::test_verify_put_dmax
+    FAILED tests.test_fetch_real_data::test_verify_runs_first
+    FAILED tests.test_fetch_real_data::test_verify_selectors
+    FAILED tests.test_fetch_real_data::test_verify_show_tables_fails
+    FAILED tests.test_fetch_real_data::test_verify_two_pairs_one_fails
+    FAILED tests.test_fetch_real_data::test_verify_values
+    FAILED tests.test_fetch_real_data::test_zero_puts_calls_zero
+    FAILED tests.test_fetch_real_data::test_zero_puts_with_calls_fails
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-013 KILLED | 4 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-12-7jttf6va
+    FAILED tests.test_fetch_real_data::test_echo_normalisation
+    FAILED tests.test_fetch_real_data::test_strict_echo_show_tables
+    FAILED tests.test_fetch_real_data::test_strict_rows_absent_is_empty
+    FAILED tests.test_fetch_real_data::test_verify_show_tables_fails
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-014 KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-13-yx6dtc10
+    FAILED tests.test_fetch_real_data::test_echo_normalisation
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-015 KILLED | 23 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-14-089wehla
+    FAILED tests.test_fetch_real_data::test_calls_query_unchanged
+    FAILED tests.test_fetch_real_data::test_chunk_count_mismatch[2]
+    FAILED tests.test_fetch_real_data::test_chunk_count_mismatch[4]
+    FAILED tests.test_fetch_real_data::test_echo_normalisation
+    FAILED tests.test_fetch_real_data::test_puts_own_exists_check
+    FAILED tests.test_fetch_real_data::test_puts_paged_with_count
+    FAILED tests.test_fetch_real_data::test_puts_rows_absent
+    FAILED tests.test_fetch_real_data::test_rerun_after_zero_retries
+    FAILED tests.test_fetch_real_data::test_strict_rows_absent_is_empty
+    FAILED tests.test_fetch_real_data::test_verify_alias_keys
+    FAILED tests.test_fetch_real_data::test_verify_bad_spec
+    FAILED tests.test_fetch_real_data::test_verify_bounds_and_edges
+    FAILED tests.test_fetch_real_data::test_verify_call_dmin
+    FAILED tests.test_fetch_real_data::test_verify_delta_not_number
+    FAILED tests.test_fetch_real_data::test_verify_no_rows
+    FAILED tests.test_fetch_real_data::test_verify_pass
+    FAILED tests.test_fetch_real_data::test_verify_put_dmax
+    FAILED tests.test_fetch_real_data::test_verify_runs_first
+    FAILED tests.test_fetch_real_data::test_verify_selectors
+    FAILED tests.test_fetch_real_data::test_verify_two_pairs_one_fails
+    FAILED tests.test_fetch_real_data::test_verify_values
+    FAILED tests.test_fetch_real_data::test_zero_puts_calls_zero
+    FAILED tests.test_fetch_real_data::test_zero_puts_with_calls_fails
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-016 KILLED | 3 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-15-5bufacib
+    FAILED tests.test_fetch_real_data::test_puts_rows_absent
+    FAILED tests.test_fetch_real_data::test_strict_rows_absent_is_empty
+    FAILED tests.test_fetch_real_data::test_verify_no_rows
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-017 KILLED | 4 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-16-p61vc49e
+    FAILED tests.test_fetch_real_data::test_puts_rows_absent
+    FAILED tests.test_fetch_real_data::test_strict_echo_show_tables
+    FAILED tests.test_fetch_real_data::test_strict_rows_absent_is_empty
+    FAILED tests.test_fetch_real_data::test_verify_no_rows
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-018 KILLED | 22 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-17-4nbp0ge7
+    FAILED tests.test_fetch_real_data::test_calls_query_unchanged
+    FAILED tests.test_fetch_real_data::test_chunk_count_mismatch[2]
+    FAILED tests.test_fetch_real_data::test_chunk_count_mismatch[4]
+    FAILED tests.test_fetch_real_data::test_echo_normalisation
+    FAILED tests.test_fetch_real_data::test_puts_own_exists_check
+    FAILED tests.test_fetch_real_data::test_puts_paged_with_count
+    FAILED tests.test_fetch_real_data::test_puts_rows_absent
+    FAILED tests.test_fetch_real_data::test_rerun_after_zero_retries
+    FAILED tests.test_fetch_real_data::test_verify_alias_keys
+    FAILED tests.test_fetch_real_data::test_verify_bad_spec
+    FAILED tests.test_fetch_real_data::test_verify_bounds_and_edges
+    FAILED tests.test_fetch_real_data::test_verify_call_dmin
+    FAILED tests.test_fetch_real_data::test_verify_delta_not_number
+    FAILED tests.test_fetch_real_data::test_verify_no_rows
+    FAILED tests.test_fetch_real_data::test_verify_pass
+    FAILED tests.test_fetch_real_data::test_verify_put_dmax
+    FAILED tests.test_fetch_real_data::test_verify_runs_first
+    FAILED tests.test_fetch_real_data::test_verify_selectors
+    FAILED tests.test_fetch_real_data::test_verify_two_pairs_one_fails
+    FAILED tests.test_fetch_real_data::test_verify_values
+    FAILED tests.test_fetch_real_data::test_zero_puts_calls_zero
+    FAILED tests.test_fetch_real_data::test_zero_puts_with_calls_fails
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-019 KILLED | 23 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-18-b79q2r32
+    FAILED tests.test_fetch_real_data::test_calls_query_unchanged
+    FAILED tests.test_fetch_real_data::test_chunk_count_mismatch[2]
+    FAILED tests.test_fetch_real_data::test_chunk_count_mismatch[4]
+    FAILED tests.test_fetch_real_data::test_echo_normalisation
+    FAILED tests.test_fetch_real_data::test_puts_own_exists_check
+    FAILED tests.test_fetch_real_data::test_puts_paged_with_count
+    FAILED tests.test_fetch_real_data::test_puts_rows_absent
+    FAILED tests.test_fetch_real_data::test_rerun_after_zero_retries
+    FAILED tests.test_fetch_real_data::test_strict_echo_show_tables
+    FAILED tests.test_fetch_real_data::test_verify_alias_keys
+    FAILED tests.test_fetch_real_data::test_verify_bad_spec
+    FAILED tests.test_fetch_real_data::test_verify_bounds_and_edges
+    FAILED tests.test_fetch_real_data::test_verify_call_dmin
+    FAILED tests.test_fetch_real_data::test_verify_delta_not_number
+    FAILED tests.test_fetch_real_data::test_verify_no_rows
+    FAILED tests.test_fetch_real_data::test_verify_pass
+    FAILED tests.test_fetch_real_data::test_verify_put_dmax
+    FAILED tests.test_fetch_real_data::test_verify_runs_first
+    FAILED tests.test_fetch_real_data::test_verify_selectors
+    FAILED tests.test_fetch_real_data::test_verify_two_pairs_one_fails
+    FAILED tests.test_fetch_real_data::test_verify_values
+    FAILED tests.test_fetch_real_data::test_zero_puts_calls_zero
+    FAILED tests.test_fetch_real_data::test_zero_puts_with_calls_fails
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-020 KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-19-dulsttpd
+    FAILED tests.test_fetch_real_data::test_strict_echo_show_tables
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-021 KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-20-e1ghy9nm
+    FAILED tests.test_fetch_real_data::test_strict_echo_show_tables
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-022 KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-21-_4q5n5a7
+    FAILED tests.test_fetch_real_data::test_strict_echo_show_tables
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-023 KILLED | 26 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-22-xdlxc4vr
+    FAILED tests.test_fetch_real_data::test_calls_query_unchanged
+    FAILED tests.test_fetch_real_data::test_chunk_count_mismatch[2]
+    FAILED tests.test_fetch_real_data::test_chunk_count_mismatch[4]
+    FAILED tests.test_fetch_real_data::test_deadline_retry_unchanged
+    FAILED tests.test_fetch_real_data::test_echo_normalisation
+    FAILED tests.test_fetch_real_data::test_puts_own_exists_check
+    FAILED tests.test_fetch_real_data::test_puts_paged_with_count
+    FAILED tests.test_fetch_real_data::test_puts_rows_absent
+    FAILED tests.test_fetch_real_data::test_rerun_after_zero_retries
+    FAILED tests.test_fetch_real_data::test_strict_echo_show_tables
+    FAILED tests.test_fetch_real_data::test_strict_rows_absent_is_empty
+    FAILED tests.test_fetch_real_data::test_strict_status_rowlimit
+    FAILED tests.test_fetch_real_data::test_verify_alias_keys
+    FAILED tests.test_fetch_real_data::test_verify_bad_spec
+    FAILED tests.test_fetch_real_data::test_verify_bounds_and_edges
+    FAILED tests.test_fetch_real_data::test_verify_call_dmin
+    FAILED tests.test_fetch_real_data::test_verify_delta_not_number
+    FAILED tests.test_fetch_real_data::test_verify_no_rows
+    FAILED tests.test_fetch_real_data::test_verify_pass
+    FAILED tests.test_fetch_real_data::test_verify_put_dmax
+    FAILED tests.test_fetch_real_data::test_verify_runs_first
+    FAILED tests.test_fetch_real_data::test_verify_selectors
+    FAILED tests.test_fetch_real_data::test_verify_two_pairs_one_fails
+    FAILED tests.test_fetch_real_data::test_verify_values
+    FAILED tests.test_fetch_real_data::test_zero_puts_calls_zero
+    FAILED tests.test_fetch_real_data::test_zero_puts_with_calls_fails
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-024 KILLED | 25 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-23-pqj0pzq8
+    FAILED tests.test_fetch_real_data::test_calls_query_unchanged
+    FAILED tests.test_fetch_real_data::test_chunk_count_mismatch[2]
+    FAILED tests.test_fetch_real_data::test_chunk_count_mismatch[4]
+    FAILED tests.test_fetch_real_data::test_deadline_retry_unchanged
+    FAILED tests.test_fetch_real_data::test_echo_normalisation
+    FAILED tests.test_fetch_real_data::test_puts_own_exists_check
+    FAILED tests.test_fetch_real_data::test_puts_paged_with_count
+    FAILED tests.test_fetch_real_data::test_puts_rows_absent
+    FAILED tests.test_fetch_real_data::test_rerun_after_zero_retries
+    FAILED tests.test_fetch_real_data::test_strict_echo_show_tables
+    FAILED tests.test_fetch_real_data::test_strict_rows_absent_is_empty
+    FAILED tests.test_fetch_real_data::test_strict_status_rowlimit
+    FAILED tests.test_fetch_real_data::test_verify_alias_keys
+    FAILED tests.test_fetch_real_data::test_verify_bad_spec
+    FAILED tests.test_fetch_real_data::test_verify_bounds_and_edges
+    FAILED tests.test_fetch_real_data::test_verify_call_dmin
+    FAILED tests.test_fetch_real_data::test_verify_delta_not_number
+    FAILED tests.test_fetch_real_data::test_verify_pass
+    FAILED tests.test_fetch_real_data::test_verify_put_dmax
+    FAILED tests.test_fetch_real_data::test_verify_runs_first
+    FAILED tests.test_fetch_real_data::test_verify_selectors
+    FAILED tests.test_fetch_real_data::test_verify_two_pairs_one_fails
+    FAILED tests.test_fetch_real_data::test_verify_values
+    FAILED tests.test_fetch_real_data::test_zero_puts_calls_zero
+    FAILED tests.test_fetch_real_data::test_zero_puts_with_calls_fails
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-025 KILLED | 24 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-24-wsx8_3g0
+    FAILED tests.test_fetch_real_data::test_calls_query_unchanged
+    FAILED tests.test_fetch_real_data::test_chunk_count_mismatch[2]
+    FAILED tests.test_fetch_real_data::test_chunk_count_mismatch[4]
+    FAILED tests.test_fetch_real_data::test_deadline_retry_unchanged
+    FAILED tests.test_fetch_real_data::test_echo_normalisation
+    FAILED tests.test_fetch_real_data::test_puts_own_exists_check
+    FAILED tests.test_fetch_real_data::test_puts_paged_with_count
+    FAILED tests.test_fetch_real_data::test_puts_rows_absent
+    FAILED tests.test_fetch_real_data::test_rerun_after_zero_retries
+    FAILED tests.test_fetch_real_data::test_strict_echo_show_tables
+    FAILED tests.test_fetch_real_data::test_strict_status_rowlimit
+    FAILED tests.test_fetch_real_data::test_verify_alias_keys
+    FAILED tests.test_fetch_real_data::test_verify_bad_spec
+    FAILED tests.test_fetch_real_data::test_verify_bounds_and_edges
+    FAILED tests.test_fetch_real_data::test_verify_call_dmin
+    FAILED tests.test_fetch_real_data::test_verify_delta_not_number
+    FAILED tests.test_fetch_real_data::test_verify_pass
+    FAILED tests.test_fetch_real_data::test_verify_put_dmax
+    FAILED tests.test_fetch_real_data::test_verify_runs_first
+    FAILED tests.test_fetch_real_data::test_verify_selectors
+    FAILED tests.test_fetch_real_data::test_verify_two_pairs_one_fails
+    FAILED tests.test_fetch_real_data::test_verify_values
+    FAILED tests.test_fetch_real_data::test_zero_puts_calls_zero
+    FAILED tests.test_fetch_real_data::test_zero_puts_with_calls_fails
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-026 KILLED | 2 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-25-cavk61oo
+    FAILED tests.test_fetch_real_data::test_deadline_retry_unchanged
+    FAILED tests.test_fetch_real_data::test_strict_rows_absent_is_empty
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-027 KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-26-59zcw5o4
+    FAILED tests.test_fetch_real_data::test_verify_show_tables_fails
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-028 KILLED | 12 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-27-k3fib_gw
+    FAILED tests.test_fetch_real_data::test_verify_alias_keys
+    FAILED tests.test_fetch_real_data::test_verify_bad_spec
+    FAILED tests.test_fetch_real_data::test_verify_bounds_and_edges
+    FAILED tests.test_fetch_real_data::test_verify_call_dmin
+    FAILED tests.test_fetch_real_data::test_verify_delta_not_number
+    FAILED tests.test_fetch_real_data::test_verify_no_rows
+    FAILED tests.test_fetch_real_data::test_verify_pass
+    FAILED tests.test_fetch_real_data::test_verify_put_dmax
+    FAILED tests.test_fetch_real_data::test_verify_runs_first
+    FAILED tests.test_fetch_real_data::test_verify_selectors
+    FAILED tests.test_fetch_real_data::test_verify_two_pairs_one_fails
+    FAILED tests.test_fetch_real_data::test_verify_values
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-029 KILLED | 11 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-28-1mq5svfm
+    FAILED tests.test_fetch_real_data::test_verify_alias_keys
+    FAILED tests.test_fetch_real_data::test_verify_bad_spec
+    FAILED tests.test_fetch_real_data::test_verify_bounds_and_edges
+    FAILED tests.test_fetch_real_data::test_verify_call_dmin
+    FAILED tests.test_fetch_real_data::test_verify_delta_not_number
+    FAILED tests.test_fetch_real_data::test_verify_pass
+    FAILED tests.test_fetch_real_data::test_verify_put_dmax
+    FAILED tests.test_fetch_real_data::test_verify_runs_first
+    FAILED tests.test_fetch_real_data::test_verify_selectors
+    FAILED tests.test_fetch_real_data::test_verify_two_pairs_one_fails
+    FAILED tests.test_fetch_real_data::test_verify_values
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-030 KILLED | 11 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-29-_3w7q8df
+    FAILED tests.test_fetch_real_data::test_verify_alias_keys
+    FAILED tests.test_fetch_real_data::test_verify_bad_spec
+    FAILED tests.test_fetch_real_data::test_verify_bounds_and_edges
+    FAILED tests.test_fetch_real_data::test_verify_call_dmin
+    FAILED tests.test_fetch_real_data::test_verify_delta_not_number
+    FAILED tests.test_fetch_real_data::test_verify_pass
+    FAILED tests.test_fetch_real_data::test_verify_put_dmax
+    FAILED tests.test_fetch_real_data::test_verify_runs_first
+    FAILED tests.test_fetch_real_data::test_verify_selectors
+    FAILED tests.test_fetch_real_data::test_verify_two_pairs_one_fails
+    FAILED tests.test_fetch_real_data::test_verify_values
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-031 KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-30-r9vp0yjb
+    FAILED tests.test_fetch_real_data::test_verify_alias_keys
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-032 KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-31-7c9txn9z
+    FAILED tests.test_fetch_real_data::test_verify_alias_keys
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-033 KILLED | 10 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-32-9ylhayu6
+    FAILED tests.test_fetch_real_data::test_verify_bad_spec
+    FAILED tests.test_fetch_real_data::test_verify_bounds_and_edges
+    FAILED tests.test_fetch_real_data::test_verify_call_dmin
+    FAILED tests.test_fetch_real_data::test_verify_delta_not_number
+    FAILED tests.test_fetch_real_data::test_verify_pass
+    FAILED tests.test_fetch_real_data::test_verify_put_dmax
+    FAILED tests.test_fetch_real_data::test_verify_runs_first
+    FAILED tests.test_fetch_real_data::test_verify_selectors
+    FAILED tests.test_fetch_real_data::test_verify_two_pairs_one_fails
+    FAILED tests.test_fetch_real_data::test_verify_values
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-034 KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-33-l9rhb8la
+    FAILED tests.test_fetch_real_data::test_verify_values
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-035 KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-34-ycrxwoka
+    FAILED tests.test_fetch_real_data::test_verify_values
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-036 KILLED | 9 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-35-nzdlsaqw
+    FAILED tests.test_fetch_real_data::test_verify_bad_spec
+    FAILED tests.test_fetch_real_data::test_verify_bounds_and_edges
+    FAILED tests.test_fetch_real_data::test_verify_call_dmin
+    FAILED tests.test_fetch_real_data::test_verify_delta_not_number
+    FAILED tests.test_fetch_real_data::test_verify_pass
+    FAILED tests.test_fetch_real_data::test_verify_put_dmax
+    FAILED tests.test_fetch_real_data::test_verify_runs_first
+    FAILED tests.test_fetch_real_data::test_verify_selectors
+    FAILED tests.test_fetch_real_data::test_verify_two_pairs_one_fails
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-037 KILLED | 9 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-36-lxh4h620
+    FAILED tests.test_fetch_real_data::test_verify_bad_spec
+    FAILED tests.test_fetch_real_data::test_verify_bounds_and_edges
+    FAILED tests.test_fetch_real_data::test_verify_call_dmin
+    FAILED tests.test_fetch_real_data::test_verify_delta_not_number
+    FAILED tests.test_fetch_real_data::test_verify_pass
+    FAILED tests.test_fetch_real_data::test_verify_put_dmax
+    FAILED tests.test_fetch_real_data::test_verify_runs_first
+    FAILED tests.test_fetch_real_data::test_verify_selectors
+    FAILED tests.test_fetch_real_data::test_verify_two_pairs_one_fails
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-038 KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-37-bet27a8m
+    FAILED tests.test_fetch_real_data::test_verify_delta_not_number
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-039 KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-38-46kow5pm
+    FAILED tests.test_fetch_real_data::test_verify_delta_not_number
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-040 KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-39-y3v14x2s
+    FAILED tests.test_fetch_real_data::test_verify_delta_not_number
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-041 KILLED | 9 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-40-qwdfpxyo
+    FAILED tests.test_fetch_real_data::test_verify_bad_spec
+    FAILED tests.test_fetch_real_data::test_verify_bounds_and_edges
+    FAILED tests.test_fetch_real_data::test_verify_call_dmin
+    FAILED tests.test_fetch_real_data::test_verify_delta_not_number
+    FAILED tests.test_fetch_real_data::test_verify_pass
+    FAILED tests.test_fetch_real_data::test_verify_put_dmax
+    FAILED tests.test_fetch_real_data::test_verify_runs_first
+    FAILED tests.test_fetch_real_data::test_verify_selectors
+    FAILED tests.test_fetch_real_data::test_verify_two_pairs_one_fails
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-042 KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-41-ibzsnbht
+    FAILED tests.test_fetch_real_data::test_verify_bounds_and_edges
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-043 KILLED | 8 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-42-bc79pwlq
+    FAILED tests.test_fetch_real_data::test_verify_bad_spec
+    FAILED tests.test_fetch_real_data::test_verify_bounds_and_edges
+    FAILED tests.test_fetch_real_data::test_verify_call_dmin
+    FAILED tests.test_fetch_real_data::test_verify_pass
+    FAILED tests.test_fetch_real_data::test_verify_put_dmax
+    FAILED tests.test_fetch_real_data::test_verify_runs_first
+    FAILED tests.test_fetch_real_data::test_verify_selectors
+    FAILED tests.test_fetch_real_data::test_verify_two_pairs_one_fails
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-044 KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-43-hd1xnuy2
+    FAILED tests.test_fetch_real_data::test_verify_bounds_and_edges
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-045 KILLED | 7 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-44-cmrxewgy
+    FAILED tests.test_fetch_real_data::test_verify_bad_spec
+    FAILED tests.test_fetch_real_data::test_verify_bounds_and_edges
+    FAILED tests.test_fetch_real_data::test_verify_pass
+    FAILED tests.test_fetch_real_data::test_verify_put_dmax
+    FAILED tests.test_fetch_real_data::test_verify_runs_first
+    FAILED tests.test_fetch_real_data::test_verify_selectors
+    FAILED tests.test_fetch_real_data::test_verify_two_pairs_one_fails
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-046 KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-45-dddtkz25
+    FAILED tests.test_fetch_real_data::test_verify_bounds_and_edges
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-047 KILLED | 7 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-46-fj10vs1s
+    FAILED tests.test_fetch_real_data::test_verify_bad_spec
+    FAILED tests.test_fetch_real_data::test_verify_bounds_and_edges
+    FAILED tests.test_fetch_real_data::test_verify_pass
+    FAILED tests.test_fetch_real_data::test_verify_put_dmax
+    FAILED tests.test_fetch_real_data::test_verify_runs_first
+    FAILED tests.test_fetch_real_data::test_verify_selectors
+    FAILED tests.test_fetch_real_data::test_verify_two_pairs_one_fails
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-048 KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-47-fwx7jesh
+    FAILED tests.test_fetch_real_data::test_verify_bounds_and_edges
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-049 KILLED | 6 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-48-zdt_d0jf
+    FAILED tests.test_fetch_real_data::test_verify_bad_spec
+    FAILED tests.test_fetch_real_data::test_verify_bounds_and_edges
+    FAILED tests.test_fetch_real_data::test_verify_pass
+    FAILED tests.test_fetch_real_data::test_verify_runs_first
+    FAILED tests.test_fetch_real_data::test_verify_selectors
+    FAILED tests.test_fetch_real_data::test_verify_two_pairs_one_fails
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-050 KILLED | 10 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-49-9z33j6bm
+    FAILED tests.test_fetch_real_data::test_calls_query_unchanged
+    FAILED tests.test_fetch_real_data::test_chunk_count_mismatch[2]
+    FAILED tests.test_fetch_real_data::test_chunk_count_mismatch[4]
+    FAILED tests.test_fetch_real_data::test_puts_own_exists_check
+    FAILED tests.test_fetch_real_data::test_puts_paged_with_count
+    FAILED tests.test_fetch_real_data::test_puts_rowlimit_fails
+    FAILED tests.test_fetch_real_data::test_puts_rows_absent
+    FAILED tests.test_fetch_real_data::test_rerun_after_zero_retries
+    FAILED tests.test_fetch_real_data::test_zero_puts_calls_zero
+    FAILED tests.test_fetch_real_data::test_zero_puts_with_calls_fails
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-051 KILLED | 10 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-50-voipx4ng
+    FAILED tests.test_fetch_real_data::test_calls_query_unchanged
+    FAILED tests.test_fetch_real_data::test_chunk_count_mismatch[2]
+    FAILED tests.test_fetch_real_data::test_chunk_count_mismatch[4]
+    FAILED tests.test_fetch_real_data::test_puts_own_exists_check
+    FAILED tests.test_fetch_real_data::test_puts_paged_with_count
+    FAILED tests.test_fetch_real_data::test_puts_rowlimit_fails
+    FAILED tests.test_fetch_real_data::test_puts_rows_absent
+    FAILED tests.test_fetch_real_data::test_rerun_after_zero_retries
+    FAILED tests.test_fetch_real_data::test_zero_puts_calls_zero
+    FAILED tests.test_fetch_real_data::test_zero_puts_with_calls_fails
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-052 KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-51-_qq921yz
+    FAILED tests.test_fetch_real_data::test_puts_own_exists_check
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-053 KILLED | 18 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-52-fzi8fpe_
+    FAILED tests.test_fetch_real_data::test_dtb3_abc
+    FAILED tests.test_fetch_real_data::test_dtb3_header[-dtb3: header ]
+    FAILED tests.test_fetch_real_data::test_dtb3_header[DATE,DTB3\n2026-11-25,4.16\n-dtb3: header DATE,DTB3]
+    FAILED tests.test_fetch_real_data::test_dtb3_header[DATE,VALUE\n2026-11-25,4.16\n-dtb3: header DATE,VALUE]
+    FAILED tests.test_fetch_real_data::test_dtb3_header[observation_date,DTB3,x\n2026-11-25,4.16\n-dtb3: header observation_date,DTB3,x]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[-inf]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[NaN]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[inf]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[nan]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n11/25/2026,4.16\n-dtb3: date 11/25/2026]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-24,4.15\n-dtb3: 2026-11-24 not after 2026-11-25]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-24,\n-dtb3: 2026-11-24 not after 2026-11-25]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-25,4.16\n-dtb3: 2026-11-25 not after 2026-11-25]
+    FAILED tests.test_fetch_real_data::test_dtb3_skip_rule
+    FAILED tests.test_fetch_real_data::test_dtb3_zero_rows
+    FAILED tests.test_fetch_real_data::test_main_bxm_and_tickers
+    FAILED tests.test_fetch_real_data::test_puts_own_exists_check
+    FAILED tests.test_fetch_real_data::test_sources_has_dtb3
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-054 KILLED | 9 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-53-6xxkbuy0
+    FAILED tests.test_fetch_real_data::test_calls_query_unchanged
+    FAILED tests.test_fetch_real_data::test_chunk_count_mismatch[2]
+    FAILED tests.test_fetch_real_data::test_chunk_count_mismatch[4]
+    FAILED tests.test_fetch_real_data::test_puts_own_exists_check
+    FAILED tests.test_fetch_real_data::test_puts_paged_with_count
+    FAILED tests.test_fetch_real_data::test_puts_rows_absent
+    FAILED tests.test_fetch_real_data::test_rerun_after_zero_retries
+    FAILED tests.test_fetch_real_data::test_zero_puts_calls_zero
+    FAILED tests.test_fetch_real_data::test_zero_puts_with_calls_fails
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-055 KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-54-g9u9urax
+    FAILED tests.test_fetch_real_data::test_puts_rows_absent
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-056 KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-55-aniok3v1
+    FAILED tests.test_fetch_real_data::test_puts_rows_absent
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-057 KILLED | 7 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-56-6tq9ji3z
+    FAILED tests.test_fetch_real_data::test_calls_query_unchanged
+    FAILED tests.test_fetch_real_data::test_puts_own_exists_check
+    FAILED tests.test_fetch_real_data::test_puts_paged_with_count
+    FAILED tests.test_fetch_real_data::test_puts_rows_absent
+    FAILED tests.test_fetch_real_data::test_rerun_after_zero_retries
+    FAILED tests.test_fetch_real_data::test_zero_puts_calls_zero
+    FAILED tests.test_fetch_real_data::test_zero_puts_with_calls_fails
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-058 KILLED | 9 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-57-omb8wybo
+    FAILED tests.test_fetch_real_data::test_calls_query_unchanged
+    FAILED tests.test_fetch_real_data::test_chunk_count_mismatch[2]
+    FAILED tests.test_fetch_real_data::test_chunk_count_mismatch[4]
+    FAILED tests.test_fetch_real_data::test_puts_own_exists_check
+    FAILED tests.test_fetch_real_data::test_puts_paged_with_count
+    FAILED tests.test_fetch_real_data::test_puts_rows_absent
+    FAILED tests.test_fetch_real_data::test_rerun_after_zero_retries
+    FAILED tests.test_fetch_real_data::test_zero_puts_calls_zero
+    FAILED tests.test_fetch_real_data::test_zero_puts_with_calls_fails
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-059 KILLED | 2 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-58-b8g2ubaj
+    FAILED tests.test_fetch_real_data::test_chunk_count_mismatch[4]
+    FAILED tests.test_fetch_real_data::test_puts_rows_absent
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-060 KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-59-kr3vekw0
+    FAILED tests.test_fetch_real_data::test_chunk_count_mismatch[2]
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-061 KILLED | 7 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-60-_dmg_0xc
+    FAILED tests.test_fetch_real_data::test_calls_query_unchanged
+    FAILED tests.test_fetch_real_data::test_puts_own_exists_check
+    FAILED tests.test_fetch_real_data::test_puts_paged_with_count
+    FAILED tests.test_fetch_real_data::test_puts_rows_absent
+    FAILED tests.test_fetch_real_data::test_rerun_after_zero_retries
+    FAILED tests.test_fetch_real_data::test_zero_puts_calls_zero
+    FAILED tests.test_fetch_real_data::test_zero_puts_with_calls_fails
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-062 KILLED | 2 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-61-vj5rdqr9
+    FAILED tests.test_fetch_real_data::test_puts_rows_absent
+    FAILED tests.test_fetch_real_data::test_zero_puts_calls_zero
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-063 KILLED | 4 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-62-bs025aqy
+    FAILED tests.test_fetch_real_data::test_puts_rows_absent
+    FAILED tests.test_fetch_real_data::test_rerun_after_zero_retries
+    FAILED tests.test_fetch_real_data::test_zero_puts_calls_zero
+    FAILED tests.test_fetch_real_data::test_zero_puts_with_calls_fails
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-064 KILLED | 17 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-63-5gcnrjjk
+    FAILED tests.test_fetch_real_data::test_dtb3_abc
+    FAILED tests.test_fetch_real_data::test_dtb3_header[-dtb3: header ]
+    FAILED tests.test_fetch_real_data::test_dtb3_header[DATE,DTB3\n2026-11-25,4.16\n-dtb3: header DATE,DTB3]
+    FAILED tests.test_fetch_real_data::test_dtb3_header[DATE,VALUE\n2026-11-25,4.16\n-dtb3: header DATE,VALUE]
+    FAILED tests.test_fetch_real_data::test_dtb3_header[observation_date,DTB3,x\n2026-11-25,4.16\n-dtb3: header observation_date,DTB3,x]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[-inf]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[NaN]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[inf]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[nan]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n11/25/2026,4.16\n-dtb3: date 11/25/2026]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-24,4.15\n-dtb3: 2026-11-24 not after 2026-11-25]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-24,\n-dtb3: 2026-11-24 not after 2026-11-25]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-25,4.16\n-dtb3: 2026-11-25 not after 2026-11-25]
+    FAILED tests.test_fetch_real_data::test_dtb3_skip_rule
+    FAILED tests.test_fetch_real_data::test_dtb3_zero_rows
+    FAILED tests.test_fetch_real_data::test_main_bxm_and_tickers
+    FAILED tests.test_fetch_real_data::test_sources_has_dtb3
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-065 KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-64-g17ow6pj
+    FAILED tests.test_fetch_real_data::test_dtb3_header[observation_date,DTB3,x\n2026-11-25,4.16\n-dtb3: header observation_date,DTB3,x]
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-066 KILLED | 3 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-65-kc6dvdrf
+    FAILED tests.test_fetch_real_data::test_dtb3_header[-dtb3: header ]
+    FAILED tests.test_fetch_real_data::test_dtb3_header[DATE,DTB3\n2026-11-25,4.16\n-dtb3: header DATE,DTB3]
+    FAILED tests.test_fetch_real_data::test_dtb3_header[DATE,VALUE\n2026-11-25,4.16\n-dtb3: header DATE,VALUE]
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-067 KILLED | 13 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-66-ne40ixa3
+    FAILED tests.test_fetch_real_data::test_dtb3_abc
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[-inf]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[NaN]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[inf]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[nan]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n11/25/2026,4.16\n-dtb3: date 11/25/2026]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-24,4.15\n-dtb3: 2026-11-24 not after 2026-11-25]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-24,\n-dtb3: 2026-11-24 not after 2026-11-25]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-25,4.16\n-dtb3: 2026-11-25 not after 2026-11-25]
+    FAILED tests.test_fetch_real_data::test_dtb3_skip_rule
+    FAILED tests.test_fetch_real_data::test_dtb3_zero_rows
+    FAILED tests.test_fetch_real_data::test_main_bxm_and_tickers
+    FAILED tests.test_fetch_real_data::test_sources_has_dtb3
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-068 KILLED | 13 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-67-qr0qtziq
+    FAILED tests.test_fetch_real_data::test_dtb3_abc
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[-inf]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[NaN]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[inf]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[nan]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n11/25/2026,4.16\n-dtb3: date 11/25/2026]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-24,4.15\n-dtb3: 2026-11-24 not after 2026-11-25]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-24,\n-dtb3: 2026-11-24 not after 2026-11-25]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-25,4.16\n-dtb3: 2026-11-25 not after 2026-11-25]
+    FAILED tests.test_fetch_real_data::test_dtb3_skip_rule
+    FAILED tests.test_fetch_real_data::test_dtb3_zero_rows
+    FAILED tests.test_fetch_real_data::test_main_bxm_and_tickers
+    FAILED tests.test_fetch_real_data::test_sources_has_dtb3
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-069 KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-68-_i7wl1ec
+    FAILED tests.test_fetch_real_data::test_dtb3_abc
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-070 KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-69-do0uw_o3
+    FAILED tests.test_fetch_real_data::test_dtb3_abc
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-071 KILLED | 12 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-70-nnzo4abw
+    FAILED tests.test_fetch_real_data::test_dtb3_abc
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[-inf]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[NaN]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[inf]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[nan]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-24,4.15\n-dtb3: 2026-11-24 not after 2026-11-25]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-24,\n-dtb3: 2026-11-24 not after 2026-11-25]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-25,4.16\n-dtb3: 2026-11-25 not after 2026-11-25]
+    FAILED tests.test_fetch_real_data::test_dtb3_skip_rule
+    FAILED tests.test_fetch_real_data::test_dtb3_zero_rows
+    FAILED tests.test_fetch_real_data::test_main_bxm_and_tickers
+    FAILED tests.test_fetch_real_data::test_sources_has_dtb3
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-072 KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-71-teptrel1
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-25,4.16\n-dtb3: 2026-11-25 not after 2026-11-25]
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-073 KILLED | 12 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-72-wy6h0ym0
+    FAILED tests.test_fetch_real_data::test_dtb3_abc
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[-inf]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[NaN]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[inf]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[nan]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-24,4.15\n-dtb3: 2026-11-24 not after 2026-11-25]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-24,\n-dtb3: 2026-11-24 not after 2026-11-25]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-25,4.16\n-dtb3: 2026-11-25 not after 2026-11-25]
+    FAILED tests.test_fetch_real_data::test_dtb3_skip_rule
+    FAILED tests.test_fetch_real_data::test_dtb3_zero_rows
+    FAILED tests.test_fetch_real_data::test_main_bxm_and_tickers
+    FAILED tests.test_fetch_real_data::test_sources_has_dtb3
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-074 KILLED | 9 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-73-30xc6r1c
+    FAILED tests.test_fetch_real_data::test_dtb3_abc
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[-inf]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[NaN]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[inf]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[nan]
+    FAILED tests.test_fetch_real_data::test_dtb3_skip_rule
+    FAILED tests.test_fetch_real_data::test_dtb3_zero_rows
+    FAILED tests.test_fetch_real_data::test_main_bxm_and_tickers
+    FAILED tests.test_fetch_real_data::test_sources_has_dtb3
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-075 KILLED | 11 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-74-akyj1rd2
+    FAILED tests.test_fetch_real_data::test_dtb3_abc
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[-inf]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[NaN]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[inf]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[nan]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-24,4.15\n-dtb3: 2026-11-24 not after 2026-11-25]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-24,\n-dtb3: 2026-11-24 not after 2026-11-25]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-25,4.16\n-dtb3: 2026-11-25 not after 2026-11-25]
+    FAILED tests.test_fetch_real_data::test_dtb3_skip_rule
+    FAILED tests.test_fetch_real_data::test_main_bxm_and_tickers
+    FAILED tests.test_fetch_real_data::test_sources_has_dtb3
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-076 KILLED | 11 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-75-lefapma1
+    FAILED tests.test_fetch_real_data::test_dtb3_abc
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[-inf]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[NaN]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[inf]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[nan]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-24,4.15\n-dtb3: 2026-11-24 not after 2026-11-25]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-24,\n-dtb3: 2026-11-24 not after 2026-11-25]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-25,4.16\n-dtb3: 2026-11-25 not after 2026-11-25]
+    FAILED tests.test_fetch_real_data::test_dtb3_skip_rule
+    FAILED tests.test_fetch_real_data::test_main_bxm_and_tickers
+    FAILED tests.test_fetch_real_data::test_sources_has_dtb3
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-077 KILLED | 4 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-76-hn2y9pje
+    FAILED tests.test_fetch_real_data::test_dtb3_skip_rule
+    FAILED tests.test_fetch_real_data::test_dtb3_zero_rows
+    FAILED tests.test_fetch_real_data::test_main_bxm_and_tickers
+    FAILED tests.test_fetch_real_data::test_sources_has_dtb3
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-078 KILLED | 41 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-77-h7etucg6
+    FAILED tests.test_fetch_real_data::test_calls_query_unchanged
+    FAILED tests.test_fetch_real_data::test_chunk_count_mismatch[2]
+    FAILED tests.test_fetch_real_data::test_chunk_count_mismatch[4]
+    FAILED tests.test_fetch_real_data::test_dtb3_abc
+    FAILED tests.test_fetch_real_data::test_dtb3_header[-dtb3: header ]
+    FAILED tests.test_fetch_real_data::test_dtb3_header[DATE,DTB3\n2026-11-25,4.16\n-dtb3: header DATE,DTB3]
+    FAILED tests.test_fetch_real_data::test_dtb3_header[DATE,VALUE\n2026-11-25,4.16\n-dtb3: header DATE,VALUE]
+    FAILED tests.test_fetch_real_data::test_dtb3_header[observation_date,DTB3,x\n2026-11-25,4.16\n-dtb3: header observation_date,DTB3,x]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[-inf]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[NaN]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[inf]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[nan]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n11/25/2026,4.16\n-dtb3: date 11/25/2026]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-24,4.15\n-dtb3: 2026-11-24 not after 2026-11-25]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-24,\n-dtb3: 2026-11-24 not after 2026-11-25]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-25,4.16\n-dtb3: 2026-11-25 not after 2026-11-25]
+    FAILED tests.test_fetch_real_data::test_dtb3_skip_rule
+    FAILED tests.test_fetch_real_data::test_dtb3_zero_rows
+    FAILED tests.test_fetch_real_data::test_main_bxm_and_tickers
+    FAILED tests.test_fetch_real_data::test_puts_own_exists_check
+    FAILED tests.test_fetch_real_data::test_puts_paged_with_count
+    FAILED tests.test_fetch_real_data::test_puts_rowlimit_fails
+    FAILED tests.test_fetch_real_data::test_puts_rows_absent
+    FAILED tests.test_fetch_real_data::test_rerun_after_zero_retries
+    FAILED tests.test_fetch_real_data::test_sources_has_dtb3
+    FAILED tests.test_fetch_real_data::test_verify_alias_keys
+    FAILED tests.test_fetch_real_data::test_verify_bad_spec
+    FAILED tests.test_fetch_real_data::test_verify_bounds_and_edges
+    FAILED tests.test_fetch_real_data::test_verify_call_dmin
+    FAILED tests.test_fetch_real_data::test_verify_delta_not_number
+    FAILED tests.test_fetch_real_data::test_verify_no_rows
+    FAILED tests.test_fetch_real_data::test_verify_pass
+    FAILED tests.test_fetch_real_data::test_verify_put_dmax
+    FAILED tests.test_fetch_real_data::test_verify_request_failed
+    FAILED tests.test_fetch_real_data::test_verify_runs_first
+    FAILED tests.test_fetch_real_data::test_verify_selectors
+    FAILED tests.test_fetch_real_data::test_verify_show_tables_fails
+    FAILED tests.test_fetch_real_data::test_verify_two_pairs_one_fails
+    FAILED tests.test_fetch_real_data::test_verify_values
+    FAILED tests.test_fetch_real_data::test_zero_puts_calls_zero
+    FAILED tests.test_fetch_real_data::test_zero_puts_with_calls_fails
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-079 KILLED | 20 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-78-ci4tm3dy
+    FAILED tests.test_fetch_real_data::test_calls_query_unchanged
+    FAILED tests.test_fetch_real_data::test_dtb3_abc
+    FAILED tests.test_fetch_real_data::test_dtb3_header[-dtb3: header ]
+    FAILED tests.test_fetch_real_data::test_dtb3_header[DATE,DTB3\n2026-11-25,4.16\n-dtb3: header DATE,DTB3]
+    FAILED tests.test_fetch_real_data::test_dtb3_header[DATE,VALUE\n2026-11-25,4.16\n-dtb3: header DATE,VALUE]
+    FAILED tests.test_fetch_real_data::test_dtb3_header[observation_date,DTB3,x\n2026-11-25,4.16\n-dtb3: header observation_date,DTB3,x]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[-inf]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[NaN]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[inf]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[nan]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n11/25/2026,4.16\n-dtb3: date 11/25/2026]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-24,4.15\n-dtb3: 2026-11-24 not after 2026-11-25]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-24,\n-dtb3: 2026-11-24 not after 2026-11-25]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-25,4.16\n-dtb3: 2026-11-25 not after 2026-11-25]
+    FAILED tests.test_fetch_real_data::test_dtb3_skip_rule
+    FAILED tests.test_fetch_real_data::test_dtb3_zero_rows
+    FAILED tests.test_fetch_real_data::test_main_bxm_and_tickers
+    FAILED tests.test_fetch_real_data::test_puts_own_exists_check
+    FAILED tests.test_fetch_real_data::test_puts_paged_with_count
+    FAILED tests.test_fetch_real_data::test_sources_has_dtb3
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-080 KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-79-50qi2gk0
+    FAILED tests.test_fetch_real_data::test_main_bxm_and_tickers
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-081 KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-80-7kdz4w1u
+    FAILED tests.test_fetch_real_data::test_main_bxm_and_tickers
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-082 KILLED | 27 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-81-a43y84vl
+    FAILED tests.test_fetch_real_data::test_calls_query_unchanged
+    FAILED tests.test_fetch_real_data::test_chunk_count_mismatch[2]
+    FAILED tests.test_fetch_real_data::test_chunk_count_mismatch[4]
+    FAILED tests.test_fetch_real_data::test_dtb3_abc
+    FAILED tests.test_fetch_real_data::test_dtb3_header[-dtb3: header ]
+    FAILED tests.test_fetch_real_data::test_dtb3_header[DATE,DTB3\n2026-11-25,4.16\n-dtb3: header DATE,DTB3]
+    FAILED tests.test_fetch_real_data::test_dtb3_header[DATE,VALUE\n2026-11-25,4.16\n-dtb3: header DATE,VALUE]
+    FAILED tests.test_fetch_real_data::test_dtb3_header[observation_date,DTB3,x\n2026-11-25,4.16\n-dtb3: header observation_date,DTB3,x]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[-inf]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[NaN]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[inf]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[nan]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n11/25/2026,4.16\n-dtb3: date 11/25/2026]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-24,4.15\n-dtb3: 2026-11-24 not after 2026-11-25]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-24,\n-dtb3: 2026-11-24 not after 2026-11-25]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-25,4.16\n-dtb3: 2026-11-25 not after 2026-11-25]
+    FAILED tests.test_fetch_real_data::test_dtb3_skip_rule
+    FAILED tests.test_fetch_real_data::test_dtb3_zero_rows
+    FAILED tests.test_fetch_real_data::test_main_bxm_and_tickers
+    FAILED tests.test_fetch_real_data::test_puts_own_exists_check
+    FAILED tests.test_fetch_real_data::test_puts_paged_with_count
+    FAILED tests.test_fetch_real_data::test_puts_rowlimit_fails
+    FAILED tests.test_fetch_real_data::test_puts_rows_absent
+    FAILED tests.test_fetch_real_data::test_rerun_after_zero_retries
+    FAILED tests.test_fetch_real_data::test_sources_has_dtb3
+    FAILED tests.test_fetch_real_data::test_zero_puts_calls_zero
+    FAILED tests.test_fetch_real_data::test_zero_puts_with_calls_fails
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-083 KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-82-kuar7mka
+    FAILED tests.test_fetch_real_data::test_main_bxm_and_tickers
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-084 KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-83-e8zydm6m
+    FAILED tests.test_fetch_real_data::test_main_bxm_and_tickers
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-085 KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-84-wlt5to7y
+    FAILED tests.test_fetch_real_data::test_main_bxm_and_tickers
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-086 KILLED | 2 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-85-vrj1_78r
+    FAILED tests.test_fetch_real_data::test_calls_query_unchanged
+    FAILED tests.test_fetch_real_data::test_zero_puts_with_calls_fails
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+fr2-087 KILLED | 27 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-86-seoj1svd
+    FAILED tests.test_fetch_real_data::test_calls_query_unchanged
+    FAILED tests.test_fetch_real_data::test_chunk_count_mismatch[2]
+    FAILED tests.test_fetch_real_data::test_chunk_count_mismatch[4]
+    FAILED tests.test_fetch_real_data::test_dtb3_abc
+    FAILED tests.test_fetch_real_data::test_dtb3_header[-dtb3: header ]
+    FAILED tests.test_fetch_real_data::test_dtb3_header[DATE,DTB3\n2026-11-25,4.16\n-dtb3: header DATE,DTB3]
+    FAILED tests.test_fetch_real_data::test_dtb3_header[DATE,VALUE\n2026-11-25,4.16\n-dtb3: header DATE,VALUE]
+    FAILED tests.test_fetch_real_data::test_dtb3_header[observation_date,DTB3,x\n2026-11-25,4.16\n-dtb3: header observation_date,DTB3,x]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[-inf]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[NaN]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[inf]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[nan]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n11/25/2026,4.16\n-dtb3: date 11/25/2026]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-24,4.15\n-dtb3: 2026-11-24 not after 2026-11-25]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-24,\n-dtb3: 2026-11-24 not after 2026-11-25]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-25,4.16\n-dtb3: 2026-11-25 not after 2026-11-25]
+    FAILED tests.test_fetch_real_data::test_dtb3_skip_rule
+    FAILED tests.test_fetch_real_data::test_dtb3_zero_rows
+    FAILED tests.test_fetch_real_data::test_main_bxm_and_tickers
+    FAILED tests.test_fetch_real_data::test_puts_own_exists_check
+    FAILED tests.test_fetch_real_data::test_puts_paged_with_count
+    FAILED tests.test_fetch_real_data::test_puts_rowlimit_fails
+    FAILED tests.test_fetch_real_data::test_puts_rows_absent
+    FAILED tests.test_fetch_real_data::test_rerun_after_zero_retries
+    FAILED tests.test_fetch_real_data::test_sources_has_dtb3
+    FAILED tests.test_fetch_real_data::test_zero_puts_calls_zero
+    FAILED tests.test_fetch_real_data::test_zero_puts_with_calls_fails
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+m-strict-echo KILLED | 4 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-87-jysnk2_j
+    FAILED tests.test_fetch_real_data::test_echo_normalisation
+    FAILED tests.test_fetch_real_data::test_strict_echo_show_tables
+    FAILED tests.test_fetch_real_data::test_strict_rows_absent_is_empty
+    FAILED tests.test_fetch_real_data::test_verify_show_tables_fails
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+m-strict-status KILLED | 3 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-88-plrcm0ws
+    FAILED tests.test_fetch_real_data::test_puts_rowlimit_fails
+    FAILED tests.test_fetch_real_data::test_strict_rows_absent_is_empty
+    FAILED tests.test_fetch_real_data::test_strict_status_rowlimit
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+m-strict-rows KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-89-ehuj0x5r
+    FAILED tests.test_fetch_real_data::test_strict_echo_show_tables
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+m-norm-all-semicolons KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-90-xn7t3j8m
+    FAILED tests.test_fetch_real_data::test_echo_normalisation
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+m-strict-default-true KILLED | 3 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-91-ixybt83u
+    FAILED tests.test_fetch_real_data::test_deadline_retry_unchanged
+    FAILED tests.test_fetch_real_data::test_strict_echo_show_tables
+    FAILED tests.test_fetch_real_data::test_strict_status_rowlimit
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+m-strict-ignored KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-92-jl96yl06
+    FAILED tests.test_fetch_real_data::test_puts_rowlimit_fails
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+m-verify-keys-subset KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-93-6aq0a6f4
+    FAILED tests.test_fetch_real_data::test_verify_alias_keys
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+m-verify-values-subset KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-94-ui4llb9w
+    FAILED tests.test_fetch_real_data::test_verify_values
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+m-call-dmin KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-95-xv_2h6bk
+    FAILED tests.test_fetch_real_data::test_verify_call_dmin
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+m-call-dmax KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-96-7ym9bqpe
+    FAILED tests.test_fetch_real_data::test_verify_bounds_and_edges
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+m-put-dmax-lt KILLED | 2 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-97-afnl81i9
+    FAILED tests.test_fetch_real_data::test_verify_put_dmax
+    FAILED tests.test_fetch_real_data::test_verify_two_pairs_one_fails
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+m-put-dmin KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-98-ybhnltp3
+    FAILED tests.test_fetch_real_data::test_verify_bounds_and_edges
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+m-verify-nan-ok KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-99-ap8ksl3l
+    FAILED tests.test_fetch_real_data::test_verify_delta_not_number
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+m-verify-after-schemas KILLED | 5 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-100-0i3663yv
+    FAILED tests.test_fetch_real_data::test_verify_bad_spec
+    FAILED tests.test_fetch_real_data::test_verify_pass
+    FAILED tests.test_fetch_real_data::test_verify_request_failed
+    FAILED tests.test_fetch_real_data::test_verify_runs_first
+    FAILED tests.test_fetch_real_data::test_verify_selectors
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+m-yearly-last-date KILLED | 2 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-101-47jro2u5
+    FAILED tests.test_fetch_real_data::test_real_bac_yearly_selector
+    FAILED tests.test_fetch_real_data::test_verify_selectors
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+m-puts-behind-return KILLED | 9 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-102-yn00uffz
+    FAILED tests.test_fetch_real_data::test_chunk_count_mismatch[2]
+    FAILED tests.test_fetch_real_data::test_chunk_count_mismatch[4]
+    FAILED tests.test_fetch_real_data::test_puts_own_exists_check
+    FAILED tests.test_fetch_real_data::test_puts_paged_with_count
+    FAILED tests.test_fetch_real_data::test_puts_rowlimit_fails
+    FAILED tests.test_fetch_real_data::test_puts_rows_absent
+    FAILED tests.test_fetch_real_data::test_rerun_after_zero_retries
+    FAILED tests.test_fetch_real_data::test_zero_puts_calls_zero
+    FAILED tests.test_fetch_real_data::test_zero_puts_with_calls_fails
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+m-zero-row-writes-file KILLED | 4 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-103-hxwd5085
+    FAILED tests.test_fetch_real_data::test_puts_rows_absent
+    FAILED tests.test_fetch_real_data::test_rerun_after_zero_retries
+    FAILED tests.test_fetch_real_data::test_zero_puts_calls_zero
+    FAILED tests.test_fetch_real_data::test_zero_puts_with_calls_fails
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+m-count-check-removed KILLED | 3 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-104-5vusq2q0
+    FAILED tests.test_fetch_real_data::test_chunk_count_mismatch[2]
+    FAILED tests.test_fetch_real_data::test_chunk_count_mismatch[4]
+    FAILED tests.test_fetch_real_data::test_puts_rows_absent
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+m-calls-query-put KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-105-bzwibmzc
+    FAILED tests.test_fetch_real_data::test_calls_query_unchanged
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+m-dtb3-header-loose KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-106-bodwu9vb
+    FAILED tests.test_fetch_real_data::test_dtb3_header[DATE,DTB3\n2026-11-25,4.16\n-dtb3: header DATE,DTB3]
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+m-dtb3-dot-zero KILLED | 2 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-107-v6c9fs1e
+    FAILED tests.test_fetch_real_data::test_dtb3_skip_rule
+    FAILED tests.test_fetch_real_data::test_dtb3_zero_rows
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+m-dtb3-finite KILLED | 4 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-108-gclosgbd
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[-inf]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[NaN]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[inf]
+    FAILED tests.test_fetch_real_data::test_dtb3_nan_inf[nan]
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+m-dtb3-order KILLED | 3 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-109-vfm99sgs
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-24,4.15\n-dtb3: 2026-11-24 not after 2026-11-25]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-24,\n-dtb3: 2026-11-24 not after 2026-11-25]
+    FAILED tests.test_fetch_real_data::test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-25,4.16\n-dtb3: 2026-11-25 not after 2026-11-25]
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+m-dtb3-zero-ok KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-110-xgzlx2oj
+    FAILED tests.test_fetch_real_data::test_dtb3_zero_rows
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+m-unexp-substring KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-111-nbyotlab
+    FAILED tests.test_fetch_real_data::test_verify_request_failed
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+m-unexp-startswith KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-112-oj5tj54y
+    FAILED tests.test_fetch_real_data::test_verify_request_failed
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+m-unexp-catch-runtime KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-113-wkflt5m0
+    FAILED tests.test_fetch_real_data::test_verify_request_failed
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+m-unexp-raise-plain KILLED | 5 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-114-dn4yu1td
+    FAILED tests.test_fetch_real_data::test_echo_normalisation
+    FAILED tests.test_fetch_real_data::test_strict_echo_show_tables
+    FAILED tests.test_fetch_real_data::test_strict_rows_absent_is_empty
+    FAILED tests.test_fetch_real_data::test_strict_status_rowlimit
+    FAILED tests.test_fetch_real_data::test_verify_show_tables_fails
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+m-rows-falsy-empty KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-115-q16lpe4n
+    FAILED tests.test_fetch_real_data::test_strict_echo_show_tables
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+m-count-rows-check-off KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-116-slkj8uor
+    FAILED tests.test_fetch_real_data::test_puts_rows_absent
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+m-spec-catch-off KILLED | 1 failed of 48 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-fr/tmptebd6rav/pyc-117-4uyp0k2g
+    FAILED tests.test_fetch_real_data::test_verify_bad_spec
+RESTORED scripts/fetch_real_data.py sha256 18199320e46c
+ROWS 118
+```
+
+Mutant base: 48 ids at 065bca3ed7d9
+Mutant rows: 118
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| sql/or@+9.1:swap | fr2-001 | `"deadline exceeded" not in str(d.get("query_execution_message")) or...` -> `"deadline exceeded" not in str(d.get("query_execution_message")) an...` | KILLED | 9 ids, first test_calls_query_unchanged, test_deadline_retry_unchanged |
+| sql/opnd@+9.1:drop | fr2-002 | `"deadline exceeded" not in str(d.get("query_execution_message")) or...` -> `i == tries - 1` | KILLED | 9 ids, first test_calls_query_unchanged, test_deadline_retry_unchanged |
+| sql/cmp@+9.1:in | fr2-003 | `"deadline exceeded" not in str(d.get("query_execution_message"))` -> `"deadline exceeded" in str(d.get("query_execution_message"))` | KILLED | 9 ids, first test_calls_query_unchanged, test_deadline_retry_unchanged |
+| sql/call@+9.1:drop | fr2-004 | `str(d.get("query_execution_message"))` -> `d.get("query_execution_message")` | KILLED | 1 ids, first test_echo_normalisation |
+| sql/opnd@+9.2:drop | fr2-005 | `"deadline exceeded" not in str(d.get("query_execution_message")) or...` -> `"deadline exceeded" not in str(d.get("query_execution_message"))` | KILLED | 1 ids, first test_deadline_retry_unchanged |
+| sql/cmp@+9.2:ne | fr2-006 | `i == tries - 1` -> `i != tries - 1` | KILLED | 1 ids, first test_deadline_retry_unchanged |
+| sql/cmp@+9.2:le | fr2-007 | `i == tries - 1` -> `i <= tries - 1` | KILLED | 1 ids, first test_deadline_retry_unchanged |
+| sql/cmp@+9.2:ge | fr2-008 | `i == tries - 1` -> `i >= tries - 1` | SURVIVED | none |
+| sql/test@+13.1:negate | fr2-009 | `strict` -> `not strict` | KILLED | 7 ids, first test_deadline_retry_unchanged, test_echo_normalisation |
+| sql/call@+14.1:drop | fr2-010 | `str(d.get("sql_query"))` -> `d.get("sql_query")` | KILLED | 1 ids, first test_echo_normalisation |
+| sql/cmp@+15.1:eq | fr2-011 | `st != "Success"` -> `st == "Success"` | KILLED | 27 ids, first test_calls_query_unchanged, test_chunk_count_mismatch[2] |
+| sql/cmp@+17.1:eq | fr2-012 | `_norm_sql(echo) != _norm_sql(q)` -> `_norm_sql(echo) == _norm_sql(q)` | KILLED | 25 ids, first test_calls_query_unchanged, test_chunk_count_mismatch[2] |
+| sql/cmp@+17.1:lt | fr2-013 | `_norm_sql(echo) != _norm_sql(q)` -> `_norm_sql(echo) < _norm_sql(q)` | KILLED | 4 ids, first test_echo_normalisation, test_strict_echo_show_tables |
+| sql/cmp@+17.1:gt | fr2-014 | `_norm_sql(echo) != _norm_sql(q)` -> `_norm_sql(echo) > _norm_sql(q)` | KILLED | 1 ids, first test_echo_normalisation |
+| sql/and@+21.1:swap | fr2-015 | `rows is not None and not (isinstance(rows, list) and all(isinstance...` -> `rows is not None or not (isinstance(rows, list) and all(isinstance(...` | KILLED | 23 ids, first test_calls_query_unchanged, test_chunk_count_mismatch[2] |
+| sql/opnd@+21.1:drop | fr2-016 | `rows is not None and not (isinstance(rows, list) and all(isinstance...` -> `not (isinstance(rows, list) and all(isinstance(r, dict) for r in ro...` | KILLED | 3 ids, first test_puts_rows_absent, test_strict_rows_absent_is_empty |
+| sql/cmp@+21.1:is | fr2-017 | `rows is not None` -> `rows is None` | KILLED | 4 ids, first test_puts_rows_absent, test_strict_echo_show_tables |
+| sql/opnd@+21.2:drop | fr2-018 | `rows is not None and not (isinstance(rows, list) and all(isinstance...` -> `rows is not None` | KILLED | 22 ids, first test_calls_query_unchanged, test_chunk_count_mismatch[2] |
+| sql/not@+21.1:drop | fr2-019 | `not (isinstance(rows, list) and all(isinstance(r, dict) for r in ro...` -> `(isinstance(rows, list) and all(isinstance(r, dict) for r in rows))` | KILLED | 23 ids, first test_calls_query_unchanged, test_chunk_count_mismatch[2] |
+| sql/and@+21.2:swap | fr2-020 | `isinstance(rows, list) and all(isinstance(r, dict) for r in rows)` -> `isinstance(rows, list) or all(isinstance(r, dict) for r in rows)` | KILLED | 1 ids, first test_strict_echo_show_tables |
+| sql/opnd@+21.3:drop | fr2-021 | `isinstance(rows, list) and all(isinstance(r, dict) for r in rows)` -> `all(isinstance(r, dict) for r in rows)` | KILLED | 1 ids, first test_strict_echo_show_tables |
+| sql/opnd@+21.4:drop | fr2-022 | `isinstance(rows, list) and all(isinstance(r, dict) for r in rows)` -> `isinstance(rows, list)` | KILLED | 1 ids, first test_strict_echo_show_tables |
+| sql/cmp@+23.1:in | fr2-023 | `d.get("query_execution_status") not in ("Success", "RowLimit")` -> `d.get("query_execution_status") in ("Success", "RowLimit")` | KILLED | 26 ids, first test_calls_query_unchanged, test_chunk_count_mismatch[2] |
+| sql/or@+26.1:swap | fr2-024 | `d.get("rows", []) or []` -> `d.get("rows", []) and []` | KILLED | 25 ids, first test_calls_query_unchanged, test_chunk_count_mismatch[2] |
+| sql/opnd@+26.1:drop | fr2-025 | `d.get("rows", []) or []` -> `[]` | KILLED | 24 ids, first test_calls_query_unchanged, test_chunk_count_mismatch[2] |
+| sql/opnd@+26.2:drop | fr2-026 | `d.get("rows", []) or []` -> `d.get("rows", [])` | KILLED | 2 ids, first test_deadline_retry_unchanged, test_strict_rows_absent_is_empty |
+| verify_pair/call@+7.1:drop | fr2-027 | `str(e)` -> `e` | KILLED | 1 ids, first test_verify_show_tables_fails |
+| verify_pair/not@+11.1:drop | fr2-028 | `not rows` -> `rows` | KILLED | 12 ids, first test_verify_alias_keys, test_verify_bad_spec |
+| verify_pair/test@+13.1:negate | fr2-029 | `any(set(r) != VERIFY_KEYS for r in rows)` -> `not any(set(r) != VERIFY_KEYS for r in rows)` | KILLED | 11 ids, first test_verify_alias_keys, test_verify_bad_spec |
+| verify_pair/cmp@+13.1:eq | fr2-030 | `set(r) != VERIFY_KEYS` -> `set(r) == VERIFY_KEYS` | KILLED | 11 ids, first test_verify_alias_keys, test_verify_bad_spec |
+| verify_pair/cmp@+13.1:lt | fr2-031 | `set(r) != VERIFY_KEYS` -> `set(r) < VERIFY_KEYS` | KILLED | 1 ids, first test_verify_alias_keys |
+| verify_pair/cmp@+13.1:gt | fr2-032 | `set(r) != VERIFY_KEYS` -> `set(r) > VERIFY_KEYS` | KILLED | 1 ids, first test_verify_alias_keys |
+| verify_pair/cmp@+16.1:eq | fr2-033 | `set(g) != {"Call", PUT_VALUE}` -> `set(g) == {"Call", PUT_VALUE}` | KILLED | 10 ids, first test_verify_bad_spec, test_verify_bounds_and_edges |
+| verify_pair/cmp@+16.1:lt | fr2-034 | `set(g) != {"Call", PUT_VALUE}` -> `set(g) < {"Call", PUT_VALUE}` | KILLED | 1 ids, first test_verify_values |
+| verify_pair/cmp@+16.1:gt | fr2-035 | `set(g) != {"Call", PUT_VALUE}` -> `set(g) > {"Call", PUT_VALUE}` | KILLED | 1 ids, first test_verify_values |
+| verify_pair/call@+21.1:drop | fr2-036 | `float(g[cp]["dmin"])` -> `g[cp]["dmin"]` | KILLED | 9 ids, first test_verify_bad_spec, test_verify_bounds_and_edges |
+| verify_pair/call@+21.2:drop | fr2-037 | `float(g[cp]["dmax"])` -> `g[cp]["dmax"]` | KILLED | 9 ids, first test_verify_bad_spec, test_verify_bounds_and_edges |
+| verify_pair/and@+22.1:swap | fr2-038 | `math.isfinite(lo) and math.isfinite(hi)` -> `math.isfinite(lo) or math.isfinite(hi)` | KILLED | 1 ids, first test_verify_delta_not_number |
+| verify_pair/opnd@+22.1:drop | fr2-039 | `math.isfinite(lo) and math.isfinite(hi)` -> `math.isfinite(hi)` | KILLED | 1 ids, first test_verify_delta_not_number |
+| verify_pair/opnd@+22.2:drop | fr2-040 | `math.isfinite(lo) and math.isfinite(hi)` -> `math.isfinite(lo)` | KILLED | 1 ids, first test_verify_delta_not_number |
+| verify_pair/not@+25.1:drop | fr2-041 | `not ok` -> `ok` | KILLED | 9 ids, first test_verify_bad_spec, test_verify_bounds_and_edges |
+| verify_pair/cmp@+29.1:le | fr2-042 | `clo < 0` -> `clo <= 0` | KILLED | 1 ids, first test_verify_bounds_and_edges |
+| verify_pair/cmp@+29.1:ge | fr2-043 | `clo < 0` -> `clo >= 0` | KILLED | 8 ids, first test_verify_bad_spec, test_verify_bounds_and_edges |
+| verify_pair/cmp@+31.1:ge | fr2-044 | `chi > 1` -> `chi >= 1` | KILLED | 1 ids, first test_verify_bounds_and_edges |
+| verify_pair/cmp@+31.1:le | fr2-045 | `chi > 1` -> `chi <= 1` | KILLED | 7 ids, first test_verify_bad_spec, test_verify_bounds_and_edges |
+| verify_pair/cmp@+33.1:ge | fr2-046 | `phi > 0` -> `phi >= 0` | KILLED | 1 ids, first test_verify_bounds_and_edges |
+| verify_pair/cmp@+33.1:le | fr2-047 | `phi > 0` -> `phi <= 0` | KILLED | 7 ids, first test_verify_bad_spec, test_verify_bounds_and_edges |
+| verify_pair/cmp@+35.1:le | fr2-048 | `plo < -1` -> `plo <= -1` | KILLED | 1 ids, first test_verify_bounds_and_edges |
+| verify_pair/cmp@+35.1:ge | fr2-049 | `plo < -1` -> `plo >= -1` | KILLED | 6 ids, first test_verify_bad_spec, test_verify_bounds_and_edges |
+| fetch_puts/and@+4.1:swap | fr2-050 | `ppath.exists() and not force` -> `ppath.exists() or not force` | KILLED | 10 ids, first test_calls_query_unchanged, test_chunk_count_mismatch[2] |
+| fetch_puts/opnd@+4.1:drop | fr2-051 | `ppath.exists() and not force` -> `not force` | KILLED | 10 ids, first test_calls_query_unchanged, test_chunk_count_mismatch[2] |
+| fetch_puts/opnd@+4.2:drop | fr2-052 | `ppath.exists() and not force` -> `ppath.exists()` | KILLED | 1 ids, first test_puts_own_exists_check |
+| fetch_puts/not@+4.1:drop | fr2-053 | `not force` -> `force` | KILLED | 18 ids, first test_dtb3_abc, test_dtb3_header[-dtb3: header ] |
+| fetch_puts/cmp@+13.1:eq | fr2-054 | `len(cnt) != 1` -> `len(cnt) == 1` | KILLED | 9 ids, first test_calls_query_unchanged, test_chunk_count_mismatch[2] |
+| fetch_puts/cmp@+13.1:lt | fr2-055 | `len(cnt) != 1` -> `len(cnt) < 1` | KILLED | 1 ids, first test_puts_rows_absent |
+| fetch_puts/cmp@+13.1:gt | fr2-056 | `len(cnt) != 1` -> `len(cnt) > 1` | KILLED | 1 ids, first test_puts_rows_absent |
+| fetch_puts/call@+15.1:drop | fr2-057 | `int(cnt[0]["n"])` -> `cnt[0]["n"]` | KILLED | 7 ids, first test_calls_query_unchanged, test_puts_own_exists_check |
+| fetch_puts/cmp@+16.1:eq | fr2-058 | `n != len(part)` -> `n == len(part)` | KILLED | 9 ids, first test_calls_query_unchanged, test_chunk_count_mismatch[2] |
+| fetch_puts/cmp@+16.1:lt | fr2-059 | `n != len(part)` -> `n < len(part)` | KILLED | 2 ids, first test_chunk_count_mismatch[4], test_puts_rows_absent |
+| fetch_puts/cmp@+16.1:gt | fr2-060 | `n != len(part)` -> `n > len(part)` | KILLED | 1 ids, first test_chunk_count_mismatch[2] |
+| fetch_puts/test@+20.1:negate | fr2-061 | `rows` -> `not rows` | KILLED | 7 ids, first test_calls_query_unchanged, test_puts_own_exists_check |
+| fetch_puts/cmp@+24.1:ge | fr2-062 | `calls > 0` -> `calls >= 0` | KILLED | 2 ids, first test_puts_rows_absent, test_zero_puts_calls_zero |
+| fetch_puts/cmp@+24.1:le | fr2-063 | `calls > 0` -> `calls <= 0` | KILLED | 4 ids, first test_puts_rows_absent, test_rerun_after_zero_retries |
+| parse_dtb3/cmp@+4.1:eq | fr2-064 | `lines[0] != DTB3_HEADER` -> `lines[0] == DTB3_HEADER` | KILLED | 17 ids, first test_dtb3_abc, test_dtb3_header[-dtb3: header ] |
+| parse_dtb3/cmp@+4.1:lt | fr2-065 | `lines[0] != DTB3_HEADER` -> `lines[0] < DTB3_HEADER` | KILLED | 1 ids, first test_dtb3_header[observation_date,DTB3,x\n2026-11-25,4.16\n-dtb3: header observation_date,DTB3,x] |
+| parse_dtb3/cmp@+4.1:gt | fr2-066 | `lines[0] != DTB3_HEADER` -> `lines[0] > DTB3_HEADER` | KILLED | 3 ids, first test_dtb3_header[-dtb3: header ], test_dtb3_header[DATE,DTB3\n2026-11-25,4.16\n-dtb3: header DATE,DTB3] |
+| parse_dtb3/not@+8.1:drop | fr2-067 | `not ln` -> `ln` | KILLED | 13 ids, first test_dtb3_abc, test_dtb3_nan_inf[-inf] |
+| parse_dtb3/cmp@+11.1:eq | fr2-068 | `len(f) != 2` -> `len(f) == 2` | KILLED | 13 ids, first test_dtb3_abc, test_dtb3_nan_inf[-inf] |
+| parse_dtb3/cmp@+11.1:lt | fr2-069 | `len(f) != 2` -> `len(f) < 2` | KILLED | 1 ids, first test_dtb3_abc |
+| parse_dtb3/cmp@+11.1:gt | fr2-070 | `len(f) != 2` -> `len(f) > 2` | KILLED | 1 ids, first test_dtb3_abc |
+| parse_dtb3/not@+17.1:drop | fr2-071 | `not d > prev` -> `d > prev` | KILLED | 12 ids, first test_dtb3_abc, test_dtb3_nan_inf[-inf] |
+| parse_dtb3/cmp@+17.1:ge | fr2-072 | `d > prev` -> `d >= prev` | KILLED | 1 ids, first test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-25,4.16\n-dtb3: 2026-11-25 not after 2026-11-25] |
+| parse_dtb3/cmp@+17.1:le | fr2-073 | `d > prev` -> `d <= prev` | KILLED | 12 ids, first test_dtb3_abc, test_dtb3_nan_inf[-inf] |
+| parse_dtb3/cmp@+20.1:not-in | fr2-074 | `f[1] in ("", ".")` -> `f[1] not in ("", ".")` | KILLED | 9 ids, first test_dtb3_abc, test_dtb3_nan_inf[-inf] |
+| parse_dtb3/call@+24.1:drop | fr2-075 | `float(f[1])` -> `f[1]` | KILLED | 11 ids, first test_dtb3_abc, test_dtb3_nan_inf[-inf] |
+| parse_dtb3/not@+27.1:drop | fr2-076 | `not ok` -> `ok` | KILLED | 11 ids, first test_dtb3_abc, test_dtb3_nan_inf[-inf] |
+| parse_dtb3/not@+30.1:drop | fr2-077 | `not rows` -> `rows` | KILLED | 4 ids, first test_dtb3_skip_rule, test_dtb3_zero_rows |
+| run_fetch/test@+3.1:negate | fr2-078 | `a.verify_puts` -> `not a.verify_puts` | KILLED | 41 ids, first test_calls_query_unchanged, test_chunk_count_mismatch[2] |
+| run_fetch/not@+8.1:drop | fr2-079 | `not sch.exists()` -> `sch.exists()` | KILLED | 20 ids, first test_calls_query_unchanged, test_dtb3_abc |
+| run_fetch/or@+11.1:swap | fr2-080 | `not bxm.exists() or a.force` -> `not bxm.exists() and a.force` | KILLED | 1 ids, first test_main_bxm_and_tickers |
+| run_fetch/opnd@+11.1:drop | fr2-081 | `not bxm.exists() or a.force` -> `a.force` | KILLED | 1 ids, first test_main_bxm_and_tickers |
+| run_fetch/not@+11.1:drop | fr2-082 | `not bxm.exists()` -> `bxm.exists()` | KILLED | 27 ids, first test_calls_query_unchanged, test_chunk_count_mismatch[2] |
+| run_fetch/opnd@+11.2:drop | fr2-083 | `not bxm.exists() or a.force` -> `not bxm.exists()` | KILLED | 1 ids, first test_main_bxm_and_tickers |
+| run_fetch/call@+15.1:drop | fr2-084 | `t.strip()` -> `t` | KILLED | 1 ids, first test_main_bxm_and_tickers |
+| run_fetch/call@+15.2:drop | fr2-085 | `t.strip()` -> `t` | KILLED | 1 ids, first test_main_bxm_and_tickers |
+| run_fetch/test@+30.1:negate | fr2-086 | `if failed` -> `if not failed` | KILLED | 2 ids, first test_calls_query_unchanged, test_zero_puts_with_calls_fails |
+| run_fetch/test@+31.1:negate | fr2-087 | `failed` -> `not failed` | KILLED | 27 ids, first test_calls_query_unchanged, test_chunk_count_mismatch[2] |
+| m-strict-echo | m-strict-echo | `if _norm_sql(echo) != _norm_sql(q):` -> `if False:` | KILLED | 4 ids, first test_echo_normalisation, test_strict_echo_show_tables |
+| m-strict-status | m-strict-status | `if st != "Success":` -> `if st not in ("Success", "RowLimit"):` | KILLED | 3 ids, first test_puts_rowlimit_fails, test_strict_rows_absent_is_empty |
+| m-strict-rows | m-strict-rows | `if rows is not None and not (isinstance(rows, list) and all(isinsta...` -> `if False:` | KILLED | 1 ids, first test_strict_echo_show_tables |
+| m-norm-all-semicolons | m-norm-all-semicolons | `.removesuffix(";")` -> `.rstrip(";")` | KILLED | 1 ids, first test_echo_normalisation |
+| m-strict-default-true | m-strict-default-true | `def sql(db, q, tries=4, strict=False):` -> `def sql(db, q, tries=4, strict=True):` | KILLED | 3 ids, first test_deadline_retry_unchanged, test_strict_echo_show_tables |
+| m-strict-ignored | m-strict-ignored | `LIMIT {PAGE} OFFSET {off}", strict=strict)` -> `LIMIT {PAGE} OFFSET {off}")` | KILLED | 1 ids, first test_puts_rowlimit_fails |
+| m-verify-keys-subset | m-verify-keys-subset | `set(r) != VERIFY_KEYS` -> `not set(r) >= VERIFY_KEYS` | KILLED | 1 ids, first test_verify_alias_keys |
+| m-verify-values-subset | m-verify-values-subset | `set(g) != {"Call", PUT_VALUE}` -> `not set(g) >= {"Call", PUT_VALUE}` | KILLED | 1 ids, first test_verify_values |
+| m-call-dmin | m-call-dmin | `if clo < 0:` -> `if clo < -1:` | KILLED | 1 ids, first test_verify_call_dmin |
+| m-call-dmax | m-call-dmax | `if chi > 1:` -> `if chi > 2:` | KILLED | 1 ids, first test_verify_bounds_and_edges |
+| m-put-dmax-lt | m-put-dmax-lt | `if phi > 0:` -> `if phi > 1:` | KILLED | 2 ids, first test_verify_put_dmax, test_verify_two_pairs_one_fails |
+| m-put-dmin | m-put-dmin | `if plo < -1:` -> `if plo < -2:` | KILLED | 1 ids, first test_verify_bounds_and_edges |
+| m-verify-nan-ok | m-verify-nan-ok | `ok = math.isfinite(lo) and math.isfinite(hi)` -> `ok = True` | KILLED | 1 ids, first test_verify_delta_not_number |
+| m-verify-after-schemas | m-verify-after-schemas | `if a.verify_puts:\n        return verify_puts(a.verify_puts)\n    s...` -> `start = date.fromisoformat(a.start)\n    OUT.mkdir(parents=True, ex...` | KILLED | 5 ids, first test_verify_bad_spec, test_verify_pass |
+| m-yearly-last-date | m-yearly-last-date | `for d in reversed(ds)` -> `for d in ds` | KILLED | 2 ids, first test_real_bac_yearly_selector, test_verify_selectors |
+| m-puts-behind-return | m-puts-behind-return | `if not (opath.exists() and not force):` -> `if opath.exists() and not force:\n        return\n    if True:` | KILLED | 9 ids, first test_chunk_count_mismatch[2], test_chunk_count_mismatch[4] |
+| m-zero-row-writes-file | m-zero-row-writes-file | `if rows:\n        write(ppath, rows, gz=True)\n        return` -> `write(ppath, rows, gz=True)\n    if rows:\n        return` | KILLED | 4 ids, first test_puts_rows_absent, test_rerun_after_zero_retries |
+| m-count-check-removed | m-count-check-removed | `if n != len(part):` -> `if False:` | KILLED | 3 ids, first test_chunk_count_mismatch[2], test_chunk_count_mismatch[4] |
+| m-calls-query-put | m-calls-query-put | `AND call_put = 'Call' AND` -> `AND call_put = 'Put' AND` | KILLED | 1 ids, first test_calls_query_unchanged |
+| m-dtb3-header-loose | m-dtb3-header-loose | `if lines[0] != DTB3_HEADER:` -> `if not lines[0].endswith("DTB3"):` | KILLED | 1 ids, first test_dtb3_header[DATE,DTB3\n2026-11-25,4.16\n-dtb3: header DATE,DTB3] |
+| m-dtb3-dot-zero | m-dtb3-dot-zero | `if f[1] in ("", "."):` -> `if f[1] == ".":\n            f[1] = "0"\n        if f[1] == "":` | KILLED | 2 ids, first test_dtb3_skip_rule, test_dtb3_zero_rows |
+| m-dtb3-finite | m-dtb3-finite | `ok = math.isfinite(float(f[1]))` -> `ok = bool(float(f[1])) or True` | KILLED | 4 ids, first test_dtb3_nan_inf[-inf], test_dtb3_nan_inf[NaN] |
+| m-dtb3-order | m-dtb3-order | `if not d > prev:` -> `if False:` | KILLED | 3 ids, first test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-24,4.15\n-dtb3: 2026-11-24 not after 2026-11-25], test_dtb3_order[observation_date,DTB3\n2026-11-25,4.16\n2026-11-24,\n-dtb3: 2026-11-24 not after 2026-11-25] |
+| m-dtb3-zero-ok | m-dtb3-zero-ok | `if not rows:\n        raise ValueError("dtb3: 0 rows")` -> `(removed)` | KILLED | 1 ids, first test_dtb3_zero_rows |
+| m-unexp-substring | m-unexp-substring | `except UnexpectedResponse as e:\n        return False, [], str(e)\n...` -> `except Exception as e:\n        if UNEXPECTED in str(e):\n         ...` | KILLED | 1 ids, first test_verify_request_failed |
+| m-unexp-startswith | m-unexp-startswith | `except UnexpectedResponse as e:\n        return False, [], str(e)\n...` -> `except Exception as e:\n        if isinstance(e, RuntimeError) and ...` | KILLED | 1 ids, first test_verify_request_failed |
+| m-unexp-catch-runtime | m-unexp-catch-runtime | `except UnexpectedResponse as e:\n        return False, [], str(e)` -> `except RuntimeError as e:\n        return False, [], str(e)` | KILLED | 1 ids, first test_verify_request_failed |
+| m-unexp-raise-plain | m-unexp-raise-plain | `raise UnexpectedResponse(f"{UNEXPECTED}status {st}")\n        if _n...` -> `raise RuntimeError(f"{UNEXPECTED}status {st}")\n        if _norm_sq...` | KILLED | 5 ids, first test_echo_normalisation, test_strict_echo_show_tables |
+| m-rows-falsy-empty | m-rows-falsy-empty | `str(d.get("sql_query")), d.get("rows")` -> `str(d.get("sql_query")), d.get("rows") or []` | KILLED | 1 ids, first test_strict_echo_show_tables |
+| m-count-rows-check-off | m-count-rows-check-off | `if len(cnt) != 1:\n            raise UnexpectedResponse(f"{UNEXPECT...` -> `(removed)` | KILLED | 1 ids, first test_puts_rows_absent |
+| m-spec-catch-off | m-spec-catch-off | `try:\n            tk, ds = _verify_dates(spec)\n        except Valu...` -> `tk, ds = _verify_dates(spec)` | KILLED | 1 ids, first test_verify_bad_spec |
+
+Run 2 of 8, realtest rows part 1 (02:30:43-02:37:23 UTC, times from its output file): `scripts/mutants.py --ref 065bca3` with `--rows /tmp/scratchpad/i2-149-r2-a85qm4n9/gen/rows_rt_p1.json --paths tests/test_realtest.py --scratch /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p1`, runner exit 1. Run by the earlier round 2 agent (its output file /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p1.txt; its full command line, e.g. its `--timeout`, is not recorded there). Whole runner output:
+```
+SCRATCH created /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p1
+REF 065bca3 = 065bca3ed7d996948571f04ed530c7970a80f0e1
+FILE ccbot/realtest.py sha256 8399ccf4f5ab906c4dc66866a77ee6a956d41bc66090c7598e1ebe5e54ca7eda == 065bca3ed7d9:ccbot/realtest.py
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == 065bca3ed7d9:pyproject.toml
+FILE tests/conftest.py sha256 c33c7fbfa49902d88bf357fec2dcef67b575fe7072a957b6e8b0ec5d95ceaa63 == 065bca3ed7d9:tests/conftest.py
+FILE tests/test_realtest.py sha256 7a650fa5306b575e506f81df050ccab9f07bea44de0e667eb28ed8a270487085 == 065bca3ed7d9:tests/test_realtest.py
+CLEAN 0 lines
+SELECT tests/test_realtest.py
+ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p1/tmph5uzh5wi/pyc-base-1n0snxt8
+BASE exit 0 | 70 ids | 065bca3ed7d9 | 70 passed, 0 skipped
+rt2-088 ERROR (3 errors) | 26 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p1/tmph5uzh5wi/pyc-0-jlnj8egn
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-089 KILLED | 26 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p1/tmph5uzh5wi/pyc-1-9r0uq1tz
+    FAILED tests.test_realtest::test_bid_fills_cost_more_than_mid
+    FAILED tests.test_realtest::test_call_put_filter_collision
+    FAILED tests.test_realtest::test_drop_input[dividends]
+    FAILED tests.test_realtest::test_drop_input[earnings]
+    FAILED tests.test_realtest::test_drop_input[earnings_before_first]
+    FAILED tests.test_realtest::test_drop_input[earnings_interior_gap]
+    FAILED tests.test_realtest::test_drop_input[options]
+    FAILED tests.test_realtest::test_drop_input[options_call_put]
+    FAILED tests.test_realtest::test_drop_input[prices]
+    FAILED tests.test_realtest::test_drop_input[splits]
+    FAILED tests.test_realtest::test_drop_input[volhist]
+    FAILED tests.test_realtest::test_empty_earnings_file_warns_and_lead_is_null
+    FAILED tests.test_realtest::test_empty_options_file_no_check[gzip_of_nothing]
+    FAILED tests.test_realtest::test_empty_options_file_no_check[zero_bytes]
+    FAILED tests.test_realtest::test_nan_iv_rows_dropped_and_counted
+    FAILED tests.test_realtest::test_one_gap_warning_with_count_and_dates
+    FAILED tests.test_realtest::test_options_bid_ask_filter
+    FAILED tests.test_realtest::test_options_without_call_put
+    FAILED tests.test_realtest::test_real_counts_bac[d0.150_dte14-24_noE_hold_bid]
+    FAILED tests.test_realtest::test_real_counts_bac[d0.275_dte30-45_noE_hold_bid]
+    FAILED tests.test_realtest::test_real_counts_bac[d0.450_dte30-45_noE_hold_bid]
+    FAILED tests.test_realtest::test_real_interior_gap_mo
+    FAILED tests.test_realtest::test_real_min_years_filter
+    FAILED tests.test_realtest::test_real_options_calls_only
+    FAILED tests.test_realtest::test_run_end_to_end
+    FAILED tests.test_realtest::test_simulate_no_lookahead_and_accounting
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-090 ERROR (3 errors) | 24 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p1/tmph5uzh5wi/pyc-2-umz8yk43
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-091 KILLED | 24 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p1/tmph5uzh5wi/pyc-3-4cm325hd
+    FAILED tests.test_realtest::test_bid_fills_cost_more_than_mid
+    FAILED tests.test_realtest::test_call_put_filter_collision
+    FAILED tests.test_realtest::test_drop_input[dividends]
+    FAILED tests.test_realtest::test_drop_input[earnings]
+    FAILED tests.test_realtest::test_drop_input[earnings_before_first]
+    FAILED tests.test_realtest::test_drop_input[earnings_interior_gap]
+    FAILED tests.test_realtest::test_drop_input[options]
+    FAILED tests.test_realtest::test_drop_input[options_call_put]
+    FAILED tests.test_realtest::test_drop_input[prices]
+    FAILED tests.test_realtest::test_drop_input[splits]
+    FAILED tests.test_realtest::test_drop_input[volhist]
+    FAILED tests.test_realtest::test_empty_earnings_file_warns_and_lead_is_null
+    FAILED tests.test_realtest::test_nan_iv_rows_dropped_and_counted
+    FAILED tests.test_realtest::test_one_gap_warning_with_count_and_dates
+    FAILED tests.test_realtest::test_options_bid_ask_filter
+    FAILED tests.test_realtest::test_options_without_call_put
+    FAILED tests.test_realtest::test_real_counts_bac[d0.150_dte14-24_noE_hold_bid]
+    FAILED tests.test_realtest::test_real_counts_bac[d0.275_dte30-45_noE_hold_bid]
+    FAILED tests.test_realtest::test_real_counts_bac[d0.450_dte30-45_noE_hold_bid]
+    FAILED tests.test_realtest::test_real_interior_gap_mo
+    FAILED tests.test_realtest::test_real_min_years_filter
+    FAILED tests.test_realtest::test_real_options_calls_only
+    FAILED tests.test_realtest::test_run_end_to_end
+    FAILED tests.test_realtest::test_simulate_no_lookahead_and_accounting
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-092 SURVIVED | 0 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p1/tmph5uzh5wi/pyc-4-8w1gunqy
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-093 KILLED | 5 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p1/tmph5uzh5wi/pyc-5-pxeg2t3p
+    FAILED tests.test_realtest::test_call_put_filter_collision
+    FAILED tests.test_realtest::test_options_bid_ask_filter
+    FAILED tests.test_realtest::test_options_without_call_put
+    FAILED tests.test_realtest::test_real_options_calls_only
+    FAILED tests.test_realtest::test_simulate_no_lookahead_and_accounting
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-094 KILLED | 4 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p1/tmph5uzh5wi/pyc-6-__ww0z8t
+    FAILED tests.test_realtest::test_nan_iv_rows_dropped_and_counted
+    FAILED tests.test_realtest::test_real_counts_bac[d0.150_dte14-24_noE_hold_bid]
+    FAILED tests.test_realtest::test_real_counts_bac[d0.275_dte30-45_noE_hold_bid]
+    FAILED tests.test_realtest::test_real_counts_bac[d0.450_dte30-45_noE_hold_bid]
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-095 KILLED | 23 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p1/tmph5uzh5wi/pyc-7-6z8cj4kv
+    FAILED tests.test_realtest::test_bid_fills_cost_more_than_mid
+    FAILED tests.test_realtest::test_call_put_filter_collision
+    FAILED tests.test_realtest::test_drop_input[dividends]
+    FAILED tests.test_realtest::test_drop_input[earnings]
+    FAILED tests.test_realtest::test_drop_input[earnings_before_first]
+    FAILED tests.test_realtest::test_drop_input[earnings_interior_gap]
+    FAILED tests.test_realtest::test_drop_input[options]
+    FAILED tests.test_realtest::test_drop_input[options_call_put]
+    FAILED tests.test_realtest::test_drop_input[prices]
+    FAILED tests.test_realtest::test_drop_input[splits]
+    FAILED tests.test_realtest::test_drop_input[volhist]
+    FAILED tests.test_realtest::test_empty_earnings_file_warns_and_lead_is_null
+    FAILED tests.test_realtest::test_nan_iv_rows_dropped_and_counted
+    FAILED tests.test_realtest::test_one_gap_warning_with_count_and_dates
+    FAILED tests.test_realtest::test_options_bid_ask_filter
+    FAILED tests.test_realtest::test_options_without_call_put
+    FAILED tests.test_realtest::test_real_counts_bac[d0.150_dte14-24_noE_hold_bid]
+    FAILED tests.test_realtest::test_real_counts_bac[d0.275_dte30-45_noE_hold_bid]
+    FAILED tests.test_realtest::test_real_counts_bac[d0.450_dte30-45_noE_hold_bid]
+    FAILED tests.test_realtest::test_real_interior_gap_mo
+    FAILED tests.test_realtest::test_real_min_years_filter
+    FAILED tests.test_realtest::test_run_end_to_end
+    FAILED tests.test_realtest::test_simulate_no_lookahead_and_accounting
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-096 KILLED | 1 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p1/tmph5uzh5wi/pyc-8-zd2o_zgu
+    FAILED tests.test_realtest::test_nan_iv_rows_dropped_and_counted
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-097 KILLED | 4 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p1/tmph5uzh5wi/pyc-9-q3l3s0mz
+    FAILED tests.test_realtest::test_call_put_filter_collision
+    FAILED tests.test_realtest::test_nan_iv_rows_dropped_and_counted
+    FAILED tests.test_realtest::test_options_bid_ask_filter
+    FAILED tests.test_realtest::test_simulate_no_lookahead_and_accounting
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-098 KILLED | 1 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p1/tmph5uzh5wi/pyc-10-prjs0mxl
+    FAILED tests.test_realtest::test_options_bid_ask_filter
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-099 KILLED | 21 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p1/tmph5uzh5wi/pyc-11-46buv310
+    FAILED tests.test_realtest::test_bid_fills_cost_more_than_mid
+    FAILED tests.test_realtest::test_drop_input[dividends]
+    FAILED tests.test_realtest::test_drop_input[earnings]
+    FAILED tests.test_realtest::test_drop_input[earnings_before_first]
+    FAILED tests.test_realtest::test_drop_input[earnings_interior_gap]
+    FAILED tests.test_realtest::test_drop_input[options]
+    FAILED tests.test_realtest::test_drop_input[options_call_put]
+    FAILED tests.test_realtest::test_drop_input[prices]
+    FAILED tests.test_realtest::test_drop_input[splits]
+    FAILED tests.test_realtest::test_drop_input[volhist]
+    FAILED tests.test_realtest::test_empty_earnings_file_warns_and_lead_is_null
+    FAILED tests.test_realtest::test_one_gap_warning_with_count_and_dates
+    FAILED tests.test_realtest::test_options_bid_ask_filter
+    FAILED tests.test_realtest::test_options_without_call_put
+    FAILED tests.test_realtest::test_real_counts_bac[d0.150_dte14-24_noE_hold_bid]
+    FAILED tests.test_realtest::test_real_counts_bac[d0.275_dte30-45_noE_hold_bid]
+    FAILED tests.test_realtest::test_real_counts_bac[d0.450_dte30-45_noE_hold_bid]
+    FAILED tests.test_realtest::test_real_interior_gap_mo
+    FAILED tests.test_realtest::test_real_min_years_filter
+    FAILED tests.test_realtest::test_run_end_to_end
+    FAILED tests.test_realtest::test_simulate_no_lookahead_and_accounting
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+ROWS 12
+```
+
+Mutant base: 70 ids at 065bca3ed7d9
+Mutant rows: 12
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| load_ticker/cmp@+52.1:is-not | rt2-088 | `oc is None` -> `oc is not None` | ERROR (3 errors) | 26 failed of 70 ids (the runner lists no ids for an ERROR row) |
+| load_ticker/not@+55.1:drop | rt2-089 | `not oc.empty` -> `oc.empty` | KILLED | 26 ids, first test_bid_fills_cost_more_than_mid, test_call_put_filter_collision |
+| load_ticker/cmp@+56.1:in | rt2-090 | `"call_put" not in oc.columns` -> `"call_put" in oc.columns` | ERROR (3 errors) | 24 failed of 70 ids (the runner lists no ids for an ERROR row) |
+| load_ticker/cmp@+58.1:ne | rt2-091 | `oc["call_put"] == "Call"` -> `oc["call_put"] != "Call"` | KILLED | 24 ids, first test_bid_fills_cost_more_than_mid, test_call_put_filter_collision |
+| load_ticker/call@+59.1:drop | rt2-092 | `int((~calls).sum())` -> `(~calls).sum()` | SURVIVED | none |
+| load_ticker/test@+60.1:negate | rt2-093 | `n_other` -> `not n_other` | KILLED | 5 ids, first test_call_put_filter_collision, test_options_bid_ask_filter |
+| load_ticker/cmp@+72.1:ge | rt2-094 | `oc.iv > 0` -> `oc.iv >= 0` | KILLED | 4 ids, first test_nan_iv_rows_dropped_and_counted, test_real_counts_bac[d0.150_dte14-24_noE_hold_bid] |
+| load_ticker/cmp@+72.1:le | rt2-095 | `oc.iv > 0` -> `oc.iv <= 0` | KILLED | 23 ids, first test_bid_fills_cost_more_than_mid, test_call_put_filter_collision |
+| load_ticker/call@+73.1:drop | rt2-096 | `int((~good).sum())` -> `(~good).sum()` | KILLED | 1 ids, first test_nan_iv_rows_dropped_and_counted |
+| load_ticker/test@+74.1:negate | rt2-097 | `dropped` -> `not dropped` | KILLED | 4 ids, first test_call_put_filter_collision, test_nan_iv_rows_dropped_and_counted |
+| load_ticker/cmp@+77.1:ge | rt2-098 | `oc.ask > 0` -> `oc.ask >= 0` | KILLED | 1 ids, first test_options_bid_ask_filter |
+| load_ticker/cmp@+77.1:le | rt2-099 | `oc.ask > 0` -> `oc.ask <= 0` | KILLED | 21 ids, first test_bid_fills_cost_more_than_mid, test_drop_input[dividends] |
+
+Run 3 of 8, realtest rows part 2 (02:37:29-02:44:17 UTC, times from its output file): `scripts/mutants.py --ref 065bca3` with `--rows /tmp/scratchpad/i2-149-r2-a85qm4n9/gen/rows_rt_p2.json --paths tests/test_realtest.py --scratch /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p2`, runner exit 0. Run by the earlier round 2 agent (its output file /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p2.txt; its full command line, e.g. its `--timeout`, is not recorded there). Whole runner output:
+```
+SCRATCH created /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p2
+REF 065bca3 = 065bca3ed7d996948571f04ed530c7970a80f0e1
+FILE ccbot/realtest.py sha256 8399ccf4f5ab906c4dc66866a77ee6a956d41bc66090c7598e1ebe5e54ca7eda == 065bca3ed7d9:ccbot/realtest.py
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == 065bca3ed7d9:pyproject.toml
+FILE tests/conftest.py sha256 c33c7fbfa49902d88bf357fec2dcef67b575fe7072a957b6e8b0ec5d95ceaa63 == 065bca3ed7d9:tests/conftest.py
+FILE tests/test_realtest.py sha256 7a650fa5306b575e506f81df050ccab9f07bea44de0e667eb28ed8a270487085 == 065bca3ed7d9:tests/test_realtest.py
+CLEAN 0 lines
+SELECT tests/test_realtest.py
+ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p2/tmpwepd1kbf/pyc-base-4jjkt87r
+BASE exit 0 | 70 ids | 065bca3ed7d9 | 70 passed, 0 skipped
+rt2-100 KILLED | 1 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p2/tmpwepd1kbf/pyc-0-pfngusvc
+    FAILED tests.test_realtest::test_options_bid_ask_filter
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-101 KILLED | 21 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p2/tmpwepd1kbf/pyc-1-vp2j_y48
+    FAILED tests.test_realtest::test_bid_fills_cost_more_than_mid
+    FAILED tests.test_realtest::test_drop_input[dividends]
+    FAILED tests.test_realtest::test_drop_input[earnings]
+    FAILED tests.test_realtest::test_drop_input[earnings_before_first]
+    FAILED tests.test_realtest::test_drop_input[earnings_interior_gap]
+    FAILED tests.test_realtest::test_drop_input[options]
+    FAILED tests.test_realtest::test_drop_input[options_call_put]
+    FAILED tests.test_realtest::test_drop_input[prices]
+    FAILED tests.test_realtest::test_drop_input[splits]
+    FAILED tests.test_realtest::test_drop_input[volhist]
+    FAILED tests.test_realtest::test_empty_earnings_file_warns_and_lead_is_null
+    FAILED tests.test_realtest::test_one_gap_warning_with_count_and_dates
+    FAILED tests.test_realtest::test_options_bid_ask_filter
+    FAILED tests.test_realtest::test_options_without_call_put
+    FAILED tests.test_realtest::test_real_counts_bac[d0.150_dte14-24_noE_hold_bid]
+    FAILED tests.test_realtest::test_real_counts_bac[d0.275_dte30-45_noE_hold_bid]
+    FAILED tests.test_realtest::test_real_counts_bac[d0.450_dte30-45_noE_hold_bid]
+    FAILED tests.test_realtest::test_real_interior_gap_mo
+    FAILED tests.test_realtest::test_real_min_years_filter
+    FAILED tests.test_realtest::test_run_end_to_end
+    FAILED tests.test_realtest::test_simulate_no_lookahead_and_accounting
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-102 KILLED | 2 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p2/tmpwepd1kbf/pyc-2-7g_haiew
+    FAILED tests.test_realtest::test_options_bid_ask_filter
+    FAILED tests.test_realtest::test_real_counts_bac[d0.150_dte14-24_noE_hold_bid]
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-103 KILLED | 21 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p2/tmpwepd1kbf/pyc-3-1plowhzz
+    FAILED tests.test_realtest::test_bid_fills_cost_more_than_mid
+    FAILED tests.test_realtest::test_drop_input[dividends]
+    FAILED tests.test_realtest::test_drop_input[earnings]
+    FAILED tests.test_realtest::test_drop_input[earnings_before_first]
+    FAILED tests.test_realtest::test_drop_input[earnings_interior_gap]
+    FAILED tests.test_realtest::test_drop_input[options]
+    FAILED tests.test_realtest::test_drop_input[options_call_put]
+    FAILED tests.test_realtest::test_drop_input[prices]
+    FAILED tests.test_realtest::test_drop_input[splits]
+    FAILED tests.test_realtest::test_drop_input[volhist]
+    FAILED tests.test_realtest::test_empty_earnings_file_warns_and_lead_is_null
+    FAILED tests.test_realtest::test_one_gap_warning_with_count_and_dates
+    FAILED tests.test_realtest::test_options_bid_ask_filter
+    FAILED tests.test_realtest::test_options_without_call_put
+    FAILED tests.test_realtest::test_real_counts_bac[d0.150_dte14-24_noE_hold_bid]
+    FAILED tests.test_realtest::test_real_counts_bac[d0.275_dte30-45_noE_hold_bid]
+    FAILED tests.test_realtest::test_real_counts_bac[d0.450_dte30-45_noE_hold_bid]
+    FAILED tests.test_realtest::test_real_interior_gap_mo
+    FAILED tests.test_realtest::test_real_min_years_filter
+    FAILED tests.test_realtest::test_run_end_to_end
+    FAILED tests.test_realtest::test_simulate_no_lookahead_and_accounting
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-104 KILLED | 12 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p2/tmpwepd1kbf/pyc-4-hj0kgs37
+    FAILED tests.test_realtest::test_drop_input[puts]
+    FAILED tests.test_realtest::test_drop_input[puts_call_put]
+    FAILED tests.test_realtest::test_drop_input[puts_empty]
+    FAILED tests.test_realtest::test_load_puts_absent
+    FAILED tests.test_realtest::test_load_puts_bad_values
+    FAILED tests.test_realtest::test_load_puts_empty[gzip_of_nothing]
+    FAILED tests.test_realtest::test_load_puts_empty[header_only]
+    FAILED tests.test_realtest::test_load_puts_empty[zero_bytes]
+    FAILED tests.test_realtest::test_load_puts_positive_delta
+    FAILED tests.test_realtest::test_put_feasibility_cli_counts
+    FAILED tests.test_realtest::test_put_feasibility_cli_writes_nothing
+    FAILED tests.test_realtest::test_put_feasibility_worked_example
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-105 KILLED | 9 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p2/tmpwepd1kbf/pyc-5-0zky3543
+    FAILED tests.test_realtest::test_drop_input[puts_call_put]
+    FAILED tests.test_realtest::test_drop_input[puts_empty]
+    FAILED tests.test_realtest::test_load_puts_bad_values
+    FAILED tests.test_realtest::test_load_puts_empty[gzip_of_nothing]
+    FAILED tests.test_realtest::test_load_puts_empty[header_only]
+    FAILED tests.test_realtest::test_load_puts_empty[zero_bytes]
+    FAILED tests.test_realtest::test_load_puts_positive_delta
+    FAILED tests.test_realtest::test_put_feasibility_cli_counts
+    FAILED tests.test_realtest::test_put_feasibility_worked_example
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-106 KILLED | 5 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p2/tmpwepd1kbf/pyc-6-jy8185y2
+    FAILED tests.test_realtest::test_drop_input[puts_call_put]
+    FAILED tests.test_realtest::test_load_puts_bad_values
+    FAILED tests.test_realtest::test_load_puts_positive_delta
+    FAILED tests.test_realtest::test_put_feasibility_cli_counts
+    FAILED tests.test_realtest::test_put_feasibility_worked_example
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-107 KILLED | 5 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p2/tmpwepd1kbf/pyc-7-hvxajdya
+    FAILED tests.test_realtest::test_drop_input[puts_call_put]
+    FAILED tests.test_realtest::test_load_puts_bad_values
+    FAILED tests.test_realtest::test_load_puts_positive_delta
+    FAILED tests.test_realtest::test_put_feasibility_cli_counts
+    FAILED tests.test_realtest::test_put_feasibility_worked_example
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-108 KILLED | 1 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p2/tmpwepd1kbf/pyc-8-0u_g6i6e
+    FAILED tests.test_realtest::test_load_puts_bad_values
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-109 KILLED | 2 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p2/tmpwepd1kbf/pyc-9-uqtmxnes
+    FAILED tests.test_realtest::test_drop_input[puts_call_put]
+    FAILED tests.test_realtest::test_load_puts_bad_values
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-110 KILLED | 1 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p2/tmpwepd1kbf/pyc-10-p7z6xkpr
+    FAILED tests.test_realtest::test_load_puts_positive_delta
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-111 KILLED | 3 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p2/tmpwepd1kbf/pyc-11-bazderr7
+    FAILED tests.test_realtest::test_load_puts_positive_delta
+    FAILED tests.test_realtest::test_put_feasibility_cli_counts
+    FAILED tests.test_realtest::test_put_feasibility_worked_example
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+ROWS 12
+```
+
+Mutant base: 70 ids at 065bca3ed7d9
+Mutant rows: 12
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| load_ticker/cmp@+77.2:gt | rt2-100 | `oc.bid >= 0` -> `oc.bid > 0` | KILLED | 1 ids, first test_options_bid_ask_filter |
+| load_ticker/cmp@+77.2:lt | rt2-101 | `oc.bid >= 0` -> `oc.bid < 0` | KILLED | 21 ids, first test_bid_fills_cost_more_than_mid, test_drop_input[dividends] |
+| load_ticker/cmp@+77.3:gt | rt2-102 | `oc.ask >= oc.bid` -> `oc.ask > oc.bid` | KILLED | 2 ids, first test_options_bid_ask_filter, test_real_counts_bac[d0.150_dte14-24_noE_hold_bid] |
+| load_ticker/cmp@+77.3:lt | rt2-103 | `oc.ask >= oc.bid` -> `oc.ask < oc.bid` | KILLED | 21 ids, first test_bid_fills_cost_more_than_mid, test_drop_input[dividends] |
+| load_puts/cmp@+6.1:is-not | rt2-104 | `pt is None` -> `pt is not None` | KILLED | 12 ids, first test_drop_input[puts], test_drop_input[puts_call_put] |
+| load_puts/test@+8.1:negate | rt2-105 | `pt.empty` -> `not pt.empty` | KILLED | 9 ids, first test_drop_input[puts_call_put], test_drop_input[puts_empty] |
+| load_puts/cmp@+10.1:not-in | rt2-106 | `"call_put" in pt.columns` -> `"call_put" not in pt.columns` | KILLED | 5 ids, first test_drop_input[puts_call_put], test_load_puts_bad_values |
+| load_puts/cmp@+11.1:eq | rt2-107 | `vals != [PUT_VALUE]` -> `vals == [PUT_VALUE]` | KILLED | 5 ids, first test_drop_input[puts_call_put], test_load_puts_bad_values |
+| load_puts/cmp@+11.1:lt | rt2-108 | `vals != [PUT_VALUE]` -> `vals < [PUT_VALUE]` | KILLED | 1 ids, first test_load_puts_bad_values |
+| load_puts/cmp@+11.1:gt | rt2-109 | `vals != [PUT_VALUE]` -> `vals > [PUT_VALUE]` | KILLED | 2 ids, first test_drop_input[puts_call_put], test_load_puts_bad_values |
+| load_puts/cmp@+23.1:ge | rt2-110 | `pt.iv > 0` -> `pt.iv >= 0` | KILLED | 1 ids, first test_load_puts_positive_delta |
+| load_puts/cmp@+23.1:le | rt2-111 | `pt.iv > 0` -> `pt.iv <= 0` | KILLED | 3 ids, first test_load_puts_positive_delta, test_put_feasibility_cli_counts |
+
+Run 4 of 8, realtest rows part 3 (02:44:21-02:51:36 UTC, times from its output file): `scripts/mutants.py --ref 065bca3` with `--rows /tmp/scratchpad/i2-149-r2-a85qm4n9/gen/rows_rt_p3.json --paths tests/test_realtest.py --scratch /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p3`, runner exit 0. Run by the earlier round 2 agent (its output file /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p3.txt; its full command line, e.g. its `--timeout`, is not recorded there). Whole runner output:
+```
+SCRATCH created /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p3
+REF 065bca3 = 065bca3ed7d996948571f04ed530c7970a80f0e1
+FILE ccbot/realtest.py sha256 8399ccf4f5ab906c4dc66866a77ee6a956d41bc66090c7598e1ebe5e54ca7eda == 065bca3ed7d9:ccbot/realtest.py
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == 065bca3ed7d9:pyproject.toml
+FILE tests/conftest.py sha256 c33c7fbfa49902d88bf357fec2dcef67b575fe7072a957b6e8b0ec5d95ceaa63 == 065bca3ed7d9:tests/conftest.py
+FILE tests/test_realtest.py sha256 7a650fa5306b575e506f81df050ccab9f07bea44de0e667eb28ed8a270487085 == 065bca3ed7d9:tests/test_realtest.py
+CLEAN 0 lines
+SELECT tests/test_realtest.py
+ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p3/tmphg6nz69i/pyc-base-tp8h2w6z
+BASE exit 0 | 70 ids | 065bca3ed7d9 | 70 passed, 0 skipped
+rt2-112 KILLED | 1 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p3/tmphg6nz69i/pyc-0-hjddc4bj
+    FAILED tests.test_realtest::test_load_puts_positive_delta
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-113 KILLED | 1 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p3/tmphg6nz69i/pyc-1-emfxxm8z
+    FAILED tests.test_realtest::test_load_puts_positive_delta
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-114 KILLED | 1 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p3/tmphg6nz69i/pyc-2-ufq8cali
+    FAILED tests.test_realtest::test_load_puts_positive_delta
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-115 KILLED | 3 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p3/tmphg6nz69i/pyc-3-ift0fb57
+    FAILED tests.test_realtest::test_load_puts_positive_delta
+    FAILED tests.test_realtest::test_put_feasibility_cli_counts
+    FAILED tests.test_realtest::test_put_feasibility_worked_example
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-116 KILLED | 1 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p3/tmphg6nz69i/pyc-4-3omfzh5m
+    FAILED tests.test_realtest::test_load_puts_positive_delta
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-117 KILLED | 3 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p3/tmphg6nz69i/pyc-5-5azzt9rj
+    FAILED tests.test_realtest::test_load_puts_positive_delta
+    FAILED tests.test_realtest::test_put_feasibility_cli_counts
+    FAILED tests.test_realtest::test_put_feasibility_worked_example
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-118 KILLED | 1 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p3/tmphg6nz69i/pyc-6-wb7afee1
+    FAILED tests.test_realtest::test_load_puts_positive_delta
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-119 KILLED | 3 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p3/tmphg6nz69i/pyc-7-lwji0fpz
+    FAILED tests.test_realtest::test_load_puts_positive_delta
+    FAILED tests.test_realtest::test_put_feasibility_cli_counts
+    FAILED tests.test_realtest::test_put_feasibility_worked_example
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-120 KILLED | 1 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p3/tmphg6nz69i/pyc-8-i2p2xhw9
+    FAILED tests.test_realtest::test_load_puts_positive_delta
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-121 KILLED | 3 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p3/tmphg6nz69i/pyc-9-ap_54a9i
+    FAILED tests.test_realtest::test_load_puts_positive_delta
+    FAILED tests.test_realtest::test_put_feasibility_cli_counts
+    FAILED tests.test_realtest::test_put_feasibility_worked_example
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-122 KILLED | 1 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p3/tmphg6nz69i/pyc-10-4h7cx4p7
+    FAILED tests.test_realtest::test_load_puts_positive_delta
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-123 KILLED | 1 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p3/tmphg6nz69i/pyc-11-d6v66gbd
+    FAILED tests.test_realtest::test_load_puts_positive_delta
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+ROWS 12
+```
+
+Mutant base: 70 ids at 065bca3ed7d9
+Mutant rows: 12
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| load_puts/call@+24.1:drop | rt2-112 | `int((~good).sum())` -> `(~good).sum()` | KILLED | 1 ids, first test_load_puts_positive_delta |
+| load_puts/test@+25.1:negate | rt2-113 | `dropped` -> `not dropped` | KILLED | 1 ids, first test_load_puts_positive_delta |
+| load_puts/cmp@+28.1:ge | rt2-114 | `pt.ask > 0` -> `pt.ask >= 0` | KILLED | 1 ids, first test_load_puts_positive_delta |
+| load_puts/cmp@+28.1:le | rt2-115 | `pt.ask > 0` -> `pt.ask <= 0` | KILLED | 3 ids, first test_load_puts_positive_delta, test_put_feasibility_cli_counts |
+| load_puts/cmp@+28.2:gt | rt2-116 | `pt.bid >= 0` -> `pt.bid > 0` | KILLED | 1 ids, first test_load_puts_positive_delta |
+| load_puts/cmp@+28.2:lt | rt2-117 | `pt.bid >= 0` -> `pt.bid < 0` | KILLED | 3 ids, first test_load_puts_positive_delta, test_put_feasibility_cli_counts |
+| load_puts/cmp@+28.3:gt | rt2-118 | `pt.ask >= pt.bid` -> `pt.ask > pt.bid` | KILLED | 1 ids, first test_load_puts_positive_delta |
+| load_puts/cmp@+28.3:lt | rt2-119 | `pt.ask >= pt.bid` -> `pt.ask < pt.bid` | KILLED | 3 ids, first test_load_puts_positive_delta, test_put_feasibility_cli_counts |
+| load_puts/cmp@+29.1:ge | rt2-120 | `pt.delta > 0` -> `pt.delta >= 0` | KILLED | 1 ids, first test_load_puts_positive_delta |
+| load_puts/cmp@+29.1:le | rt2-121 | `pt.delta > 0` -> `pt.delta <= 0` | KILLED | 3 ids, first test_load_puts_positive_delta, test_put_feasibility_cli_counts |
+| load_puts/call@+30.1:drop | rt2-122 | `int(pos.sum())` -> `pos.sum()` | KILLED | 1 ids, first test_load_puts_positive_delta |
+| load_puts/test@+31.1:negate | rt2-123 | `n_pos` -> `not n_pos` | KILLED | 1 ids, first test_load_puts_positive_delta |
+
+Run 5 of 8, realtest rows part 4 (02:51:40-02:59:00 UTC, times from its output file): `scripts/mutants.py --ref 065bca3` with `--rows /tmp/scratchpad/i2-149-r2-a85qm4n9/gen/rows_rt_p4.json --paths tests/test_realtest.py --scratch /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p4`, runner exit 0. Run by the earlier round 2 agent (its output file /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p4.txt; its full command line, e.g. its `--timeout`, is not recorded there). Whole runner output:
+```
+SCRATCH created /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p4
+REF 065bca3 = 065bca3ed7d996948571f04ed530c7970a80f0e1
+FILE ccbot/realtest.py sha256 8399ccf4f5ab906c4dc66866a77ee6a956d41bc66090c7598e1ebe5e54ca7eda == 065bca3ed7d9:ccbot/realtest.py
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == 065bca3ed7d9:pyproject.toml
+FILE tests/conftest.py sha256 c33c7fbfa49902d88bf357fec2dcef67b575fe7072a957b6e8b0ec5d95ceaa63 == 065bca3ed7d9:tests/conftest.py
+FILE tests/test_realtest.py sha256 7a650fa5306b575e506f81df050ccab9f07bea44de0e667eb28ed8a270487085 == 065bca3ed7d9:tests/test_realtest.py
+CLEAN 0 lines
+SELECT tests/test_realtest.py
+ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p4/tmposrq86kw/pyc-base-t7rk21s6
+BASE exit 0 | 70 ids | 065bca3ed7d9 | 70 passed, 0 skipped
+rt2-124 KILLED | 1 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p4/tmposrq86kw/pyc-0-63d5f71w
+    FAILED tests.test_realtest::test_put_feasibility_worked_example
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-125 KILLED | 2 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p4/tmposrq86kw/pyc-1-ite7nx7n
+    FAILED tests.test_realtest::test_put_feasibility_cli_counts
+    FAILED tests.test_realtest::test_put_feasibility_worked_example
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-126 KILLED | 1 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p4/tmposrq86kw/pyc-2-a1cvbaal
+    FAILED tests.test_realtest::test_put_feasibility_worked_example
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-127 KILLED | 2 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p4/tmposrq86kw/pyc-3-ys1q9kqb
+    FAILED tests.test_realtest::test_put_feasibility_cli_counts
+    FAILED tests.test_realtest::test_put_feasibility_worked_example
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-128 KILLED | 1 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p4/tmposrq86kw/pyc-4-gmqgwp0y
+    FAILED tests.test_realtest::test_put_feasibility_worked_example
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-129 KILLED | 1 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p4/tmposrq86kw/pyc-5-e2aar90x
+    FAILED tests.test_realtest::test_put_feasibility_worked_example
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-130 KILLED | 1 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p4/tmposrq86kw/pyc-6-w66ax9py
+    FAILED tests.test_realtest::test_put_feasibility_worked_example
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-131 KILLED | 1 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p4/tmposrq86kw/pyc-7-15fswik_
+    FAILED tests.test_realtest::test_put_feasibility_worked_example
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-132 KILLED | 1 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p4/tmposrq86kw/pyc-8-zz82_x9a
+    FAILED tests.test_realtest::test_put_feasibility_worked_example
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-133 KILLED | 1 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p4/tmposrq86kw/pyc-9-g3mdax6s
+    FAILED tests.test_realtest::test_put_feasibility_worked_example
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-134 KILLED | 1 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p4/tmposrq86kw/pyc-10-7b1ddcvu
+    FAILED tests.test_realtest::test_put_feasibility_worked_example
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-135 KILLED | 2 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p4/tmposrq86kw/pyc-11-f8as0slm
+    FAILED tests.test_realtest::test_put_feasibility_cli_counts
+    FAILED tests.test_realtest::test_put_feasibility_worked_example
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+ROWS 12
+```
+
+Mutant base: 70 ids at 065bca3ed7d9
+Mutant rows: 12
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| put_feasibility/cmp@+9.1:lt | rt2-124 | `start <= d <= last` -> `start < d <= last` | KILLED | 1 ids, first test_put_feasibility_worked_example |
+| put_feasibility/cmp@+9.1:gt | rt2-125 | `start <= d <= last` -> `start > d <= last` | KILLED | 2 ids, first test_put_feasibility_cli_counts, test_put_feasibility_worked_example |
+| put_feasibility/cmp@+9.2:lt | rt2-126 | `start <= d <= last` -> `start <= d < last` | KILLED | 1 ids, first test_put_feasibility_worked_example |
+| put_feasibility/cmp@+9.2:gt | rt2-127 | `start <= d <= last` -> `start <= d > last` | KILLED | 2 ids, first test_put_feasibility_cli_counts, test_put_feasibility_worked_example |
+| put_feasibility/and@+10.1:swap | rt2-128 | `start <= d and d > last` -> `start <= d or d > last` | KILLED | 1 ids, first test_put_feasibility_worked_example |
+| put_feasibility/opnd@+10.1:drop | rt2-129 | `start <= d and d > last` -> `d > last` | KILLED | 1 ids, first test_put_feasibility_worked_example |
+| put_feasibility/cmp@+10.1:lt | rt2-130 | `start <= d` -> `start < d` | KILLED | 1 ids, first test_put_feasibility_worked_example |
+| put_feasibility/cmp@+10.1:gt | rt2-131 | `start <= d` -> `start > d` | KILLED | 1 ids, first test_put_feasibility_worked_example |
+| put_feasibility/opnd@+10.2:drop | rt2-132 | `start <= d and d > last` -> `start <= d` | KILLED | 1 ids, first test_put_feasibility_worked_example |
+| put_feasibility/cmp@+10.2:ge | rt2-133 | `d > last` -> `d >= last` | KILLED | 1 ids, first test_put_feasibility_worked_example |
+| put_feasibility/cmp@+10.2:le | rt2-134 | `d > last` -> `d <= last` | KILLED | 1 ids, first test_put_feasibility_worked_example |
+| put_feasibility/cmp@+15.1:in | rt2-135 | `d not in closes` -> `d in closes` | KILLED | 2 ids, first test_put_feasibility_cli_counts, test_put_feasibility_worked_example |
+
+Run 6 of 8, realtest rows part 5 (02:59:04-03:06:04 UTC, times from its output file): `scripts/mutants.py --ref 065bca3` with `--rows /tmp/scratchpad/i2-149-r2-a85qm4n9/gen/rows_rt_p5.json --paths tests/test_realtest.py --scratch /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p5`, runner exit 0. Run by the earlier round 2 agent (its output file /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p5.txt; its full command line, e.g. its `--timeout`, is not recorded there). Whole runner output:
+```
+SCRATCH created /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p5
+REF 065bca3 = 065bca3ed7d996948571f04ed530c7970a80f0e1
+FILE ccbot/realtest.py sha256 8399ccf4f5ab906c4dc66866a77ee6a956d41bc66090c7598e1ebe5e54ca7eda == 065bca3ed7d9:ccbot/realtest.py
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == 065bca3ed7d9:pyproject.toml
+FILE tests/conftest.py sha256 c33c7fbfa49902d88bf357fec2dcef67b575fe7072a957b6e8b0ec5d95ceaa63 == 065bca3ed7d9:tests/conftest.py
+FILE tests/test_realtest.py sha256 7a650fa5306b575e506f81df050ccab9f07bea44de0e667eb28ed8a270487085 == 065bca3ed7d9:tests/test_realtest.py
+CLEAN 0 lines
+SELECT tests/test_realtest.py
+ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p5/tmpzc1tig7d/pyc-base-5caofge_
+BASE exit 0 | 70 ids | 065bca3ed7d9 | 70 passed, 0 skipped
+rt2-136 KILLED | 2 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p5/tmpzc1tig7d/pyc-0-m4br4dh0
+    FAILED tests.test_realtest::test_put_feasibility_cli_counts
+    FAILED tests.test_realtest::test_put_feasibility_worked_example
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-137 KILLED | 1 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p5/tmpzc1tig7d/pyc-1-y9venuta
+    FAILED tests.test_realtest::test_put_feasibility_cli_counts
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-138 KILLED | 2 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p5/tmpzc1tig7d/pyc-2-w_ibp9eb
+    FAILED tests.test_realtest::test_put_feasibility_cli_counts
+    FAILED tests.test_realtest::test_put_feasibility_worked_example
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-139 KILLED | 1 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p5/tmpzc1tig7d/pyc-3-fq9hwqkb
+    FAILED tests.test_realtest::test_put_feasibility_worked_example
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-140 KILLED | 2 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p5/tmpzc1tig7d/pyc-4-jalky80a
+    FAILED tests.test_realtest::test_put_feasibility_cli_counts
+    FAILED tests.test_realtest::test_put_feasibility_worked_example
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-141 KILLED | 1 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p5/tmpzc1tig7d/pyc-5-b83wz4h_
+    FAILED tests.test_realtest::test_put_feasibility_worked_example
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-142 KILLED | 1 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p5/tmpzc1tig7d/pyc-6-810ko8m7
+    FAILED tests.test_realtest::test_put_feasibility_worked_example
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-143 KILLED | 1 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p5/tmpzc1tig7d/pyc-7-p7mfsjx0
+    FAILED tests.test_realtest::test_put_feasibility_worked_example
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-144 KILLED | 1 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p5/tmpzc1tig7d/pyc-8-2qoes0vt
+    FAILED tests.test_realtest::test_put_feasibility_worked_example
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-145 KILLED | 2 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p5/tmpzc1tig7d/pyc-9-kfgc7rd1
+    FAILED tests.test_realtest::test_put_feasibility_cli_counts
+    FAILED tests.test_realtest::test_put_feasibility_worked_example
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-146 KILLED | 2 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p5/tmpzc1tig7d/pyc-10-5rzg8m2d
+    FAILED tests.test_realtest::test_put_feasibility_cli_counts
+    FAILED tests.test_realtest::test_put_feasibility_worked_example
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+ROWS 11
+```
+
+Mutant base: 70 ids at 065bca3ed7d9
+Mutant rows: 11
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| put_feasibility/or@+21.1:swap | rt2-136 | `picked is None or picked[0] not in set(g.expiration)` -> `picked is None and picked[0] not in set(g.expiration)` | KILLED | 2 ids, first test_put_feasibility_cli_counts, test_put_feasibility_worked_example |
+| put_feasibility/opnd@+21.1:drop | rt2-137 | `picked is None or picked[0] not in set(g.expiration)` -> `picked[0] not in set(g.expiration)` | KILLED | 1 ids, first test_put_feasibility_cli_counts |
+| put_feasibility/cmp@+21.1:is-not | rt2-138 | `picked is None` -> `picked is not None` | KILLED | 2 ids, first test_put_feasibility_cli_counts, test_put_feasibility_worked_example |
+| put_feasibility/opnd@+21.2:drop | rt2-139 | `picked is None or picked[0] not in set(g.expiration)` -> `picked is None` | KILLED | 1 ids, first test_put_feasibility_worked_example |
+| put_feasibility/cmp@+21.2:in | rt2-140 | `picked[0] not in set(g.expiration)` -> `picked[0] in set(g.expiration)` | KILLED | 2 ids, first test_put_feasibility_cli_counts, test_put_feasibility_worked_example |
+| put_feasibility/cmp@+24.1:ne | rt2-141 | `g.expiration == picked[0]` -> `g.expiration != picked[0]` | KILLED | 1 ids, first test_put_feasibility_worked_example |
+| put_feasibility/cmp@+24.1:le | rt2-142 | `g.expiration == picked[0]` -> `g.expiration <= picked[0]` | KILLED | 1 ids, first test_put_feasibility_worked_example |
+| put_feasibility/cmp@+24.1:ge | rt2-143 | `g.expiration == picked[0]` -> `g.expiration >= picked[0]` | KILLED | 1 ids, first test_put_feasibility_worked_example |
+| put_feasibility/cmp@+24.2:ge | rt2-144 | `g.bid > 0.0` -> `g.bid >= 0.0` | KILLED | 1 ids, first test_put_feasibility_worked_example |
+| put_feasibility/cmp@+24.2:le | rt2-145 | `g.bid > 0.0` -> `g.bid <= 0.0` | KILLED | 2 ids, first test_put_feasibility_cli_counts, test_put_feasibility_worked_example |
+| put_feasibility/cmp@+26.1:is-not | rt2-146 | `s is None` -> `s is not None` | KILLED | 2 ids, first test_put_feasibility_cli_counts, test_put_feasibility_worked_example |
+
+Run 7 of 8, realtest rows part 6 (03:06:08-03:12:52 UTC, times from its output file): `scripts/mutants.py --ref 065bca3` with `--rows /tmp/scratchpad/i2-149-r2-a85qm4n9/gen/rows_rt_p6.json --paths tests/test_realtest.py --scratch /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p6`, runner exit 0. Run by the earlier round 2 agent (its output file /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p6.txt; its full command line, e.g. its `--timeout`, is not recorded there). Whole runner output:
+```
+SCRATCH created /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p6
+REF 065bca3 = 065bca3ed7d996948571f04ed530c7970a80f0e1
+FILE ccbot/realtest.py sha256 8399ccf4f5ab906c4dc66866a77ee6a956d41bc66090c7598e1ebe5e54ca7eda == 065bca3ed7d9:ccbot/realtest.py
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == 065bca3ed7d9:pyproject.toml
+FILE tests/conftest.py sha256 c33c7fbfa49902d88bf357fec2dcef67b575fe7072a957b6e8b0ec5d95ceaa63 == 065bca3ed7d9:tests/conftest.py
+FILE tests/test_realtest.py sha256 7a650fa5306b575e506f81df050ccab9f07bea44de0e667eb28ed8a270487085 == 065bca3ed7d9:tests/test_realtest.py
+CLEAN 0 lines
+SELECT tests/test_realtest.py
+ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p6/tmpz_u7yy_t/pyc-base-kivbin1_
+BASE exit 0 | 70 ids | 065bca3ed7d9 | 70 passed, 0 skipped
+rt2-147 KILLED | 2 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p6/tmpz_u7yy_t/pyc-0-0xqq1p62
+    FAILED tests.test_realtest::test_put_feasibility_cli_counts
+    FAILED tests.test_realtest::test_put_feasibility_worked_example
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-148 SURVIVED | 0 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p6/tmpz_u7yy_t/pyc-1-enqqiave
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-149 SURVIVED | 0 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p6/tmpz_u7yy_t/pyc-2-rwsh7yg7
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-150 KILLED | 1 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p6/tmpz_u7yy_t/pyc-3-p6fwvja6
+    FAILED tests.test_realtest::test_put_feasibility_worked_example
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-151 KILLED | 1 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p6/tmpz_u7yy_t/pyc-4-s8un13y0
+    FAILED tests.test_realtest::test_put_feasibility_worked_example
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-152 KILLED | 1 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p6/tmpz_u7yy_t/pyc-5-h9cxolga
+    FAILED tests.test_realtest::test_put_feasibility_worked_example
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-153 KILLED | 1 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p6/tmpz_u7yy_t/pyc-6-nhc5lbry
+    FAILED tests.test_realtest::test_put_feasibility_worked_example
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-154 KILLED | 3 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p6/tmpz_u7yy_t/pyc-7-bqoleh4r
+    FAILED tests.test_realtest::test_main_spy_append
+    FAILED tests.test_realtest::test_put_feasibility_cli_counts
+    FAILED tests.test_realtest::test_put_feasibility_cli_writes_nothing
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-155 KILLED | 3 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p6/tmpz_u7yy_t/pyc-8-m14n6c6d
+    FAILED tests.test_realtest::test_main_spy_append
+    FAILED tests.test_realtest::test_put_feasibility_cli_counts
+    FAILED tests.test_realtest::test_put_feasibility_cli_writes_nothing
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-156 KILLED | 1 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p6/tmpz_u7yy_t/pyc-9-9_ksv7h4
+    FAILED tests.test_realtest::test_main_spy_append
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-157 KILLED | 1 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2-a85qm4n9/mut-rt-p6/tmpz_u7yy_t/pyc-10-mbmt6k1j
+    FAILED tests.test_realtest::test_main_spy_append
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+ROWS 11
+```
+
+Mutant base: 70 ids at 065bca3ed7d9
+Mutant rows: 11
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| put_feasibility/cmp@+29.1:ne | rt2-147 | `c["put_snap_days"] == c["no_close"] + c["no_expiry"] + c["no_strike...` -> `c["put_snap_days"] != c["no_close"] + c["no_expiry"] + c["no_strike...` | KILLED | 2 ids, first test_put_feasibility_cli_counts, test_put_feasibility_worked_example |
+| put_feasibility/cmp@+29.1:le | rt2-148 | `c["put_snap_days"] == c["no_close"] + c["no_expiry"] + c["no_strike...` -> `c["put_snap_days"] <= c["no_close"] + c["no_expiry"] + c["no_strike...` | SURVIVED | none |
+| put_feasibility/cmp@+29.1:ge | rt2-149 | `c["put_snap_days"] == c["no_close"] + c["no_expiry"] + c["no_strike...` -> `c["put_snap_days"] >= c["no_close"] + c["no_expiry"] + c["no_strike...` | SURVIVED | none |
+| put_feasibility/call@+31.1:drop | rt2-150 | `str(tried[0])` -> `tried[0]` | KILLED | 1 ids, first test_put_feasibility_worked_example |
+| put_feasibility/test@+31.1:negate | rt2-151 | `if tried` -> `if not tried` | KILLED | 1 ids, first test_put_feasibility_worked_example |
+| put_feasibility/call@+31.2:drop | rt2-152 | `str(tried[-1])` -> `tried[-1]` | KILLED | 1 ids, first test_put_feasibility_worked_example |
+| put_feasibility/test@+31.2:negate | rt2-153 | `if tried` -> `if not tried` | KILLED | 1 ids, first test_put_feasibility_worked_example |
+| main/test@+10.1:negate | rt2-154 | `if a.tickers` -> `if not a.tickers` | KILLED | 3 ids, first test_main_spy_append, test_put_feasibility_cli_counts |
+| main/test@+11.1:negate | rt2-155 | `a.put_feasibility` -> `not a.put_feasibility` | KILLED | 3 ids, first test_main_spy_append, test_put_feasibility_cli_counts |
+| main/and@+24.1:swap | rt2-156 | `"SPY" not in tks and (Path(a.data) / "prices" / "SPY.csv").exists()` -> `"SPY" not in tks or (Path(a.data) / "prices" / "SPY.csv").exists()` | KILLED | 1 ids, first test_main_spy_append |
+| main/opnd@+24.1:drop | rt2-157 | `"SPY" not in tks and (Path(a.data) / "prices" / "SPY.csv").exists()` -> `(Path(a.data) / "prices" / "SPY.csv").exists()` | KILLED | 1 ids, first test_main_spy_append |
+
+Run 8 of 8, realtest rows part 7 (re-run by this continuation; the earlier part 7 was cut off) (03:20:53-03:27:53 UTC): `python3 scripts/mutants.py --ref 065bca3 --rows /tmp/scratchpad/i2-149-r2b-45m50u7o/gen/rows_rt_p7.json --paths tests/test_realtest.py --scratch /tmp/scratchpad/i2-149-r2b-45m50u7o/mut-rt-p7 --timeout 300` (with the item-107 variables below), runner exit 0. Whole runner output:
+```
+SCRATCH created /tmp/scratchpad/i2-149-r2b-45m50u7o/mut-rt-p7
+REF 065bca3 = 065bca3ed7d996948571f04ed530c7970a80f0e1
+FILE ccbot/realtest.py sha256 8399ccf4f5ab906c4dc66866a77ee6a956d41bc66090c7598e1ebe5e54ca7eda == 065bca3ed7d9:ccbot/realtest.py
+FILE pyproject.toml sha256 2519b472e9aea7641dfab7cff0245e38d0bf669b81bc0f90836c7c0467db7e8f == 065bca3ed7d9:pyproject.toml
+FILE tests/conftest.py sha256 c33c7fbfa49902d88bf357fec2dcef67b575fe7072a957b6e8b0ec5d95ceaa63 == 065bca3ed7d9:tests/conftest.py
+FILE tests/test_realtest.py sha256 7a650fa5306b575e506f81df050ccab9f07bea44de0e667eb28ed8a270487085 == 065bca3ed7d9:tests/test_realtest.py
+CLEAN 0 lines
+SELECT tests/test_realtest.py
+ENV True /tmp/scratchpad/i2-149-r2b-45m50u7o/mut-rt-p7/tmpmmyyd31r/pyc-base-m4q8fbmx
+BASE exit 0 | 70 ids | 065bca3ed7d9 | 70 passed, 0 skipped
+rt2-158 KILLED | 1 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2b-45m50u7o/mut-rt-p7/tmpmmyyd31r/pyc-0-o7oiv3nf
+    FAILED tests.test_realtest::test_main_spy_append
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+rt2-159 KILLED | 1 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2b-45m50u7o/mut-rt-p7/tmpmmyyd31r/pyc-1-thgs3pz6
+    FAILED tests.test_realtest::test_main_spy_append
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+m-feas-after-zero KILLED | 1 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2b-45m50u7o/mut-rt-p7/tmpmmyyd31r/pyc-2-y3x4rdsz
+    FAILED tests.test_realtest::test_put_feasibility_worked_example
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+m-loader-filter-removed KILLED | 2 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2b-45m50u7o/mut-rt-p7/tmpmmyyd31r/pyc-3-15hkgwm9
+    FAILED tests.test_realtest::test_call_put_filter_collision
+    FAILED tests.test_realtest::test_options_without_call_put
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+m-loader-nocol-default-call KILLED | 2 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2b-45m50u7o/mut-rt-p7/tmpmmyyd31r/pyc-4-rrir_ksg
+    FAILED tests.test_realtest::test_drop_input[options_call_put]
+    FAILED tests.test_realtest::test_options_without_call_put
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+m-loader-empty-check KILLED | 3 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2b-45m50u7o/mut-rt-p7/tmpmmyyd31r/pyc-5-zy7ih2n9
+    FAILED tests.test_realtest::test_empty_options_file_no_check[gzip_of_nothing]
+    FAILED tests.test_realtest::test_empty_options_file_no_check[zero_bytes]
+    FAILED tests.test_realtest::test_real_options_calls_only
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+m-puts-values-any KILLED | 1 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2b-45m50u7o/mut-rt-p7/tmpmmyyd31r/pyc-6-ketiildo
+    FAILED tests.test_realtest::test_load_puts_bad_values
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+m-puts-empty-none KILLED | 4 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2b-45m50u7o/mut-rt-p7/tmpmmyyd31r/pyc-7-kywncx_b
+    FAILED tests.test_realtest::test_drop_input[puts_empty]
+    FAILED tests.test_realtest::test_load_puts_empty[gzip_of_nothing]
+    FAILED tests.test_realtest::test_load_puts_empty[header_only]
+    FAILED tests.test_realtest::test_load_puts_empty[zero_bytes]
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+m-feas-no-early-return KILLED | 2 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2b-45m50u7o/mut-rt-p7/tmpmmyyd31r/pyc-8-q8a1jy6z
+    FAILED tests.test_realtest::test_put_feasibility_cli_counts
+    FAILED tests.test_realtest::test_put_feasibility_cli_writes_nothing
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+m-feas-spy-append KILLED | 2 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2b-45m50u7o/mut-rt-p7/tmpmmyyd31r/pyc-9-jsgefipu
+    FAILED tests.test_realtest::test_put_feasibility_cli_counts
+    FAILED tests.test_realtest::test_put_feasibility_cli_writes_nothing
+RESTORED ccbot/realtest.py sha256 8399ccf4f5ab
+m-drop-else KILLED | 1 failed of 70 ids | ENV True /tmp/scratchpad/i2-149-r2b-45m50u7o/mut-rt-p7/tmpmmyyd31r/pyc-10-adle9sk6
+    FAILED tests.test_realtest::test_drop_input[puts]
+RESTORED tests/test_realtest.py sha256 7a650fa5306b
+ROWS 11
+```
+
+Mutant base: 70 ids at 065bca3ed7d9
+Mutant rows: 11
+
+| Key or id | Runner id | Mutation | Outcome | Failed (ids passing in BASE, from the runner) |
+|---|---|---|---|---|
+| main/cmp@+24.1:in | rt2-158 | `"SPY" not in tks` -> `"SPY" in tks` | KILLED | 1 ids, first test_main_spy_append |
+| main/opnd@+24.2:drop | rt2-159 | `"SPY" not in tks and (Path(a.data) / "prices" / "SPY.csv").exists()` -> `"SPY" not in tks` | KILLED | 1 ids, first test_main_spy_append |
+| m-feas-after-zero | m-feas-after-zero | `after = sum(1 for d in pd_.chain if start <= d and d > last)` -> `after = 0` | KILLED | 1 ids, first test_put_feasibility_worked_example |
+| m-loader-filter-removed | m-loader-filter-removed | `oc = oc[calls]` -> `(removed)` | KILLED | 2 ids, first test_call_put_filter_collision, test_options_without_call_put |
+| m-loader-nocol-default-call | m-loader-nocol-default-call | `if "call_put" not in oc.columns:\n            raise ValueError(REAL...` -> `if "call_put" not in oc.columns:\n            oc["call_put"] = "Call"` | KILLED | 2 ids, first test_drop_input[options_call_put], test_options_without_call_put |
+| m-loader-empty-check | m-loader-empty-check | `chain, quotes, dropped = {}, {}, 0\n    if not oc.empty:` -> `chain, quotes, dropped = {}, {}, 0\n    if "call_put" not in oc.col...` | KILLED | 3 ids, first test_empty_options_file_no_check[gzip_of_nothing], test_empty_options_file_no_check[zero_bytes] |
+| m-puts-values-any | m-puts-values-any | `if vals != [PUT_VALUE]:` -> `if PUT_VALUE not in vals:` | KILLED | 1 ids, first test_load_puts_bad_values |
+| m-puts-empty-none | m-puts-empty-none | `if pt.empty:\n        raise ValueError(REALTEST_MISSING["puts_empty...` -> `if pt.empty:\n        return PutData({}, {}, 0, 0, [])` | KILLED | 4 ids, first test_drop_input[puts_empty], test_load_puts_empty[gzip_of_nothing] |
+| m-feas-no-early-return | m-feas-no-early-return | `print(f"{tk} n/a: {e}", flush=True)\n        return` -> `print(f"{tk} n/a: {e}", flush=True)` | KILLED | 2 ids, first test_put_feasibility_cli_counts, test_put_feasibility_cli_writes_nothing |
+| m-feas-spy-append | m-feas-spy-append | `if a.put_feasibility:` -> `if "SPY" not in tks and (Path(a.data) / "prices" / "SPY.csv").exist...` | KILLED | 2 ids, first test_put_feasibility_cli_counts, test_put_feasibility_cli_writes_nothing |
+| m-drop-else | m-drop-else | `elif kind == "puts":                                               ...` -> `(removed)` | KILLED | 1 ids, first test_drop_input[puts] |
+
+
+Survivors: 4 SURVIVED rows (fr2-008, rt2-092, rt2-148, rt2-149), each with a column-0 `equivalent:` line below; they are round 1's fr008, rt090, rt139 and rt140 with the same mutation. Round 1's fr024/fr026 (`verify_pair` startswith/lstrip on the old except line) are gone with that code (04 R2 Tests 2). 2 ERROR rows (rt2-088, rt2-090) detected as described above. Every 04 mutant id (round 1 and round 2) is KILLED, including m-unexp-substring (SURVIVED as i3-unexp-substring in 06).
+
+equivalent: sql/cmp@+9.2:ge `i` runs over `range(tries)`, so `i <= tries - 1` on every pass and `i >= tries - 1` is true exactly when `i == tries - 1` is (unchanged retry line).
+equivalent: load_ticker/call@+59.1:drop `n_other` is used only in `if n_other:` and in an f-string; numpy's int64 from `.sum()` has the same truth value and prints the same digits as `int()` of it (`f"{numpy.int64(3)}" == "3"`).
+equivalent: put_feasibility/cmp@+29.1:le every day in `days` (start <= d <= last) adds 1 to exactly one counter (`no_close` then `continue`, `no_expiry` then `continue`, else `no_strike` or `put_in_tolerance`), and `put_days_after_last_close` is outside the sum, so `put_snap_days` always equals the sum and `<=` is true whenever `==` is; the assert never fires on either side (rt2-147, `!=`, is KILLED: it fires on every call).
+equivalent: put_feasibility/cmp@+29.1:ge the same partition as put_feasibility/cmp@+29.1:le: the two sides are always equal, so `>=` and `==` are both always true.
+
+
+#### Compound checks (round 2, conjuncts.py, item 125)
+
+Windows: `load_ticker --lines 199-229` is still its whole options block (from `oc = _read(...)` at L199 to the `quotes` comprehension ending L228; round 2 changes no line above L300: `git diff -U0 418e4f6 065bca3 -- ccbot/realtest.py` has hunks only at new lines 304-307, 309-310 and 328). Every other target is the whole function. The fetcher's `main` is no longer a target: its body after argument parsing is `run_fetch` (04 R2 F-1), so the only `main/` keys are realtest's 6 and round 1's same-prefix gap (Deviations 1) is gone. Each listing below was run at 065bca3 by this continuation and is byte-equal to the earlier agent's listing in /tmp/scratchpad/i2-149-r2-a85qm4n9/conj (`cmp`, 9 of 9 the same). Each block ends with the exit code in brackets.
+
+```
+$ python3 scripts/conjuncts.py scripts/fetch_real_data.py sql
+sql/or@+9.1:swap "deadline exceeded" not in str(d.get("query_execution_message")) or i == tries - 1
+sql/opnd@+9.1:drop "deadline exceeded" not in str(d.get("query_execution_message"))
+sql/cmp@+9.1:in "deadline exceeded" not in str(d.get("query_execution_message"))
+sql/call@+9.1:drop str(d.get("query_execution_message"))
+sql/opnd@+9.2:drop i == tries - 1
+sql/cmp@+9.2:ne i == tries - 1
+sql/cmp@+9.2:le i == tries - 1
+sql/cmp@+9.2:ge i == tries - 1
+sql/test@+13.1:negate strict
+sql/call@+14.1:drop str(d.get("sql_query"))
+sql/cmp@+15.1:eq st != "Success"
+sql/cmp@+17.1:eq _norm_sql(echo) != _norm_sql(q)
+sql/cmp@+17.1:lt _norm_sql(echo) != _norm_sql(q)
+sql/cmp@+17.1:gt _norm_sql(echo) != _norm_sql(q)
+sql/and@+21.1:swap rows is not None and not (isinstance(rows, list) and all(isinstance(r, dict) for r in rows))
+sql/opnd@+21.1:drop rows is not None
+sql/cmp@+21.1:is rows is not None
+sql/opnd@+21.2:drop not (isinstance(rows, list) and all(isinstance(r, dict) for r in rows))
+sql/not@+21.1:drop not (isinstance(rows, list) and all(isinstance(r, dict) for r in rows))
+sql/and@+21.2:swap isinstance(rows, list) and all(isinstance(r, dict) for r in rows)
+sql/opnd@+21.3:drop isinstance(rows, list)
+sql/opnd@+21.4:drop all(isinstance(r, dict) for r in rows)
+sql/cmp@+23.1:in d.get("query_execution_status") not in ("Success", "RowLimit")
+sql/or@+26.1:swap d.get("rows", []) or []
+sql/opnd@+26.1:drop d.get("rows", [])
+sql/opnd@+26.2:drop []
+NOT LISTED other-call 25
+NOT LISTED subscript 1
+NOT LISTED binop 7
+NOT LISTED augassign 0
+NOT LISTED int-constant 7
+CONJUNCTS 26
+(exit 0)
+```
+```
+$ python3 scripts/conjuncts.py scripts/fetch_real_data.py sql --check work/149/05-build-report.md
+sql/or@+9.1:swap "deadline exceeded" not in str(d.get("query_execution_message")) or i == tries - 1
+sql/opnd@+9.1:drop "deadline exceeded" not in str(d.get("query_execution_message"))
+sql/cmp@+9.1:in "deadline exceeded" not in str(d.get("query_execution_message"))
+sql/call@+9.1:drop str(d.get("query_execution_message"))
+sql/opnd@+9.2:drop i == tries - 1
+sql/cmp@+9.2:ne i == tries - 1
+sql/cmp@+9.2:le i == tries - 1
+sql/cmp@+9.2:ge i == tries - 1
+sql/test@+13.1:negate strict
+sql/call@+14.1:drop str(d.get("sql_query"))
+sql/cmp@+15.1:eq st != "Success"
+sql/cmp@+17.1:eq _norm_sql(echo) != _norm_sql(q)
+sql/cmp@+17.1:lt _norm_sql(echo) != _norm_sql(q)
+sql/cmp@+17.1:gt _norm_sql(echo) != _norm_sql(q)
+sql/and@+21.1:swap rows is not None and not (isinstance(rows, list) and all(isinstance(r, dict) for r in rows))
+sql/opnd@+21.1:drop rows is not None
+sql/cmp@+21.1:is rows is not None
+sql/opnd@+21.2:drop not (isinstance(rows, list) and all(isinstance(r, dict) for r in rows))
+sql/not@+21.1:drop not (isinstance(rows, list) and all(isinstance(r, dict) for r in rows))
+sql/and@+21.2:swap isinstance(rows, list) and all(isinstance(r, dict) for r in rows)
+sql/opnd@+21.3:drop isinstance(rows, list)
+sql/opnd@+21.4:drop all(isinstance(r, dict) for r in rows)
+sql/cmp@+23.1:in d.get("query_execution_status") not in ("Success", "RowLimit")
+sql/or@+26.1:swap d.get("rows", []) or []
+sql/opnd@+26.1:drop d.get("rows", [])
+sql/opnd@+26.2:drop []
+NOT LISTED other-call 25
+NOT LISTED subscript 1
+NOT LISTED binop 7
+NOT LISTED augassign 0
+NOT LISTED int-constant 7
+CONJUNCTS 26
+CHECK 26 of 26 listed covered, 0 missing, 0 unknown
+(exit 0)
+```
+
+```
+$ python3 scripts/conjuncts.py scripts/fetch_real_data.py verify_pair
+verify_pair/call@+7.1:drop str(e)
+verify_pair/not@+11.1:drop not rows
+verify_pair/test@+13.1:negate any(set(r) != VERIFY_KEYS for r in rows)
+verify_pair/cmp@+13.1:eq set(r) != VERIFY_KEYS
+verify_pair/cmp@+13.1:lt set(r) != VERIFY_KEYS
+verify_pair/cmp@+13.1:gt set(r) != VERIFY_KEYS
+verify_pair/cmp@+16.1:eq set(g) != {"Call", PUT_VALUE}
+verify_pair/cmp@+16.1:lt set(g) != {"Call", PUT_VALUE}
+verify_pair/cmp@+16.1:gt set(g) != {"Call", PUT_VALUE}
+verify_pair/call@+21.1:drop float(g[cp]["dmin"])
+verify_pair/call@+21.2:drop float(g[cp]["dmax"])
+verify_pair/and@+22.1:swap math.isfinite(lo) and math.isfinite(hi)
+verify_pair/opnd@+22.1:drop math.isfinite(lo)
+verify_pair/opnd@+22.2:drop math.isfinite(hi)
+verify_pair/not@+25.1:drop not ok
+verify_pair/cmp@+29.1:le clo < 0
+verify_pair/cmp@+29.1:ge clo < 0
+verify_pair/cmp@+31.1:ge chi > 1
+verify_pair/cmp@+31.1:le chi > 1
+verify_pair/cmp@+33.1:ge phi > 0
+verify_pair/cmp@+33.1:le phi > 0
+verify_pair/cmp@+35.1:le plo < -1
+verify_pair/cmp@+35.1:ge plo < -1
+NOT LISTED other-call 14
+NOT LISTED subscript 16
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 4
+CONJUNCTS 23
+(exit 0)
+```
+```
+$ python3 scripts/conjuncts.py scripts/fetch_real_data.py verify_pair --check work/149/05-build-report.md
+verify_pair/call@+7.1:drop str(e)
+verify_pair/not@+11.1:drop not rows
+verify_pair/test@+13.1:negate any(set(r) != VERIFY_KEYS for r in rows)
+verify_pair/cmp@+13.1:eq set(r) != VERIFY_KEYS
+verify_pair/cmp@+13.1:lt set(r) != VERIFY_KEYS
+verify_pair/cmp@+13.1:gt set(r) != VERIFY_KEYS
+verify_pair/cmp@+16.1:eq set(g) != {"Call", PUT_VALUE}
+verify_pair/cmp@+16.1:lt set(g) != {"Call", PUT_VALUE}
+verify_pair/cmp@+16.1:gt set(g) != {"Call", PUT_VALUE}
+verify_pair/call@+21.1:drop float(g[cp]["dmin"])
+verify_pair/call@+21.2:drop float(g[cp]["dmax"])
+verify_pair/and@+22.1:swap math.isfinite(lo) and math.isfinite(hi)
+verify_pair/opnd@+22.1:drop math.isfinite(lo)
+verify_pair/opnd@+22.2:drop math.isfinite(hi)
+verify_pair/not@+25.1:drop not ok
+verify_pair/cmp@+29.1:le clo < 0
+verify_pair/cmp@+29.1:ge clo < 0
+verify_pair/cmp@+31.1:ge chi > 1
+verify_pair/cmp@+31.1:le chi > 1
+verify_pair/cmp@+33.1:ge phi > 0
+verify_pair/cmp@+33.1:le phi > 0
+verify_pair/cmp@+35.1:le plo < -1
+verify_pair/cmp@+35.1:ge plo < -1
+NOT LISTED other-call 14
+NOT LISTED subscript 16
+NOT LISTED binop 0
+NOT LISTED augassign 0
+NOT LISTED int-constant 4
+CONJUNCTS 23
+CHECK 23 of 23 listed covered, 0 missing, 0 unknown
+(exit 0)
+```
+
+```
+$ python3 scripts/conjuncts.py scripts/fetch_real_data.py fetch_puts
+fetch_puts/and@+4.1:swap ppath.exists() and not force
+fetch_puts/opnd@+4.1:drop ppath.exists()
+fetch_puts/opnd@+4.2:drop not force
+fetch_puts/not@+4.1:drop not force
+fetch_puts/cmp@+13.1:eq len(cnt) != 1
+fetch_puts/cmp@+13.1:lt len(cnt) != 1
+fetch_puts/cmp@+13.1:gt len(cnt) != 1
+fetch_puts/call@+15.1:drop int(cnt[0]["n"])
+fetch_puts/cmp@+16.1:eq n != len(part)
+fetch_puts/cmp@+16.1:lt n != len(part)
+fetch_puts/cmp@+16.1:gt n != len(part)
+fetch_puts/test@+20.1:negate rows
+fetch_puts/cmp@+24.1:ge calls > 0
+fetch_puts/cmp@+24.1:le calls > 0
+NOT LISTED other-call 18
+NOT LISTED subscript 2
+NOT LISTED binop 4
+NOT LISTED augassign 1
+NOT LISTED int-constant 4
+CONJUNCTS 14
+(exit 0)
+```
+```
+$ python3 scripts/conjuncts.py scripts/fetch_real_data.py fetch_puts --check work/149/05-build-report.md
+fetch_puts/and@+4.1:swap ppath.exists() and not force
+fetch_puts/opnd@+4.1:drop ppath.exists()
+fetch_puts/opnd@+4.2:drop not force
+fetch_puts/not@+4.1:drop not force
+fetch_puts/cmp@+13.1:eq len(cnt) != 1
+fetch_puts/cmp@+13.1:lt len(cnt) != 1
+fetch_puts/cmp@+13.1:gt len(cnt) != 1
+fetch_puts/call@+15.1:drop int(cnt[0]["n"])
+fetch_puts/cmp@+16.1:eq n != len(part)
+fetch_puts/cmp@+16.1:lt n != len(part)
+fetch_puts/cmp@+16.1:gt n != len(part)
+fetch_puts/test@+20.1:negate rows
+fetch_puts/cmp@+24.1:ge calls > 0
+fetch_puts/cmp@+24.1:le calls > 0
+NOT LISTED other-call 18
+NOT LISTED subscript 2
+NOT LISTED binop 4
+NOT LISTED augassign 1
+NOT LISTED int-constant 4
+CONJUNCTS 14
+CHECK 14 of 14 listed covered, 0 missing, 0 unknown
+(exit 0)
+```
+
+```
+$ python3 scripts/conjuncts.py scripts/fetch_real_data.py parse_dtb3
+parse_dtb3/cmp@+4.1:eq lines[0] != DTB3_HEADER
+parse_dtb3/cmp@+4.1:lt lines[0] != DTB3_HEADER
+parse_dtb3/cmp@+4.1:gt lines[0] != DTB3_HEADER
+parse_dtb3/not@+8.1:drop not ln
+parse_dtb3/cmp@+11.1:eq len(f) != 2
+parse_dtb3/cmp@+11.1:lt len(f) != 2
+parse_dtb3/cmp@+11.1:gt len(f) != 2
+parse_dtb3/not@+17.1:drop not d > prev
+parse_dtb3/cmp@+17.1:ge d > prev
+parse_dtb3/cmp@+17.1:le d > prev
+parse_dtb3/cmp@+20.1:not-in f[1] in ("", ".")
+parse_dtb3/call@+24.1:drop float(f[1])
+parse_dtb3/not@+27.1:drop not ok
+parse_dtb3/not@+30.1:drop not rows
+NOT LISTED other-call 14
+NOT LISTED subscript 13
+NOT LISTED binop 0
+NOT LISTED augassign 1
+NOT LISTED int-constant 16
+CONJUNCTS 14
+(exit 0)
+```
+```
+$ python3 scripts/conjuncts.py scripts/fetch_real_data.py parse_dtb3 --check work/149/05-build-report.md
+parse_dtb3/cmp@+4.1:eq lines[0] != DTB3_HEADER
+parse_dtb3/cmp@+4.1:lt lines[0] != DTB3_HEADER
+parse_dtb3/cmp@+4.1:gt lines[0] != DTB3_HEADER
+parse_dtb3/not@+8.1:drop not ln
+parse_dtb3/cmp@+11.1:eq len(f) != 2
+parse_dtb3/cmp@+11.1:lt len(f) != 2
+parse_dtb3/cmp@+11.1:gt len(f) != 2
+parse_dtb3/not@+17.1:drop not d > prev
+parse_dtb3/cmp@+17.1:ge d > prev
+parse_dtb3/cmp@+17.1:le d > prev
+parse_dtb3/cmp@+20.1:not-in f[1] in ("", ".")
+parse_dtb3/call@+24.1:drop float(f[1])
+parse_dtb3/not@+27.1:drop not ok
+parse_dtb3/not@+30.1:drop not rows
+NOT LISTED other-call 14
+NOT LISTED subscript 13
+NOT LISTED binop 0
+NOT LISTED augassign 1
+NOT LISTED int-constant 16
+CONJUNCTS 14
+CHECK 14 of 14 listed covered, 0 missing, 0 unknown
+(exit 0)
+```
+
+```
+$ python3 scripts/conjuncts.py scripts/fetch_real_data.py run_fetch
+run_fetch/test@+3.1:negate a.verify_puts
+run_fetch/not@+8.1:drop not sch.exists()
+run_fetch/or@+11.1:swap not bxm.exists() or a.force
+run_fetch/opnd@+11.1:drop not bxm.exists()
+run_fetch/not@+11.1:drop not bxm.exists()
+run_fetch/opnd@+11.2:drop a.force
+run_fetch/call@+15.1:drop t.strip()
+run_fetch/call@+15.2:drop t.strip()
+run_fetch/test@+30.1:negate failed
+run_fetch/test@+31.1:negate failed
+NOT LISTED other-call 25
+NOT LISTED subscript 0
+NOT LISTED binop 4
+NOT LISTED augassign 0
+NOT LISTED int-constant 4
+CONJUNCTS 10
+(exit 0)
+```
+```
+$ python3 scripts/conjuncts.py scripts/fetch_real_data.py run_fetch --check work/149/05-build-report.md
+run_fetch/test@+3.1:negate a.verify_puts
+run_fetch/not@+8.1:drop not sch.exists()
+run_fetch/or@+11.1:swap not bxm.exists() or a.force
+run_fetch/opnd@+11.1:drop not bxm.exists()
+run_fetch/not@+11.1:drop not bxm.exists()
+run_fetch/opnd@+11.2:drop a.force
+run_fetch/call@+15.1:drop t.strip()
+run_fetch/call@+15.2:drop t.strip()
+run_fetch/test@+30.1:negate failed
+run_fetch/test@+31.1:negate failed
+NOT LISTED other-call 25
+NOT LISTED subscript 0
+NOT LISTED binop 4
+NOT LISTED augassign 0
+NOT LISTED int-constant 4
+CONJUNCTS 10
+CHECK 10 of 10 listed covered, 0 missing, 0 unknown
+(exit 0)
+```
+
+```
+$ python3 scripts/conjuncts.py ccbot/realtest.py load_ticker --lines 199-229
+load_ticker/cmp@+52.1:is-not oc is None
+load_ticker/not@+55.1:drop not oc.empty
+load_ticker/cmp@+56.1:in "call_put" not in oc.columns
+load_ticker/cmp@+58.1:ne oc["call_put"] == "Call"
+load_ticker/call@+59.1:drop int((~calls).sum())
+load_ticker/test@+60.1:negate n_other
+load_ticker/cmp@+72.1:ge oc.iv > 0
+load_ticker/cmp@+72.1:le oc.iv > 0
+load_ticker/call@+73.1:drop int((~good).sum())
+load_ticker/test@+74.1:negate dropped
+load_ticker/cmp@+77.1:ge oc.ask > 0
+load_ticker/cmp@+77.1:le oc.ask > 0
+load_ticker/cmp@+77.2:gt oc.bid >= 0
+load_ticker/cmp@+77.2:lt oc.bid >= 0
+load_ticker/cmp@+77.3:gt oc.ask >= oc.bid
+load_ticker/cmp@+77.3:lt oc.ask >= oc.bid
+NOT LISTED other-call 30
+NOT LISTED subscript 13
+NOT LISTED binop 6
+NOT LISTED augassign 0
+NOT LISTED int-constant 5
+CONJUNCTS 16
+(exit 0)
+```
+```
+$ python3 scripts/conjuncts.py ccbot/realtest.py load_ticker --lines 199-229 --check work/149/05-build-report.md
+load_ticker/cmp@+52.1:is-not oc is None
+load_ticker/not@+55.1:drop not oc.empty
+load_ticker/cmp@+56.1:in "call_put" not in oc.columns
+load_ticker/cmp@+58.1:ne oc["call_put"] == "Call"
+load_ticker/call@+59.1:drop int((~calls).sum())
+load_ticker/test@+60.1:negate n_other
+load_ticker/cmp@+72.1:ge oc.iv > 0
+load_ticker/cmp@+72.1:le oc.iv > 0
+load_ticker/call@+73.1:drop int((~good).sum())
+load_ticker/test@+74.1:negate dropped
+load_ticker/cmp@+77.1:ge oc.ask > 0
+load_ticker/cmp@+77.1:le oc.ask > 0
+load_ticker/cmp@+77.2:gt oc.bid >= 0
+load_ticker/cmp@+77.2:lt oc.bid >= 0
+load_ticker/cmp@+77.3:gt oc.ask >= oc.bid
+load_ticker/cmp@+77.3:lt oc.ask >= oc.bid
+NOT LISTED other-call 30
+NOT LISTED subscript 13
+NOT LISTED binop 6
+NOT LISTED augassign 0
+NOT LISTED int-constant 5
+CONJUNCTS 16
+CHECK 16 of 16 listed covered, 0 missing, 0 unknown
+(exit 0)
+```
+
+```
+$ python3 scripts/conjuncts.py ccbot/realtest.py load_puts
+load_puts/cmp@+6.1:is-not pt is None
+load_puts/test@+8.1:negate pt.empty
+load_puts/cmp@+10.1:not-in "call_put" in pt.columns
+load_puts/cmp@+11.1:eq vals != [PUT_VALUE]
+load_puts/cmp@+11.1:lt vals != [PUT_VALUE]
+load_puts/cmp@+11.1:gt vals != [PUT_VALUE]
+load_puts/cmp@+23.1:ge pt.iv > 0
+load_puts/cmp@+23.1:le pt.iv > 0
+load_puts/call@+24.1:drop int((~good).sum())
+load_puts/test@+25.1:negate dropped
+load_puts/cmp@+28.1:ge pt.ask > 0
+load_puts/cmp@+28.1:le pt.ask > 0
+load_puts/cmp@+28.2:gt pt.bid >= 0
+load_puts/cmp@+28.2:lt pt.bid >= 0
+load_puts/cmp@+28.3:gt pt.ask >= pt.bid
+load_puts/cmp@+28.3:lt pt.ask >= pt.bid
+load_puts/cmp@+29.1:ge pt.delta > 0
+load_puts/cmp@+29.1:le pt.delta > 0
+load_puts/call@+30.1:drop int(pos.sum())
+load_puts/test@+31.1:negate n_pos
+NOT LISTED other-call 37
+NOT LISTED subscript 14
+NOT LISTED binop 6
+NOT LISTED augassign 0
+NOT LISTED int-constant 5
+CONJUNCTS 20
+(exit 0)
+```
+```
+$ python3 scripts/conjuncts.py ccbot/realtest.py load_puts --check work/149/05-build-report.md
+load_puts/cmp@+6.1:is-not pt is None
+load_puts/test@+8.1:negate pt.empty
+load_puts/cmp@+10.1:not-in "call_put" in pt.columns
+load_puts/cmp@+11.1:eq vals != [PUT_VALUE]
+load_puts/cmp@+11.1:lt vals != [PUT_VALUE]
+load_puts/cmp@+11.1:gt vals != [PUT_VALUE]
+load_puts/cmp@+23.1:ge pt.iv > 0
+load_puts/cmp@+23.1:le pt.iv > 0
+load_puts/call@+24.1:drop int((~good).sum())
+load_puts/test@+25.1:negate dropped
+load_puts/cmp@+28.1:ge pt.ask > 0
+load_puts/cmp@+28.1:le pt.ask > 0
+load_puts/cmp@+28.2:gt pt.bid >= 0
+load_puts/cmp@+28.2:lt pt.bid >= 0
+load_puts/cmp@+28.3:gt pt.ask >= pt.bid
+load_puts/cmp@+28.3:lt pt.ask >= pt.bid
+load_puts/cmp@+29.1:ge pt.delta > 0
+load_puts/cmp@+29.1:le pt.delta > 0
+load_puts/call@+30.1:drop int(pos.sum())
+load_puts/test@+31.1:negate n_pos
+NOT LISTED other-call 37
+NOT LISTED subscript 14
+NOT LISTED binop 6
+NOT LISTED augassign 0
+NOT LISTED int-constant 5
+CONJUNCTS 20
+CHECK 20 of 20 listed covered, 0 missing, 0 unknown
+(exit 0)
+```
+
+```
+$ python3 scripts/conjuncts.py ccbot/realtest.py put_feasibility
+put_feasibility/cmp@+9.1:lt start <= d <= last
+put_feasibility/cmp@+9.1:gt start <= d <= last
+put_feasibility/cmp@+9.2:lt start <= d <= last
+put_feasibility/cmp@+9.2:gt start <= d <= last
+put_feasibility/and@+10.1:swap start <= d and d > last
+put_feasibility/opnd@+10.1:drop start <= d
+put_feasibility/cmp@+10.1:lt start <= d
+put_feasibility/cmp@+10.1:gt start <= d
+put_feasibility/opnd@+10.2:drop d > last
+put_feasibility/cmp@+10.2:ge d > last
+put_feasibility/cmp@+10.2:le d > last
+put_feasibility/cmp@+15.1:in d not in closes
+put_feasibility/or@+21.1:swap picked is None or picked[0] not in set(g.expiration)
+put_feasibility/opnd@+21.1:drop picked is None
+put_feasibility/cmp@+21.1:is-not picked is None
+put_feasibility/opnd@+21.2:drop picked[0] not in set(g.expiration)
+put_feasibility/cmp@+21.2:in picked[0] not in set(g.expiration)
+put_feasibility/cmp@+24.1:ne g.expiration == picked[0]
+put_feasibility/cmp@+24.1:le g.expiration == picked[0]
+put_feasibility/cmp@+24.1:ge g.expiration == picked[0]
+put_feasibility/cmp@+24.2:ge g.bid > 0.0
+put_feasibility/cmp@+24.2:le g.bid > 0.0
+put_feasibility/cmp@+26.1:is-not s is None
+put_feasibility/cmp@+29.1:ne c["put_snap_days"] == c["no_close"] + c["no_expiry"] + c["no_strike"] + c["put_in_tolerance"]
+put_feasibility/cmp@+29.1:le c["put_snap_days"] == c["no_close"] + c["no_expiry"] + c["no_strike"] + c["put_in_tolerance"]
+put_feasibility/cmp@+29.1:ge c["put_snap_days"] == c["no_close"] + c["no_expiry"] + c["no_strike"] + c["put_in_tolerance"]
+put_feasibility/call@+31.1:drop str(tried[0])
+put_feasibility/test@+31.1:negate tried
+put_feasibility/call@+31.2:drop str(tried[-1])
+put_feasibility/test@+31.2:negate tried
+NOT LISTED other-call 17
+NOT LISTED subscript 23
+NOT LISTED binop 7
+NOT LISTED augassign 3
+NOT LISTED int-constant 15
+CONJUNCTS 30
+(exit 0)
+```
+```
+$ python3 scripts/conjuncts.py ccbot/realtest.py put_feasibility --check work/149/05-build-report.md
+put_feasibility/cmp@+9.1:lt start <= d <= last
+put_feasibility/cmp@+9.1:gt start <= d <= last
+put_feasibility/cmp@+9.2:lt start <= d <= last
+put_feasibility/cmp@+9.2:gt start <= d <= last
+put_feasibility/and@+10.1:swap start <= d and d > last
+put_feasibility/opnd@+10.1:drop start <= d
+put_feasibility/cmp@+10.1:lt start <= d
+put_feasibility/cmp@+10.1:gt start <= d
+put_feasibility/opnd@+10.2:drop d > last
+put_feasibility/cmp@+10.2:ge d > last
+put_feasibility/cmp@+10.2:le d > last
+put_feasibility/cmp@+15.1:in d not in closes
+put_feasibility/or@+21.1:swap picked is None or picked[0] not in set(g.expiration)
+put_feasibility/opnd@+21.1:drop picked is None
+put_feasibility/cmp@+21.1:is-not picked is None
+put_feasibility/opnd@+21.2:drop picked[0] not in set(g.expiration)
+put_feasibility/cmp@+21.2:in picked[0] not in set(g.expiration)
+put_feasibility/cmp@+24.1:ne g.expiration == picked[0]
+put_feasibility/cmp@+24.1:le g.expiration == picked[0]
+put_feasibility/cmp@+24.1:ge g.expiration == picked[0]
+put_feasibility/cmp@+24.2:ge g.bid > 0.0
+put_feasibility/cmp@+24.2:le g.bid > 0.0
+put_feasibility/cmp@+26.1:is-not s is None
+put_feasibility/cmp@+29.1:ne c["put_snap_days"] == c["no_close"] + c["no_expiry"] + c["no_strike"] + c["put_in_tolerance"]
+put_feasibility/cmp@+29.1:le c["put_snap_days"] == c["no_close"] + c["no_expiry"] + c["no_strike"] + c["put_in_tolerance"]
+put_feasibility/cmp@+29.1:ge c["put_snap_days"] == c["no_close"] + c["no_expiry"] + c["no_strike"] + c["put_in_tolerance"]
+put_feasibility/call@+31.1:drop str(tried[0])
+put_feasibility/test@+31.1:negate tried
+put_feasibility/call@+31.2:drop str(tried[-1])
+put_feasibility/test@+31.2:negate tried
+NOT LISTED other-call 17
+NOT LISTED subscript 23
+NOT LISTED binop 7
+NOT LISTED augassign 3
+NOT LISTED int-constant 15
+CONJUNCTS 30
+CHECK 30 of 30 listed covered, 0 missing, 0 unknown
+(exit 0)
+```
+
+```
+$ python3 scripts/conjuncts.py ccbot/realtest.py main
+main/test@+10.1:negate a.tickers
+main/test@+11.1:negate a.put_feasibility
+main/and@+24.1:swap "SPY" not in tks and (Path(a.data) / "prices" / "SPY.csv").exists()
+main/opnd@+24.1:drop "SPY" not in tks
+main/cmp@+24.1:in "SPY" not in tks
+main/opnd@+24.2:drop (Path(a.data) / "prices" / "SPY.csv").exists()
+NOT LISTED other-call 32
+NOT LISTED subscript 13
+NOT LISTED binop 5
+NOT LISTED augassign 0
+NOT LISTED int-constant 8
+CONJUNCTS 6
+(exit 0)
+```
+```
+$ python3 scripts/conjuncts.py ccbot/realtest.py main --check work/149/05-build-report.md
+main/test@+10.1:negate a.tickers
+main/test@+11.1:negate a.put_feasibility
+main/and@+24.1:swap "SPY" not in tks and (Path(a.data) / "prices" / "SPY.csv").exists()
+main/opnd@+24.1:drop "SPY" not in tks
+main/cmp@+24.1:in "SPY" not in tks
+main/opnd@+24.2:drop (Path(a.data) / "prices" / "SPY.csv").exists()
+NOT LISTED other-call 32
+NOT LISTED subscript 13
+NOT LISTED binop 5
+NOT LISTED augassign 0
+NOT LISTED int-constant 8
+CONJUNCTS 6
+CHECK 6 of 6 listed covered, 0 missing, 0 unknown
+(exit 0)
+```
+
+
+NOT LISTED kinds (n > 0), per target, round 2; none gets a hand row, for the reason given:
+- `sql` other-call 25, subscript 1, binop 7, int-constant 7 (same counts as round 1): the calls are `_norm_sql` (v10b), `str(...)`/`isinstance`/`all` (keyed rows fr2-015 to fr2-018 and their call rows), `UnexpectedResponse(...)` with the round 1 texts (pinned by the type asserts in test_strict_*, m-unexp-raise-plain KILLED) and the error texts; `echo[:80]` only shortens a message. Binops and int constants are on the unchanged URL/retry lines, pinned by `test_deadline_retry_unchanged`.
+- `verify_pair` other-call 14 (round 1: 15; `isinstance(e, RuntimeError)` left with the old except line), subscript 16, int-constant 4: the subscripts are reads into reason texts, each pinned by an exact reason assertion (v3, v7, v11); the int constants are the bounds 0, 1, -1, keyed as cmp rows and m-call-dmin/m-call-dmax/m-put-dmax-lt/m-put-dmin. `type(e).__name__` in the `request failed` text is pinned by test_verify_request_failed (c) (`ValueError`).
+- `fetch_puts` other-call 18 (round 1: 15; new: `len(cnt)` twice and `UnexpectedResponse(...)`), subscript 2, binop 4, augassign 1, int-constant 4 (new: the `1` in `len(cnt) != 1`, keyed as fetch_puts/cmp@+13.1 rows fr2-054 to fr2-056): `cnt[0]["n"]` and `int(...)` are pinned by v18 and test_puts_rows_absent (iii); the `count rows <n>` text by legs (iv) and (v); `rows += part` by `test_puts_paged_with_count` (total 1437); the window constants 5/80/20 are the calls query's, pinned word for word by v5.
+- `parse_dtb3` other-call 14, subscript 13, augassign 1, int-constant 16 (unchanged from round 1): `lines[0]`, `f[0]`, `f[1]` and the text caps `[:80]`/`[:20]` feed exact error texts (v8b-v8f); `blank += 1` is pinned by v8 (`2 blank skipped`).
+- `run_fetch` other-call 25, binop 4, int-constant 4: round 1's fetcher `main` body after `parse_args`, moved without change (its parser calls stay in `main` and are not in this window); the binops build SOURCES.json and the FAILED line (pinned by `FAILED: X` / `ALL OK`); `verify_puts(...)` first is pinned by v15 (m-verify-after-schemas KILLED).
+- `load_ticker` (lines 199-229) other-call 30, subscript 13, binop 6, int-constant 5 (unchanged): the `oc["call_put"]`, `oc[calls]` and `(~calls).sum()` are pinned by f1 and m-loader-filter-removed; the rest are the unchanged frame build and filters, whose filters are keyed.
+- `load_puts` other-call 37, subscript 14, binop 6, int-constant 5 (unchanged): the same frame build as load_ticker; the filters are keyed and f3 pins every kept strike and both counts.
+- `put_feasibility` other-call 17 (round 1: 16; new: the `sum(...)` of the after count), subscript 23, binop 7, augassign 3, int-constant 15: `c[...] += 1`, `c["put_monthly_quoted"]` and `c["put_days_after_last_close"]` are pinned by f5's whole-dict equality and its after-count legs (0, 0, 2, 1); `timedelta(days=90)` and `[-1]` (last close, last day) by f5's last-close leg; `-cfg["target_delta"]` by f5's same-strike assertion.
+- `main` (realtest) other-call 32, subscript 13, binop 5, int-constant 8 (unchanged, byte-equal to round 1): the header's config reads are pinned by f9's exact header text; the `n/a` line by f9; the SPY lines by `test_main_spy_append`.
+
 ## Real-data effect (diff_reports output, pasted)
 RI-013, 04 step 9. Before: base 75870bc (worktree /tmp/scratchpad/i2-149-r1-dbigry6k/base), 23:51:49-00:03:14 UTC. After: build afbdc41 (worktree /tmp/scratchpad/i2-149-r1-dbigry6k/head), 00:07:25-00:19:05 UTC; ccbot/ and config/ are byte-equal at afbdc41 and 2d07b5b (`git diff --stat afbdc41 2d07b5b -- ccbot/ config/` prints nothing). Both runs used the same data dir `--data /home/claude/cover-calls/data/real`, unchanged by this item; its content hash `(cd data/real && find . -type f | sort | xargs sha256sum | sha256sum)` = `fa29a0e8ca1d448c424c6dc4041d98f7fae44e003b4e8517ee9c98ae337798ba`. Python 3.13.18, pandas 3.0.5 (`python3 -c "import sys, pandas; print(sys.version.split()[0], pandas.__version__)"`), both runs with `PYTHONDONTWRITEBYTECODE=1` and a scratch `PYTHONPYCACHEPREFIX`. Commands: `python3 -m ccbot.realtest --data /home/claude/cover-calls/data/real --out /tmp/scratchpad/i2-149-r1-dbigry6k/before` (in the base worktree) and the same with `--out /tmp/scratchpad/i2-149-r1-dbigry6k/after` (in the build worktree); full runs, no `--tickers`. Then `python3 scripts/diff_reports.py /tmp/scratchpad/i2-149-r1-dbigry6k/before /tmp/scratchpad/i2-149-r1-dbigry6k/after`, exit 0, whole output:
 ```
@@ -2370,20 +4856,78 @@ no change
 ```
 TOTAL is all zero, as 04 Expected result says: no new key (REALTEST_MISSING is never written to reports, and `--put-feasibility` returns before `run()`), and the call_put filter dropped 0 rows on all 22 files. The two runs' stdout (the JSON of tickers, skipped, period, bxm_vs_spy) is identical (`diff` printed nothing).
 
+### Round 2 (build 065bca3)
+Base for round 2: 418e4f6 (the round 2 build commit's first parent). `git diff --stat afbdc41 418e4f6 -- ccbot/ config/` prints nothing, so round 1's full `after` run above (afbdc41, default inputs, /tmp/scratchpad/i2-149-r1-dbigry6k/after) is a full run with the same inputs as the round 2 base (items 068/073: no new base run needed). Round 2 changes ccbot/realtest.py only inside `put_feasibility` (`git diff -U0 418e4f6 065bca3 -- ccbot/realtest.py`: hunks at new lines 304-307, 309-310, 328), which `run()` never calls. Same data dir; its content hash this round is again `fa29a0e8ca1d448c424c6dc4041d98f7fae44e003b4e8517ee9c98ae337798ba`.
+
+Not done: the full default run at 065bca3 (`python3 -m ccbot.realtest --data <repo>/data/real --out <scratch>/after`). It takes about 11.5 minutes (round 1: 11m40s real, 11m34s user, CPU-bound), longer than one 10-minute foreground call, and a detached run was refused in this session. A try with `--mc-paths 1000` at both commits was stopped by `timeout 580` (exit 124, 03:37:42-03:47:22 UTC; its partial outputs were deleted, not used). See Deviations, round 2.
+
+In its place, three `--tickers` batches covering all 22 tickers (SPY is appended by `main` to each), each run at the base worktree (/tmp/scratchpad/i2-149-r2b-45m50u7o/base, 418e4f6) and the build worktree (.../head, 065bca3) with the same command and default inputs otherwise: `python3 -m ccbot.realtest --data /home/claude/cover-calls/data/real --tickers <batch> --out /tmp/scratchpad/i2-149-r2b-45m50u7o/<n>-<base|head>`, item-107 variables, all exit 0. Batches: sub = BAC,CSX,MDLZ (03:56:14-03:58:06 UTC); b2 = AAL,BMY,CMCSA,F,HBAN,ITUB,KEY,KGC,KMI; b3 = MO,OXY,PBR,PFE,PYPL,T,USB,VALE,VZ (both 03:58:17-04:03:14 UTC). Then `python3 scripts/diff_reports.py <n>-base <n>-head` per batch, whole outputs:
+```
+$ python3 scripts/diff_reports.py /tmp/scratchpad/i2-149-r2b-45m50u7o/sub-base /tmp/scratchpad/i2-149-r2b-45m50u7o/sub-head
+CSV bot_rule_by_ticker.csv: match key, rows 12 -> 12, matched 12, added 0, removed 0, changed 0; by column: none
+CSV grid_in_sample.csv: match key, rows 180 -> 180, matched 180, added 0, removed 0, changed 0; by column: none
+JSON summary.json: NaN tokens: before 0, after 0; changes 0
+CSV trades_BAC.csv: match key, rows 22 -> 22, matched 22, added 0, removed 0, changed 0; by column: none
+CSV trades_CSX.csv: match key, rows 38 -> 38, matched 38, added 0, removed 0, changed 0; by column: none
+CSV trades_MDLZ.csv: match key, rows 31 -> 31, matched 31, added 0, removed 0, changed 0; by column: none
+CSV walkforward_by_ticker.csv: match key, rows 3 -> 3, matched 3, added 0, removed 0, changed 0; by column: none
+CSV walkforward_picks.csv: match key, rows 10 -> 10, matched 10, added 0, removed 0, changed 0; by column: none
+TOTAL: files 8, only-before 0, only-after 0, not compared 0, json changes 0, csv rows changed 0 added 0 removed 0, columns changed 0
+no change
+(exit 0)
+```
+```
+$ python3 scripts/diff_reports.py /tmp/scratchpad/i2-149-r2b-45m50u7o/b2-base /tmp/scratchpad/i2-149-r2b-45m50u7o/b2-head
+CSV bot_rule_by_ticker.csv: match key, rows 24 -> 24, matched 24, added 0, removed 0, changed 0; by column: none
+CSV grid_in_sample.csv: match key, rows 420 -> 420, matched 420, added 0, removed 0, changed 0; by column: none
+JSON summary.json: NaN tokens: before 0, after 0; changes 0
+CSV trades_AAL.csv: match key, rows 4 -> 4, matched 4, added 0, removed 0, changed 0; by column: none
+CSV trades_BMY.csv: match key, rows 13 -> 13, matched 13, added 0, removed 0, changed 0; by column: none
+CSV trades_CMCSA.csv: match key, rows 12 -> 12, matched 12, added 0, removed 0, changed 0; by column: none
+CSV trades_F.csv: match key, rows 11 -> 11, matched 11, added 0, removed 0, changed 0; by column: none
+CSV trades_HBAN.csv: match key, rows 15 -> 15, matched 15, added 0, removed 0, changed 0; by column: none
+CSV trades_KEY.csv: match key, rows 13 -> 13, matched 13, added 0, removed 0, changed 0; by column: none
+CSV trades_KMI.csv: match key, rows 16 -> 16, matched 16, added 0, removed 0, changed 0; by column: none
+CSV walkforward_by_ticker.csv: match key, rows 7 -> 7, matched 7, added 0, removed 0, changed 0; by column: none
+CSV walkforward_picks.csv: match key, rows 10 -> 10, matched 10, added 0, removed 0, changed 0; by column: none
+TOTAL: files 12, only-before 0, only-after 0, not compared 0, json changes 0, csv rows changed 0 added 0 removed 0, columns changed 0
+no change
+(exit 0)
+```
+```
+$ python3 scripts/diff_reports.py /tmp/scratchpad/i2-149-r2b-45m50u7o/b3-base /tmp/scratchpad/i2-149-r2b-45m50u7o/b3-head
+CSV bot_rule_by_ticker.csv: match key, rows 24 -> 24, matched 24, added 0, removed 0, changed 0; by column: none
+CSV grid_in_sample.csv: match key, rows 420 -> 420, matched 420, added 0, removed 0, changed 0; by column: none
+JSON summary.json: NaN tokens: before 0, after 0; changes 0
+CSV trades_MO.csv: match key, rows 21 -> 21, matched 21, added 0, removed 0, changed 0; by column: none
+CSV trades_OXY.csv: match key, rows 7 -> 7, matched 7, added 0, removed 0, changed 0; by column: none
+CSV trades_PFE.csv: match key, rows 12 -> 12, matched 12, added 0, removed 0, changed 0; by column: none
+CSV trades_PYPL.csv: match key, rows 13 -> 13, matched 13, added 0, removed 0, changed 0; by column: none
+CSV trades_T.csv: match key, rows 1 -> 1, matched 1, added 0, removed 0, changed 0; by column: none
+CSV trades_USB.csv: match key, rows 10 -> 10, matched 10, added 0, removed 0, changed 0; by column: none
+CSV trades_VZ.csv: match key, rows 3 -> 3, matched 3, added 0, removed 0, changed 0; by column: none
+CSV walkforward_by_ticker.csv: match key, rows 7 -> 7, matched 7, added 0, removed 0, changed 0; by column: none
+CSV walkforward_picks.csv: match key, rows 10 -> 10, matched 10, added 0, removed 0, changed 0; by column: none
+TOTAL: files 12, only-before 0, only-after 0, not compared 0, json changes 0, csv rows changed 0 added 0 removed 0, columns changed 0
+no change
+(exit 0)
+```
+All three TOTAL lines are zero, and each batch's stdout (the JSON of tickers, skipped, period, bxm_vs_spy) is the same at both commits (`diff` printed nothing, 3 of 3). The per-ticker trade row counts equal round 1's full run (e.g. BAC 22, CSX 38, MDLZ 31, MO 21, T 1). Limit: summary.json, grid_in_sample.csv and the walkforward files are computed per batch here, so the cross-ticker versions of those files were not compared at 065bca3; only the full run does that.
+
 ## VPS run list (for the person to approve; nothing here was run against DoltHub or FRED)
-From the repo root on the VPS, on this branch at the commit that holds this file (code afbdc41; no change to it since). No `--force` anywhere: only the missing puts and rates files are fetched; the calls files and every other file stay as they are. The data commit that adds data/real/puts/*.csv.gz, data/real/rates/DTB3.csv and the rewritten data/real/SOURCES.json belongs to item 147 (its I2 pastes the diff_reports run), not to 149.
+Round 2 update (I2, 2026-12-11): the list below is for the round 2 code (065bca3); steps and commands are unchanged from round 1, the expected texts in (i), (i-b) and (iii) are updated. From the repo root on the VPS, on this branch at the commit that holds this file (code 065bca3; no change to it since). No `--force` anywhere: only the missing puts and rates files are fetched; the calls files and every other file stay as they are. The data commit that adds data/real/puts/*.csv.gz, data/real/rates/DTB3.csv and the rewritten data/real/SOURCES.json belongs to item 147 (its I2 pastes the diff_reports run), not to 149.
 
 (i) Verify the put rows first (strict queries, no file written; 16 pairs: BAC yearly = 8 dates 2019-05-10 to 2026-01-01, BAC 2024-10-01, and the last date 2026-11-12 for 7 names; KGC is left out: no calls dates):
 ```
 python3 scripts/fetch_real_data.py --verify-puts BAC,yearly --verify-puts BAC,2024-10-01 --verify-puts BMY,last --verify-puts VZ,last --verify-puts CSX,last --verify-puts OXY,last --verify-puts USB,last --verify-puts MDLZ,last --verify-puts PFE,last
 ```
-Go on only if the last line is `VERIFY PUTS: PASS (16 pairs)` and the exit code is 0. Any `VERIFY PUTS: FAIL (...)` line: stop and paste it into work/147/03 "VPS results"; nothing has been fetched.
+Go on only if the last line is `VERIFY PUTS: PASS (16 pairs)` and the exit code is 0. A mistyped SPEC shows as `<SPEC>: bad spec` inside the FAIL line (round 2, A-3), with no traceback; the other specs still run. Any `VERIFY PUTS: FAIL (...)` line: stop and paste it into work/147/03 "VPS results"; nothing has been fetched.
 
 (i-b) One ticker alone first (04 research 1: the long 20-date IN-list query has never had its echo checked; PFE is one of the smaller files):
 ```
 python3 scripts/fetch_real_data.py --tickers PFE
 ```
-Expected: `PFE: puts <date> (+n, total m)` lines, `wrote data/real/puts/PFE.csv.gz (<m> rows)`, `rates: DTB3 1954-01-04..<last>, <n> rows, <m> blank skipped`, last line `ALL OK`. Stop (do not run (ii)) if it ends `FAILED: ...`. In particular: `PFE: FAILED unexpected response: echo ...` (DoltHub rewrote the long query text), `PFE: FAILED unexpected response: rows not a list of objects` (DoltHub returned no `rows` list for an empty page; the chunks before DoltHub's first 2019 snapshot are empty, so this shows on the first chunk), `PFE: FAILED puts: <date> chunk has <got> rows, COUNT <n>`, or `DTB3: FAILED dtb3: ...`. Each of these fails closed (no puts or rates file is written) and needs a decision, not a retry.
+Expected: `PFE: puts <date> (+n, total m)` lines, `wrote data/real/puts/PFE.csv.gz (<m> rows)`, `rates: DTB3 1954-01-04..<last>, <n> rows, <m> blank skipped`, last line `ALL OK`. Stop (do not run (ii)) if it ends `FAILED: ...`. In particular: `PFE: FAILED unexpected response: echo ...` (DoltHub rewrote the long query text), `PFE: FAILED unexpected response: rows not a list of objects` (DoltHub returned a `rows` value that is neither a list of objects nor absent/null), `PFE: FAILED unexpected response: count rows <n>` (a COUNT(*) reply without exactly one row), `PFE: FAILED puts: <date> chunk has <got> rows, COUNT <n>`, or `DTB3: FAILED dtb3: ...`. Each of these fails closed (no puts or rates file is written) and needs a decision, not a retry.
 
 (ii) The remaining plan names (PFE's file now exists and is skipped):
 ```
@@ -2395,7 +4939,7 @@ Expected: last line `ALL OK`, or `FAILED: <tickers>` naming only tickers that fa
 ```
 python3 -m ccbot.realtest --put-feasibility --tickers BMY,VZ,BAC,CSX,OXY,USB,MDLZ,PFE,KGC
 ```
-Expected: the header line `put feasibility from 2020-01-01 (monthly 30-45 DTE, slack 7, abs(delta) nearest 0.275 in [0.2, 0.35], bid > 0; earnings checks not applied: upper bound of put-entry days)`, then one line per ticker `<T> put_snap_days=<n> no_close=<n> no_expiry=<n> no_strike=<n> put_in_tolerance=<n> put_monthly_quoted=<n> rows_dropped=<n> positive_delta=<n> first=<d> last=<d>` (put_snap_days = no_close + no_expiry + no_strike + put_in_tolerance), and `KGC n/a: puts: not supplied`.
+Expected: the header line `put feasibility from 2020-01-01 (monthly 30-45 DTE, slack 7, abs(delta) nearest 0.275 in [0.2, 0.35], bid > 0; earnings checks not applied: upper bound of put-entry days)`, then one line per ticker `<T> put_snap_days=<n> no_close=<n> no_expiry=<n> no_strike=<n> put_in_tolerance=<n> put_monthly_quoted=<n> put_days_after_last_close=<n> rows_dropped=<n> positive_delta=<n> first=<d> last=<d>` (put_snap_days = no_close + no_expiry + no_strike + put_in_tolerance; put_days_after_last_close is outside that sum), and `KGC n/a: puts: not supplied`. A non-zero `put_days_after_last_close=` means data/real/prices is older than the puts; re-fetch prices with `--force` for the plan tickers before reading the counts (04 R2 Tests 7). The person decides; 149 runs nothing on the VPS. On a run made in December 2026 it is expected to be > 0, since data/real/prices ends 2026-11-12.
 
 Paste the whole output of (i) and (iii) into work/147/03-handoff.md "VPS results" (147's R3 uses them). Keep (i-b)'s and (ii)'s last lines with them.
 
@@ -2407,6 +4951,14 @@ Paste the whole output of (i) and (iii) into work/147/03-handoff.md "VPS results
 5. Measured against 03 text: `T,yearly` on BAC gives 8 dates (03: ">= 7 ... 8 if the file holds DoltHub's one 2019 snapshot"): it does (2019-05-10), so step (i) has 16 pairs (03: ">= 15 (16 with a 2019 snapshot)"). Four yearly dates are New Year's Day; DoltHub has call rows on them. Consistent with 03, recorded as information.
 6. `PutData.warnings` has no reader in 149 (it is for 147's wheel); f3 pins its text.
 
+Round 2 (I2, 2026-12-11):
+- R2-1. Round 1 Deviations 1 (two `main` targets share `main/`) is closed by 04 R2 F-1: the fetcher target is `run_fetch`, and all 9 `--check` runs exit 0 with 0 missing, 0 unknown (pasted above). Round 1 Deviations 4 (malformed SPEC traceback) is closed by A-3: `--verify-puts X` prints `VERIFY PUTS: FAIL (X: bad spec)`, exit 1 (test_verify_bad_spec; m-spec-catch-off KILLED). v16's `pytest.raises(ValueError)` on `_verify_dates` stays, as 04 R2 says.
+- R2-2. Test added beyond 04 R2's list: leg (v) of test_puts_rows_absent, a COUNT reply with 2 rows gives `X: FAILED unexpected response: count rows 2`. Reason: legs (i)-(iv) send only 0 or 1 COUNT rows, where `len(cnt) < 1` and `len(cnt) != 1` agree, so without leg (v) the key `fetch_puts/cmp@+13.1:lt` could not be killed (the test's own comment, written by the earlier round 2 agent, gives this reason). It asserts the behaviour 04 R2 Files 1 states ("a COUNT(*) query always returns exactly one row"); no planned assertion changed. With it, fr2-055 is KILLED (run 1).
+- R2-3. RI-013 step 9 (04 R2 Tests 6): the full default realtest run at 065bca3 was not made. It needs about 11.5 minutes, over the 10-minute foreground limit, and a detached run was refused in this session. Instead, three `--tickers` batches covering all 22 tickers were compared base (418e4f6) vs build (065bca3), all TOTAL lines zero (Real-data effect, Round 2). The cross-ticker summary.json, grid and walkforward files were compared only per batch. Round 1's full default run (afbdc41) is the base a full build run would be compared with; I3 or the orchestrator can make the one full run at 065bca3 where an 11.5-minute command is allowed.
+- R2-4. Guardrail probes ran as three slices of `PROBES` through `main(..., probes=...)` (Guardrail probes, round 2) instead of one `probe_guardrails.py --ref 065bca3` command, for the same 10-minute reason. Each probe ran once; 10 of 10 hold.
+- R2-5. This continuation pasted mutant runs 1-7 from the earlier round 2 agent's output files (completed runs with BASE and ROWS) and re-ran only the cut-off part 7 as run 8; the conjuncts listings were re-run here and match that agent's byte for byte.
+- R2-6. Written back to the orchestrator: the scratch dir prefix it gave (`i2-149-r2b-`) fails check_pipeline's item-097 SCRATCH_NAME form (`r<digits>-` before the 8 random characters), so `INCOMPLETE: 149 (... 05 Scratch dir '/tmp/scratchpad/i2-149-r2b-45m50u7o' is not the mkdtemp form (item 097))` stays while this file names that dir (check_pipeline, working tree, above). The runs were not repeated in a second dir; that is the orchestrator's call.
+
 Changed-file count at the end of the round (after the commits afbdc41 and 2d07b5b, before the log commit):
 ```
 $ env -u GIT_LITERAL_PATHSPECS git status --porcelain --no-renames -uall -- ':/' ':!/work' ':!/logs'; echo "git exit $?"
@@ -2415,6 +4967,15 @@ $ env -u GIT_LITERAL_PATHSPECS git status --porcelain --no-renames -uall -- ':/'
 0
 ```
 It prints 0 because the round's code and test files are already committed (items 053/124: code is committed with 05 before the mutants run). The round's count is the one printed before afbdc41 (`4`, pasted in Changes made: ccbot/realtest.py, scripts/fetch_real_data.py, tests/test_realtest.py, tests/test_fetch_real_data.py; 2d07b5b changed two of the same four); the log field uses it, as items 140-148 did.
+
+Round 2 changed-file count (this continuation, run from work/ to show the `:/` top magic; before the round 2 completion commit):
+```
+$ env -u GIT_LITERAL_PATHSPECS git status --porcelain --no-renames -uall -- ':/' ':!/work' ':!/logs'; echo "git exit $?"
+git exit 0
+$ env -u GIT_LITERAL_PATHSPECS git status --porcelain --no-renames -uall -- ':/' ':!/work' ':!/logs' | grep -c .
+0
+```
+It prints 0 and lists no path: round 2's 4 code and test files were committed in 065bca3 with this file's build part (items 053/124), before the mutants ran. Round 2's own count is the one the earlier round 2 agent printed before 065bca3 (`4`, pasted in Round 2 build: ccbot/realtest.py, scripts/fetch_real_data.py, tests/test_fetch_real_data.py, tests/test_realtest.py), so the round 2 log field is `4 files changed`, as in round 1. This continuation changed no file outside work/ and logs/.
 
 `RULES BRANCH:` lists only remote branches not merged into HEAD (`git branch -r --no-merged HEAD`), so on this branch's own checkout it normally reads `none` and does not name this branch's or its base branch's rule change; if it does name this branch, the remote has commits this checkout lacks (fetch and compare). To see the rule files this branch and its unmerged base change, run `git diff --stat origin/main...HEAD -- .claude templates scripts/check_pipeline.py scripts/check_handoff.py`; never switch this checkout to origin/main (item 113). Here `RULES BRANCH: none` (both runs above).
 
@@ -2439,3 +5000,26 @@ Checked against every OPEN or ESCALATED entry (RI-001 ESCALATED, RI-014 OPEN, RI
 RI-001: unchanged (ESCALATED); this item adds measured pins (C4) and leaves the put-entry count to the VPS run.
 RI-002: GUARDED, unchanged; new input paths (strict replies, puts file, FRED file, call_put column) fail closed with named reasons and drop tests.
 RI-013: GUARDED, unchanged; diff_reports TOTAL all zero.
+
+Round 2 (I2, 2026-12-11; logs/recurring-issues.md read first, every OPEN or ESCALATED entry checked: RI-001 ESCALATED, RI-014 OPEN, RI-017 OPEN; plus the GUARDED ones round 2 touches):
+- RI-001 (ESCALATED): the new window (put days after the last close) has dated fixture counts 0 / 0 / 2 / 1 from the passing f5 legs, pinned by rt2-133 / rt2-129 / m-feas-after-zero (all KILLED); the real count is the VPS output (iii), expected > 0 since prices end 2026-11-12, and the VPS list says what a non-zero value means. No "always" asserted.
+- RI-002 (GUARDED): one new grep hit, `if rows is not None and not (...)` in scripts/fetch_real_data.py (reason in Round 2 build, Connectivity): absent/null `rows` is an empty page only after status Success and an exact echo, and it is never trusted alone (COUNT(*) must be 0; verify gives `no rows`); falsy non-lists stay errors (m-rows-falsy-empty KILLED). No dataclass default, no `>`/`<` on a possibly-NaN value (`d > last` is dates, `len(cnt) != 1` ints).
+- RI-003: no calendar change.
+- RI-004/RI-005: f5's after-count legs and the 12-empty-chunk count are I1's hand traces, matched by the passing tests; no worked example changed.
+- RI-006: every count is copied from a command: ROWS lines (sum 199 = 159 key + 40 hand rows), BASE lines, CHECK lines, probe TOTAL lines, the pytest line, `grep -c`.
+- RI-007: Scope FULL; round 2 went back through I1 and I2; no data/ file written or committed.
+- RI-008: builtin `compile()` on 3.11/3.12/3.13 (Round 2 build); the new syntax is a class and try/except.
+- RI-009: worktrees only under /tmp/scratchpad/i2-149-r2b-45m50u7o (and the runners' own temp dirs inside it); no `git stash`; the earlier agent's dir was read, not written.
+- RI-010: 9 listings and 9 `--check` runs pasted, all exit 0 with 0 missing and 0 unknown; NOT LISTED kinds each have a reason.
+- RI-012: `verify_pair` now sorts by exception type (`except UnexpectedResponse`), with three in-text negatives (test_verify_request_failed (a)-(c)); m-unexp-substring, m-unexp-startswith, m-unexp-catch-runtime and m-unexp-raise-plain are KILLED.
+- RI-013: see Real-data effect, Round 2: three ticker batches covering all 22 tickers, TOTAL zero on each; the full default run at 065bca3 is not done (Deviations R2-3).
+- RI-014 (OPEN): no clone-depth logic touched; the parent check_pipeline run was in a full clone.
+- RI-015/RI-016: every probe, mutant, realtest and check run made here carried both bytecode variables (check line above); mutants only through scripts/mutants.py at the committed sha 065bca3 (FILE lines hash-equal to the blobs).
+- RI-017 (OPEN): no hand edit to logs/recurring-issues.md or any shared log; the I2 line is written by `--log`.
+- RI-018: probe baseline on tests/test_realtest.py clean (0 failed, 70 passed); 10 of 10 probes hold.
+
+Round 2 guardrail status (for A1 to copy on main, item 036):
+RI-001: ESCALATED, unchanged; the new after-last-close count has fixture pins and a VPS-measured real count.
+RI-002: GUARDED, unchanged; the one new grep hit is the planned empty-page rule, checked against COUNT(*).
+RI-012: GUARDED, unchanged; the new classifier sorts by type with three in-text negatives (all four 04 mutants KILLED).
+RI-013: GUARDED, unchanged; batch diffs zero, full default run at 065bca3 still to make (Deviations R2-3).
