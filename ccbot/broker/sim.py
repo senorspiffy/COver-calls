@@ -1,6 +1,7 @@
 """Local paper broker. Quotes come from the BS model on a PriceSeries or from a snapshot CSV."""
 import datetime as dt
 import json
+import math
 import os
 from pathlib import Path
 
@@ -185,7 +186,7 @@ class SimBroker(Broker):
             except NoQuote as exc:
                 raise DataError(f"cannot settle the paper ledger: {exc}") from exc
             with self.state.lend(ticker, 0.0) as sleeve:
-                events += [{**e, "ticker": ticker} for e in settle_day(sleeve, day, self.cfg)]
+                events += [_settle_row(e, ticker) for e in settle_day(sleeve, day, self.cfg)]
         for order, placed in list(self.orders):
             result = self._try_fill(order)
             if result is not None:
@@ -195,6 +196,26 @@ class SimBroker(Broker):
                                "fill": result.fill, "fees": result.fees, "detail": "resting GTC filled"})
         self._save()
         return events
+
+
+SHARE_SETTLEMENTS = ("DIVIDEND", "DIVIDEND_UNKNOWN")
+
+
+def _absent(v):
+    return v is None or (isinstance(v, float) and math.isnan(v))
+
+
+def _settle_row(e, ticker):
+    """Ledger row for a settle_day event: the ticker, and for option events the OCC symbol
+    of the contract settled (150). A missing or NaN kind/strike/expiry stops the run."""
+    row = {**e, "ticker": ticker}
+    if e["action"] in SHARE_SETTLEMENTS:
+        return row
+    missing = [k for k in ("kind", "strike", "expiry") if _absent(e.get(k))]
+    if missing:
+        raise DataError(f"SETTLEMENT_CONTRACT_UNKNOWN: {e['action']} for {ticker} has no {', '.join(missing)}")
+    row["contract"] = occ_symbol(ticker, e["expiry"], e["kind"], e["strike"])
+    return row
 
 
 def _order_to(item):
