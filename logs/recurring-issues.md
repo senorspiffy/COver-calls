@@ -198,3 +198,11 @@ Root cause: `scripts/probe_guardrails.py::_baseline` refuses every probe on a te
 Guardrail(s) added: 146: `BASELINE_EXCLUDE` (exact one entry, file-part filter), `--deselect` in baseline and mutant runs, named on the baseline line; tests k1-k10 + test_baseline_exclude_shipped in tests/test_probe_guardrails.py.
 Occurrences: 1
 - 2026-12-05 | 146 | daily audit probe on cf59d3b | 5 of 10 probes `ERROR (baseline: exit 1, 1 failed, 817 passed ...)`; failing test `test_repo_pipeline_has_no_skipped_items` (122 parked, merged via #42)
+
+## RI-019: Paper trade-log field left blank for events from the shared rules helper
+Status: OPEN (1 occurrence, 2026-12-19).
+Root cause: settlement events (EXPIRED, ASSIGNED, EARLY_ASSIGNED, EARLY_ASSIGN_CHECK_NA) come from `ccbot/rules.settle_day`, shared with the backtest, which keys an option by kind/strike/expiry; the paper ledger row (`ccbot/bot.run_daily` via `SimBroker.advance`) reads only `contract`, set only by broker-side events. No test checked that every option row in state/paper_trades.csv names its contract.
+Guardrail(s) added: proposed in item 150 (daily-fixes/2026-12-19): OCC symbol built in `SimBroker.advance`, missing fields stop with SETTLEMENT_CONTRACT_UNKNOWN, tests on every option row having a contract.
+**Move to GUARDED when:** 150 is merged to main.
+Occurrences: 1
+- 2026-12-19 | 150 | recap 2026-12-18 (origin/claude/project-thread-f64g3k @8f78403) | F 13C and VALE 13C EXPIRED rows with blank contract; code path confirmed on main f7d384e
