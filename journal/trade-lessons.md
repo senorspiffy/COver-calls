@@ -3,6 +3,10 @@
 Lessons from the paper bot's real trades, newest first. Each line: date, lesson, evidence. UNCONFIRMED = seen once; CONFIRMED = seen 3+ times.
 Paper only, research, not financial advice. Lessons are notes only: no setting is tuned from paper results; any change waits for the Sunday review.
 
+## 2026-12-18 (first cycle closed)
+- **Cycle result: premium +$54.70, shares -$504, net -9.0%.** The calls did their job (both expired worthless, 100% kept), but picking two stocks that fell decided the result. Stock choice and spreading across names matter far more than strike or delta tuning. CONFIRMED.
+- **The expired calls are logged with a blank contract field.** Minor, but it makes the trade log harder to audit. Worth a small fix. UNCONFIRMED.
+
 ## 2026-12-16
 - **Monthly-only expiries plus the earnings screen leave about 3 weeks uncovered.** After the 12-18 expiry, the next monthly (Jan 15) spans earnings, so no call can be sold until ~01-07. Of the 37-day cycle, the shares earn nothing for ~20 days. Confirms the 12-01 lesson (seen 3 times: CONFIRMED). For the Sunday review: allow a weekly or an earlier expiry that ends before earnings.
 
