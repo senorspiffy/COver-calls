@@ -7,3 +7,4 @@ I3 PASS (round 1) at head 65d472f on daily-fixes/2026-12-19 (build e9395c3). Thi
 5. **Kind not checked by T3f.** I3 row x-kindP (kind hard-coded "P") is killed by T3a/T3b/T3c but not by T3f, which compares strike/expiry/underlying only. Fine for this item; note if T3f is ever relied on alone.
 6. **Known suite failures.** `5 failed, 1926 passed, 1 skipped` both in 05 and 06: 122's test_repo_pipeline_has_no_skipped_items and 4 test_added_flag_* from the read-guard git wrapper on PATH. Re-run on a clean environment if possible.
 7. **Backtest unchanged.** ccbot/rules.py, backtest.py, bot.py, config/, reports/, scripts/ are untouched (`git diff --stat origin/main -- ...` empty); test_backtest_trades_have_no_contract_column pins the frame (M3 KILLED).
+A1 result: PASS (2026-12-20, logs/audit/2026-12-20-150.md)
