@@ -3,6 +3,10 @@
 Lessons from the paper bot's real trades, newest first. Each line: date, lesson, evidence. UNCONFIRMED = seen once; CONFIRMED = seen 3+ times.
 Paper only, research, not financial advice. Lessons are notes only: no setting is tuned from paper results; any change waits for the Sunday review.
 
+## 2026-12-21
+- **F is up with no call sold against it.** F is at $12.50 (+$22) with no call, so any upside is uncapped but earns no premium. That's the earnings-gap cost from 12-16 in practice.
+- **OI_UNKNOWN again (VALE).** Second time a missing open-interest field rejected a ticker (first was F on 11-23). Seen twice. UNCONFIRMED.
+
 ## 2026-12-18 (first cycle closed)
 - **Cycle result: premium +$54.70, shares -$504, net -9.0%.** The calls did their job (both expired worthless, 100% kept), but picking two stocks that fell decided the result. Stock choice and spreading across names matter far more than strike or delta tuning. CONFIRMED.
 - **The expired calls are logged with a blank contract field.** Minor, but it makes the trade log harder to audit. Worth a small fix. UNCONFIRMED.
