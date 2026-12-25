@@ -3,6 +3,9 @@
 Lessons from the paper bot's real trades, newest first. Each line: date, lesson, evidence. UNCONFIRMED = seen once; CONFIRMED = seen 3+ times.
 Paper only, research, not financial advice. Lessons are notes only: no setting is tuned from paper results; any change waits for the Sunday review.
 
+## 2026-12-24
+- **New reject reason: NO_EXPIRY for all three tickers on the early-close day.** Likely no expiry fell inside the 30-45 day window that day (Jan 15 is 22 days out, Feb 19 is 57), or the run after the 1:00 PM close got no chain. Cause not confirmed; check whether it repeats on normal days. UNCONFIRMED.
+
 ## 2026-12-21
 - **F is up with no call sold against it.** F is at $12.50 (+$22) with no call, so any upside is uncapped but earns no premium. That's the earnings-gap cost from 12-16 in practice.
 - **OI_UNKNOWN again (VALE).** Second time a missing open-interest field rejected a ticker (first was F on 11-23). Seen twice. UNCONFIRMED.
