@@ -3,6 +3,9 @@
 Lessons from the paper bot's real trades, newest first. Each line: date, lesson, evidence. UNCONFIRMED = seen once; CONFIRMED = seen 3+ times.
 Paper only, research, not financial advice. Lessons are notes only: no setting is tuned from paper results; any change waits for the Sunday review.
 
+## 2026-12-28
+- **NO_EXPIRY repeated on a normal day, so it isn't an early-close glitch.** Jan 15 is 18 days out (too short) and Feb 19 is 53 days (just past the 30-45 window plus 7 days slack). With monthly-only expiries there are gap days each cycle when no expiry fits. Seen twice. Even when Feb 19 fits, it spans the Jan 6-7 earnings, so nothing can be sold until after earnings. Adds to the 12-16 lesson: allowing weeklies would close both gaps. UNCONFIRMED.
+
 ## 2026-12-24
 - **New reject reason: NO_EXPIRY for all three tickers on the early-close day.** Likely no expiry fell inside the 30-45 day window that day (Jan 15 is 22 days out, Feb 19 is 57), or the run after the 1:00 PM close got no chain. Cause not confirmed; check whether it repeats on normal days. UNCONFIRMED.
 
