@@ -6,7 +6,10 @@ beaten SPY) after real bid/ask fills and costs, tested walk-forward with no look
 Inputs (scripts/fetch_real_data.py writes them; DoltHub post-no-preference + Cboe):
   data/real/prices/T.csv      date, close (unadjusted)       data/real/dividends/T.csv  ex_date, amount
   data/real/splits/T.csv      ex_date, to_factor, for_factor data/real/earnings/T.csv   date
-  data/real/options/T.csv.gz  date, expiration, strike, bid, ask, vol (IV), delta (calls only)
+  data/real/options/T.csv.gz  date, expiration, strike, call_put, bid, ask, vol (IV), delta; only
+                              call_put == "Call" rows are used (others dropped with a warning)
+  data/real/puts/T.csv.gz     the same columns for puts (call_put == PUT_VALUE); read only by
+                              load_puts and --put-feasibility (item 149), never by run()
   data/real/volhist/T.csv     date, iv_current, hv_current   data/real/BXM_History.csv
   config/default.json (fees, r, target delta, tolerance, slack, cash) and config/tickers.json
   (asset_type). What happens when each input is absent: REALTEST_MISSING.
@@ -67,7 +70,7 @@ SUB_3C = 0.03               # information only: sales below 3 cents are counted,
 
 # One row per input (item 061/04, RI-002): what happens when it is absent. The code below
 # uses these texts; tests/test_realtest.py::test_realtest_missing_lists_every_input checks that
-# every `root / "<input>"` read in load_ticker/bxm_vs_spy has a row here and a drop test.
+# every `root / "<input>"` read in load_ticker/bxm_vs_spy/load_puts has a row here and a drop test.
 REALTEST_MISSING = {
     "prices": "ticker skipped: prices: not supplied",
     "options": "ticker skipped: options: not supplied",
@@ -79,7 +82,12 @@ REALTEST_MISSING = {
     "asset_type": "not in config/tickers.json (SPY: etf) -> treated as a stock (earnings required), warning",
     "earnings_before_first": "EARNINGS_UNKNOWN before a stock's first listed earnings date; warning with the lead in days",
     "earnings_interior_gap": "EARNINGS_UNKNOWN strictly inside a gap > 120 days between listed earnings dates; warning with the gap dates",
+    "options_call_put": "ticker skipped: options: no call_put column",
+    "puts": "wheel skipped: puts: not supplied",
+    "puts_empty": "wheel skipped: puts: no rows",
+    "puts_call_put": "wheel skipped: puts: unexpected call_put values",
 }
+PUT_VALUE = "Put"           # call_put of a put row; must equal scripts/fetch_real_data.py PUT_VALUE (item 149)
 
 
 # ---------------------------------------------------------------- loading
@@ -193,6 +201,13 @@ def load_ticker(root, tk, facts=None):
         raise FileNotFoundError(REALTEST_MISSING["options"].removeprefix("ticker skipped: "))
     chain, quotes, dropped = {}, {}, 0
     if not oc.empty:
+        if "call_put" not in oc.columns:
+            raise ValueError(REALTEST_MISSING["options_call_put"].removeprefix("ticker skipped: "))
+        calls = oc["call_put"] == "Call"
+        n_other = int((~calls).sum())
+        if n_other:
+            warnings.append(f"options: {n_other} non-call rows dropped")
+        oc = oc[calls]
         oc = pd.DataFrame({
             "date": pd.to_datetime(oc[_col(oc, "date")]).dt.date,
             "expiration": pd.to_datetime(oc[_col(oc, "expiration")]).dt.date,
@@ -231,6 +246,89 @@ def load_ticker(root, tk, facts=None):
                     quote_rows_dropped=dropped, earnings_gaps=gaps, warnings=warnings, quotes=quotes)
     _check_units(td)
     return td
+
+
+@dataclass
+class PutData:
+    chain: dict                      # date -> DataFrame(expiration, strike, bid, ask, iv, delta), puts only
+    quotes: dict                     # (date, expiration, strike) -> (bid, ask, iv, delta)
+    rows_dropped: int                # rows dropped for non-finite/non-positive iv or non-finite delta
+    positive_delta_dropped: int      # put rows with delta > 0 dropped (delta 0.0 kept)
+    warnings: list = field(default_factory=list)
+
+
+def load_puts(root, tk):
+    """One ticker's puts (item 149). Raises FileNotFoundError/ValueError with the REALTEST_MISSING
+    'wheel skipped' texts: puts, puts_empty, puts_call_put. Same columns and row filters as
+    load_ticker's options, then put rows with delta > 0 are dropped and counted."""
+    root = Path(root)
+    pt = _read(root / "puts" / f"{tk}.csv.gz")
+    if pt is None:
+        raise FileNotFoundError(REALTEST_MISSING["puts"].removeprefix("wheel skipped: "))
+    if pt.empty:
+        raise ValueError(REALTEST_MISSING["puts_empty"].removeprefix("wheel skipped: "))
+    vals = sorted(set(pt["call_put"].astype(str))) if "call_put" in pt.columns else []
+    if vals != [PUT_VALUE]:
+        raise ValueError(f"{REALTEST_MISSING['puts_call_put'].removeprefix('wheel skipped: ')} {vals}")
+    pt = pd.DataFrame({
+        "date": pd.to_datetime(pt[_col(pt, "date")]).dt.date,
+        "expiration": pd.to_datetime(pt[_col(pt, "expiration")]).dt.date,
+        "strike": pt[_col(pt, "strike")].astype(float),
+        "bid": pt[_col(pt, "bid")].astype(float),
+        "ask": pt[_col(pt, "ask")].astype(float),
+        "iv": pt[_col(pt, "vol", "iv", "implied_volatility")].astype(float),
+        "delta": pt[_col(pt, "delta")].astype(float),
+    })
+    warnings = []
+    good = np.isfinite(pt.iv) & (pt.iv > 0) & np.isfinite(pt.delta)
+    dropped = int((~good).sum())
+    if dropped:
+        warnings.append(f"puts: {dropped} quote rows dropped (iv not finite/positive or delta not finite)")
+    pt = pt[good]
+    pt = pt[(pt.ask > 0) & (pt.bid >= 0) & (pt.ask >= pt.bid)]
+    pos = pt.delta > 0
+    n_pos = int(pos.sum())
+    if n_pos:
+        warnings.append(f"puts: {n_pos} rows with delta > 0 dropped")
+    pt = pt[~pos]
+    chain = {d: g.reset_index(drop=True) for d, g in pt.groupby("date")}
+    quotes = {(d, e, round(k, 3)): (b, a, v, dl) for d, e, k, b, a, v, dl in
+              zip(pt.date, pt.expiration, pt.strike, pt.bid, pt.ask, pt.iv, pt.delta)}
+    return PutData(chain, quotes, dropped, n_pos, warnings)
+
+
+def put_feasibility(td, pd_, cfg, start):
+    """Counts of put snapshot days by what the bot's monthly entry would find (item 149; a
+    measurement, not a rule). Each day from `start` to the last close lands in exactly one of
+    no_close / no_expiry / no_strike / put_in_tolerance. Earnings are not checked, so
+    put_in_tolerance is an upper bound of put-entry days. Put days after the last close (prices older
+    than puts) are counted in put_days_after_last_close and are not in the partition."""
+    last = td.close.index[-1]
+    calendar = expiries.extend(td.close.index, last + timedelta(days=90))
+    monthly = expiries.third_fridays(calendar)
+    days = sorted(d for d in pd_.chain if start <= d <= last)
+    after = sum(1 for d in pd_.chain if start <= d and d > last)
+    closes = set(td.close.index)
+    c = dict(put_snap_days=len(days), no_close=0, no_expiry=0, no_strike=0, put_in_tolerance=0)
+    tried = []
+    for d in days:
+        if d not in closes:
+            c["no_close"] += 1
+            continue
+        tried.append(d)
+        g = pd_.chain[d]
+        picked = pick_expiry(d, monthly, tuple(cfg["monthly_dte"]), cfg["monthly_slack_days"])
+        if picked is None or picked[0] not in set(g.expiration):
+            c["no_expiry"] += 1
+            continue
+        ok = g[(g.expiration == picked[0]) & (g.bid > 0.0)]
+        s = pick_strike(list(zip(ok.strike, ok.delta)), -cfg["target_delta"], tuple(cfg["tolerance"]))
+        c["no_strike" if s is None else "put_in_tolerance"] += 1
+    c["put_monthly_quoted"] = c["no_strike"] + c["put_in_tolerance"]
+    c["put_days_after_last_close"] = after
+    assert c["put_snap_days"] == c["no_close"] + c["no_expiry"] + c["no_strike"] + c["put_in_tolerance"]
+    return c | dict(rows_dropped=pd_.rows_dropped, positive_delta=pd_.positive_delta_dropped,
+                    first=str(tried[0]) if tried else "n/a", last=str(tried[-1]) if tried else "n/a")
 
 
 def _check_units(td):
@@ -859,8 +957,23 @@ def main(argv=None):
     ap.add_argument("--tickers", default=None)
     ap.add_argument("--mc-paths", type=int, default=10000)
     ap.add_argument("--start", default="2020-01-01", help="DoltHub has one 2019 snapshot, then daily/MWF from 2020-01-06")
+    ap.add_argument("--put-feasibility", action="store_true",
+                    help="print put-entry feasibility counts per ticker (item 149); writes nothing, runs no backtest")
     a = ap.parse_args(argv)
     tks = a.tickers.split(",") if a.tickers else sorted(p.name.split(".")[0] for p in (Path(a.data) / "options").glob("*.csv.gz"))
+    if a.put_feasibility:
+        cfg, start = load_config(CONFIG_PATH), date.fromisoformat(a.start)
+        print(f"put feasibility from {start} (monthly {cfg['monthly_dte'][0]}-{cfg['monthly_dte'][1]} DTE, "
+              f"slack {cfg['monthly_slack_days']}, abs(delta) nearest {cfg['target_delta']} in "
+              f"[{cfg['tolerance'][0]}, {cfg['tolerance'][1]}], bid > 0; earnings checks not applied: "
+              f"upper bound of put-entry days)", flush=True)
+        for tk in tks:
+            try:
+                c = put_feasibility(load_ticker(a.data, tk), load_puts(a.data, tk), cfg, start)
+                print(tk + " " + " ".join(f"{k}={v}" for k, v in c.items()), flush=True)
+            except (FileNotFoundError, ValueError, KeyError) as e:
+                print(f"{tk} n/a: {e}", flush=True)
+        return
     if "SPY" not in tks and (Path(a.data) / "prices" / "SPY.csv").exists():
         tks.append("SPY")
     s = run(a.data, a.out, tks, load_config(CONFIG_PATH), mc_paths=a.mc_paths, start=date.fromisoformat(a.start))
