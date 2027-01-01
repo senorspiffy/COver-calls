@@ -1,17 +1,22 @@
 import datetime as dt
 
+import pandas as pd
 import pytest
 
 from conftest import head
 from helpers import write_path
 from ccbot.backtest import run_backtest
 from ccbot.bot import run_daily
+import ccbot.broker.sim as sim
 from ccbot.broker.base import OptionOrder, OrderRejected, occ_symbol, parse_occ, validate
 from ccbot.broker.sim import SimBroker
+from ccbot.data import DataError
 from ccbot.rules import Short, State
 from ccbot.variants import BY_ID
 
 EXP = dt.date(2026, 11, 20)
+SETTLE = ("EXPIRED", "ASSIGNED", "EARLY_ASSIGNED")
+NON_OPTION_ACTIONS = {"BUY_SHARES", "NONE", "DIVIDEND", "DIVIDEND_UNKNOWN"}
 
 
 def _state(shares=100, option=None):
@@ -109,7 +114,7 @@ def test_bot_on_simbroker_matches_backtest_v0(synth_a, cfg, tmp_path):
              r["expiry"] if r["action"] != "BUY_SHARES" else None, round(r["price"], 4))
             for _, r in bt[bt["action"].isin(["SELL_CALL", "BUY_SHARES"])].iterrows()]
     broker = SimBroker(cfg, series=series, ledger_path=tmp_path / "state" / "sim_ledger.json")
-    got = []
+    got, got_s = [], []
     for d in series.df.index:
         scan = run_daily(d.date(), broker, cfg, "V0", state_dir=tmp_path / "state", reports_dir=tmp_path / "r")
         for r in scan["decisions"]:
@@ -118,4 +123,110 @@ def test_bot_on_simbroker_matches_backtest_v0(synth_a, cfg, tmp_path):
                 if r["action"] == "SELL_CALL":
                     _, expiry, _, strike = parse_occ(r["contract"])
                 got.append((d.date(), r["action"], strike, expiry, round(r["fill"], 4)))
+            if r["action"] in SETTLE:
+                und, expiry, _, strike = parse_occ(r["contract"])
+                assert und == "SYNTH_A"
+                got_s.append((d.date(), r["action"], strike, expiry))
     assert len(want) > 5 and got == want
+    want_s = [(r["date"], r["action"], r["strike"], r["expiry"])
+              for _, r in bt[bt["action"].isin(SETTLE)].iterrows()]
+    assert got_s == want_s and len(want_s) >= 1
+    # 150 (ii): every option-action row in the paper log names a contract on its own ticker
+    trades = pd.read_csv(tmp_path / "state" / "paper_trades.csv", dtype=str, keep_default_na=False)
+    bad = [(r["date"], r["action"], r["ticker"], r["contract"]) for _, r in trades.iterrows()
+           if r["action"] not in NON_OPTION_ACTIONS
+           and (r["contract"] == "" or parse_occ(r["contract"])[0] != r["ticker"])]
+    assert bad == []
+
+
+SOLD = "X261120C00026000"
+
+
+def _sold(tmp_path, cfg, closes, dividends=None):
+    """Buy 100 X and sell the 2026-11-20 26C on 2026-10-19."""
+    series = write_path(tmp_path / "X.csv", closes, dividends=dividends)
+    b = SimBroker(cfg, series=series, ledger_path=tmp_path / "state" / "sim_ledger.json")
+    _, q = _buy_and_sell(b, series, cfg)
+    assert b.submit(_order(limit=q.bid)).status == "FILLED"
+    assert q.symbol == SOLD
+    return b, series, q
+
+
+def _advance_through(b, series, last):
+    events = []
+    for d in series.df.index:
+        if dt.date(2026, 10, 19) < d.date() <= last:
+            events += b.advance(d.date())
+    return events
+
+
+def _daily(b, cfg, tmp_path, date):
+    return run_daily(date, b, cfg, "V0", state_dir=tmp_path / "state", reports_dir=tmp_path / "r")
+
+
+def _trades(tmp_path):
+    return pd.read_csv(tmp_path / "state" / "paper_trades.csv", dtype=str, keep_default_na=False)
+
+
+@pytest.mark.parametrize("closes,action", [([24] * 40, "EXPIRED"), ([24] * 10 + [30] * 30, "ASSIGNED")],
+                         ids=["expired", "assigned"])
+def test_settlement_row_names_sold_contract(tmp_path, cfg, closes, action):
+    b, series, q = _sold(tmp_path, cfg, closes)
+    _advance_through(b, series, dt.date(2026, 11, 19))
+    scan = _daily(b, cfg, tmp_path, EXP)
+    rows = _trades(tmp_path)
+    hit = rows[rows["action"] == action]
+    assert len(hit) == 1
+    assert hit.iloc[0]["contract"] == SOLD == q.symbol and hit.iloc[0]["ticker"] == "X"
+    assert [r["contract"] for r in scan["decisions"] if r["action"] == action] == [SOLD]
+
+
+def test_settlement_row_early_assigned(tmp_path, cfg):
+    b, series, _ = _sold(tmp_path, cfg, [24] * 10 + [30] * 30, dividends={dt.date(2026, 11, 13): 0.50})
+    _advance_through(b, series, dt.date(2026, 11, 11))
+    _daily(b, cfg, tmp_path, dt.date(2026, 11, 12))
+    rows = _trades(tmp_path)
+    hit = rows[rows["action"] == "EARLY_ASSIGNED"]
+    assert len(hit) == 1 and hit.iloc[0]["contract"] == SOLD
+
+
+def test_check_na_event_names_contract(tmp_path, cfg, monkeypatch):
+    b, _, _ = _sold(tmp_path, cfg, [24] * 40)
+    monkeypatch.setattr(sim, "settle_day", lambda st, day, cfg: [
+        {"action": "EARLY_ASSIGN_CHECK_NA", "kind": "C", "strike": 26.0, "expiry": EXP, "qty": 1,
+         "price": None, "fees": 0.0, "detail": "x"}])
+    events = b.advance(dt.date(2026, 10, 20))
+    assert len(events) == 1
+    assert events[0]["contract"] == SOLD and events[0]["ticker"] == "X"
+
+
+@pytest.mark.parametrize("case,field", [("all", "kind"), ("kind", "kind"), ("strike", "strike"),
+                                        ("expiry", "expiry"), ("strike_nan", "strike")],
+                         ids=["all", "kind", "strike", "expiry", "strike_nan"])
+def test_settlement_event_without_fields_raises(tmp_path, cfg, monkeypatch, case, field):
+    b, series, _ = _sold(tmp_path, cfg, [24] * 40)
+    event = {"action": "EXPIRED", "kind": "C", "strike": 26.0, "expiry": EXP, "qty": 1, "price": 0.0, "fees": 0.0}
+    if case == "all":
+        for k in ("kind", "strike", "expiry"):
+            del event[k]
+    elif case == "strike_nan":
+        event["strike"] = float("nan")
+    else:
+        event[case] = None
+    monkeypatch.setattr(sim, "settle_day", lambda st, day, cfg: [dict(event)])
+    with pytest.raises(DataError, match=rf"SETTLEMENT_CONTRACT_UNKNOWN: EXPIRED for X has no .*{field}"):
+        _daily(b, cfg, tmp_path, dt.date(2026, 10, 20))
+    assert not (tmp_path / "state" / "paper_trades.csv").exists()
+    again = SimBroker(cfg, series=series, ledger_path=tmp_path / "state" / "sim_ledger.json")
+    assert again.date == dt.date(2026, 10, 19)
+
+
+def test_dividend_event_has_no_contract(tmp_path, cfg):
+    series = write_path(tmp_path / "X.csv", [24] * 40, dividends={dt.date(2026, 10, 26): 0.10})
+    b = SimBroker(cfg, series=series, ledger_path=tmp_path / "state" / "sim_ledger.json")
+    b.advance(dt.date(2026, 10, 19))
+    assert b.buy_shares("X", 100, 24).status == "FILLED"
+    events = _advance_through(b, series, dt.date(2026, 10, 26))
+    div = [e for e in events if e["action"] == "DIVIDEND"]
+    assert len(div) == 1
+    assert "contract" not in div[0] and div[0]["ticker"] == "X"

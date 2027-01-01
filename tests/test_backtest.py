@@ -58,6 +58,13 @@ def test_ex_dividend_early_assignment(tmp_path, cfg):
     assert "DIVIDEND" not in set(res.trades["action"])
 
 
+def test_backtest_trades_have_no_contract_column(tmp_path, cfg):
+    """150: the OCC symbol is added on the paper path only; backtest frames are unchanged."""
+    res = run_backtest(write_path(tmp_path / "b.csv", [24] * 26, earnings=EARN), V0, cfg)
+    assert "EXPIRED" in set(res.trades["action"])
+    assert "contract" not in res.trades.columns
+
+
 def test_invariants_on_synth_a_every_variant(runs):
     # run_backtest raises AssertionError on any invariant breach (cash, lots, cover)
     assert set(runs) == {v.id for v in REGISTRY}
